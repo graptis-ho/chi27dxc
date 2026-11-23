@@ -1,0 +1,534 @@
+/* CHImo – prototype for the CHI 2027 Digital Experience Competition.
+   Everything runs in the browser: no account, no server, choices live in localStorage. */
+(() => {
+  'use strict';
+
+  // ---------- Content ----------
+
+  const STORY = [
+    ['Hey, yinz. I\'m CHImo.',
+     'I\'m a <em>burrito</em>. The small-donkey kind, not the lunch kind. I was made for CHI 2026 in Barcelona, red barretina and all.'],
+    ['Then the paperwork happened.',
+     'My whole herd got stopped at the border. Not cleared to enter. Somebody suggested walking us across like pack mules. They called the whole thing <em>Plushiegate</em>.'],
+    ['So I went west instead.',
+     'Barcelona happened without me. I crossed an ocean the other way and landed in a city with 446 bridges and zero tapas. But that\'s CHI: you never end up where you planned.'],
+    ['I got lost so you don\'t have to.',
+     'I swapped my barretina for a ball cap and learned my way around. I\'ve been waiting in Pittsburgh for you. Tell me what you\'re into.'],
+  ];
+
+  // Seed words must exist in the programme vocabulary (see scripts/build_data.py).
+  const TOPICS = [
+    ['Accessibility', 'accessibility blind disability deaf neurodivergent'],
+    ['AI & LLMs', 'llm generative agent language explainable'],
+    ['Health & wellbeing', 'health wellbeing mental clinical care'],
+    ['XR: VR & AR', 'virtual reality augmented immersive'],
+    ['Kids & learning', 'child education student teacher learning'],
+    ['Privacy & security', 'privacy security trust'],
+    ['Haptics & fabrication', 'haptic fabrication wearable textile sensing'],
+    ['Social & community', 'social community collaboration civic media'],
+    ['Games & play', 'game play'],
+    ['Visualization', 'visualization'],
+    ['Sustainability', 'sustainability climate'],
+    ['Creativity & art', 'creativity art music'],
+    ['Older adults', 'older aging'],
+    ['Robots & agents', 'robot conversational chatbot voice'],
+    ['Mobility & driving', 'automotive driving'],
+    ['Work & remote', 'workplace remote'],
+    ['Ethics & justice', 'ethic gender feminist global rural misinformation'],
+  ];
+
+  // ---------- State ----------
+
+  const KEY = 'chimo.v1';
+  const blank = () => ({ onboarded: false, topics: [], liked: [], disliked: [] });
+  let state = blank();
+  try { state = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } };
+
+  let data, groups, byId, vocabIndex, profile;
+  let view = 'intro', step = 0, current = null, said = '';
+
+  const $ = (sel) => document.querySelector(sel);
+  const main = $('#main');
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------- Vectors ----------
+
+  const normTerm = (t) => {
+    if (t.length > 4 && t.endsWith('ies')) return t.slice(0, -3) + 'y';
+    return t.length > 4 && t.endsWith('s') && !/(ss|us|is)$/.test(t) ? t.slice(0, -1) : t;
+  };
+
+  function normalise(v) {
+    let len = 0;
+    for (const k in v) len += v[k] * v[k];
+    len = Math.sqrt(len) || 1;
+    for (const k in v) v[k] /= len;
+    return v;
+  }
+  function addTo(target, v, w) { for (const k in v) target[k] = (target[k] || 0) + v[k] * w; }
+  function dot(a, b) { let s = 0; for (const k in b) if (a[k]) s += a[k] * b[k]; return s; }
+
+  function buildProfile() {
+    const p = {};
+    for (const name of state.topics) {
+      const topic = TOPICS.find((t) => t[0] === name);
+      if (!topic) continue;
+      const v = {};
+      for (const w of topic[1].split(' ')) {
+        const i = vocabIndex.get(normTerm(w));
+        if (i !== undefined) v[i] = 1;
+      }
+      addTo(p, normalise(v), 1);
+    }
+    for (const id of state.liked) if (byId.has(id)) addTo(p, byId.get(id).vec, 0.4);
+    for (const id of state.disliked) if (byId.has(id)) addTo(p, byId.get(id).vec, -0.4);
+    profile = normalise(p);
+  }
+
+  const score = (vec) => dot(profile, vec);
+
+  function reasons(vec) {
+    return Object.keys(vec)
+      .map((k) => [k, (profile[k] || 0) * vec[k]])
+      .filter((x) => x[1] > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map((x) => data.vocab[x[0]]);
+  }
+
+  // Stand-in for "how many attendees saved this" until there is a shared, anonymous counter.
+  function crowd(id) {
+    let h = id | 0;
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  // ---------- Data ----------
+
+  async function load() {
+    const res = await fetch('data/programme.json');
+    if (!res.ok) throw new Error('Programme data not found. Run scripts/build_data.py first.');
+    data = await res.json();
+    vocabIndex = new Map(data.vocab.map((t, i) => [t, i]));
+
+    for (const id in data.contents) {
+      const c = data.contents[id], v = {};
+      for (let i = 0; i < c.v.length; i += 2) v[c.v[i]] = c.v[i + 1] / 1000;
+      c.vec = v;
+    }
+
+    // Multi-part workshops appear once per time slot; show them as one card.
+    const map = new Map();
+    for (const s of data.sessions) {
+      const key = s.items.join(',');
+      if (!map.has(key)) {
+        const vec = {};
+        for (const i of s.items) addTo(vec, data.contents[i].vec, 1);
+        map.set(key, { id: s.id, name: s.name, type: s.type, items: s.items, sessions: [], vec: normalise(vec) });
+      }
+      map.get(key).sessions.push(s);
+    }
+    groups = [...map.values()];
+    byId = new Map(groups.map((g) => [g.id, g]));
+    $('#attribution').textContent = `${data.conference.name} programme, shown as a stand-in for CHI 2027. ${data.attribution}`;
+  }
+
+  // ---------- Formatting ----------
+
+  const fmt = (opts) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: data.conference.timeZone }, opts));
+  const day = (ms) => fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(ms);
+  const time = (ms) => fmt({ hour: '2-digit', minute: '2-digit' }).format(ms);
+  const range = (s) => `${time(s.start)}–${time(s.end)}`;
+
+  function whenWhere(g) {
+    const s = g.sessions[0];
+    const more = g.sessions.length > 1 ? ` (+${g.sessions.length - 1} more part${g.sessions.length > 2 ? 's' : ''})` : '';
+    return `${fmt({ weekday: 'short' }).format(s.start)} ${range(s)}${more} · ${esc(s.room || 'Room to be announced')}`;
+  }
+
+  // ---------- CHImo ----------
+
+  // CHImo is drawn in parts so the story can dress and animate him.
+  const PART = {
+    ears: `<g class="ear ear-l"><ellipse cx="26" cy="38" rx="11" ry="27" transform="rotate(-38 26 38)" fill="#a3a5a8"/>
+      <ellipse cx="27" cy="40" rx="6" ry="19" transform="rotate(-38 27 40)" fill="#f0dcb4"/></g>
+      <g class="ear ear-r"><ellipse cx="94" cy="38" rx="11" ry="27" transform="rotate(38 94 38)" fill="#a3a5a8"/>
+      <ellipse cx="93" cy="40" rx="6" ry="19" transform="rotate(38 93 40)" fill="#f0dcb4"/></g>`,
+    jacket: `<g class="jacket"><path d="M20 132c0-21 17-31 40-31s40 10 40 31z" fill="#2c2a6e"/>
+      <text x="60" y="127" text-anchor="middle" font-size="15" font-weight="900" letter-spacing="1"><tspan fill="#f0605f">C</tspan><tspan fill="#f4b223">H</tspan><tspan fill="#e37bb0">I</tspan></text></g>`,
+    barretina: `<g class="barretina"><path d="M43 46c-1-15 9-24 21-23 9 1 14 8 23 1 4 10-3 19-13 17-11-2-20 0-31 5z" fill="#e0252d"/></g>`,
+    head: `<ellipse cx="60" cy="72" rx="31" ry="35" fill="#b3b5b8"/>
+      <ellipse cx="60" cy="94" rx="23" ry="16" fill="#f5e6c8"/>
+      <ellipse cx="52" cy="94" rx="2.6" ry="3.6" fill="#1d1b16"/>
+      <ellipse cx="68" cy="94" rx="2.6" ry="3.6" fill="#1d1b16"/>
+      <path d="M52 102q8 5 16 0" fill="none" stroke="#1d1b16" stroke-width="2" stroke-linecap="round"/>
+      <g class="eyes"><circle cx="47" cy="70" r="5" fill="#1d1b16"/><circle cx="73" cy="70" r="5" fill="#1d1b16"/>
+      <circle cx="48.6" cy="68.4" r="1.6" fill="#fff"/><circle cx="74.6" cy="68.4" r="1.6" fill="#fff"/></g>`,
+    cap: `<g class="cap"><path d="M30 58c0-20 13-30 30-30s30 10 30 30c-18-6-42-6-60 0z" fill="#f4b223" stroke="#263f6e" stroke-width="2"/>
+      <path d="M28 58c20-7 44-7 64 0 6 2 12 6 14 10-24-8-62-9-80-4z" fill="#263f6e"/>
+      <circle cx="60" cy="29" r="3" fill="#263f6e"/></g>`,
+  };
+
+  const CHIMO = `<svg class="chimo-svg" viewBox="0 0 120 132" role="img" aria-label="CHImo, a small grey plush donkey in a gold baseball cap and a navy CHI shirt">
+    ${PART.ears}${PART.jacket}${PART.head}${PART.cap}</svg>`;
+
+  // CHImo placed inside a scene: x, y, width and which parts he wears.
+  const chimoAt = (x, y, w, parts) =>
+    `<svg x="${x}" y="${y}" width="${w}" height="${w * 1.1}" viewBox="0 0 120 132">${parts.map((p) => PART[p]).join('')}</svg>`;
+
+  // A shipping crate with CHImo's ears and eyes poking out.
+  const crate = (x, y) => `
+    <rect x="${x + 4}" y="${y - 6}" width="52" height="10" fill="#a9763f"/>
+    ${chimoAt(x + 7, y - 34, 46, ['ears', 'head', 'barretina'])}
+    <rect x="${x}" y="${y}" width="60" height="38" rx="2" fill="#d9a45f" stroke="#1d1b16" stroke-width="2"/>
+    <rect x="${x + 12}" y="${y + 10}" width="36" height="16" fill="#fff"/>
+    <text x="${x + 30}" y="${y + 22}" text-anchor="middle" font-size="9" font-weight="700" fill="#1d1b16">CHI</text>`;
+
+  const stars = [[24, 30], [70, 18], [118, 44], [150, 22], [205, 36], [248, 16], [296, 40], [180, 64], [52, 62]]
+    .map(([x, y], i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37).toFixed(2)}s" cx="${x}" cy="${y}" r="${i % 3 ? 1.6 : 2.4}" fill="#fff"/>`).join('');
+
+  const confetti = Array.from({ length: 22 }, (_, i) => {
+    const x = 10 + ((i * 53) % 300), y = 12 + ((i * 37) % 150);
+    const fill = ['#f4b223', '#263f6e', '#e37bb0', '#f0605f'][i % 4];
+    return `<rect class="conf" style="animation-delay:${(-(i * 0.31)).toFixed(2)}s" x="${x}" y="${y}" width="7" height="4" rx="1" fill="${fill}" transform="rotate(${i * 40} ${x} ${y})"/>`;
+  }).join('');
+
+  const SCENES = [
+    // 1. Barcelona: waiting in the box
+    `<svg class="scene" viewBox="0 0 320 220" aria-hidden="true">
+      <defs><linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd58f"/><stop offset="1" stop-color="#ff8b6a"/></linearGradient></defs>
+      <rect width="320" height="220" fill="url(#sky1)"/>
+      <circle class="sun-glow" cx="252" cy="62" r="44" fill="#fff3c4" opacity=".45"/>
+      <circle cx="252" cy="62" r="28" fill="#fff3c4"/>
+      <g class="cloud"><ellipse cx="60" cy="40" rx="26" ry="9" fill="#fff" opacity=".7"/><ellipse cx="80" cy="34" rx="18" ry="8" fill="#fff" opacity=".7"/></g>
+      <g fill="#7a3b5d">
+        <path d="M14 172v-58l8-42 8 42v58zM38 172V98l9-54 9 54v74zM64 172v-70l8-46 8 46v70zM88 172v-50l7-34 7 34v50z"/>
+        <rect x="108" y="142" width="36" height="30"/><rect x="198" y="132" width="30" height="40"/>
+        <rect x="232" y="146" width="48" height="26"/><rect x="286" y="126" width="34" height="46"/>
+      </g>
+      <rect y="170" width="320" height="50" fill="#5b2a45"/>
+      <rect x="116" y="122" width="88" height="18" fill="#a9763f"/>
+      <g class="peek">${chimoAt(122, 74, 76, ['ears', 'head', 'barretina'])}</g>
+      <path d="M110 136l-24-10 7-9 23 12zM210 136l24-10-7-9-23 12z" fill="#c48f4c" stroke="#1d1b16" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="110" y="136" width="100" height="62" rx="2" fill="#d9a45f" stroke="#1d1b16" stroke-width="2"/>
+      <rect x="128" y="154" width="64" height="28" fill="#fff"/>
+      <text x="160" y="166" text-anchor="middle" font-size="8" fill="#5d584c">TO: BARCELONA</text>
+      <text x="160" y="177" text-anchor="middle" font-size="10" font-weight="700" fill="#1d1b16">CHI 2026</text>
+      <text class="float" x="222" y="104" font-size="28" font-weight="800" fill="#1d1b16">?</text>
+      <text class="float late" x="84" y="112" font-size="20" font-weight="800" fill="#1d1b16">?</text>
+    </svg>`,
+
+    // 2. The wrong carts
+    `<svg class="scene" viewBox="0 0 320 220" aria-hidden="true">
+      <rect width="320" height="220" fill="#2b3a55"/>
+      <g class="lamps" fill="#ffe9a8"><path d="M40 0h40l14 60H26zM140 0h40l14 60h-68zM240 0h40l14 60h-68z" opacity=".16"/></g>
+      <rect y="184" width="320" height="36" fill="#1b2538"/>
+      <g class="floor-lines" stroke="#3d4f72" stroke-width="3"><path d="M0 200h40M70 200h40M140 200h40M210 200h40M280 200h40M350 200h40"/></g>
+      ${[20, 120, 220].map((x, i) => `
+        <text x="${x + 40}" y="96" text-anchor="middle" font-size="12" font-weight="800" fill="#f4b223">${['FACTORY', 'EXPORTER', 'EU BORDER'][i]}</text>
+        <rect x="${x}" y="160" width="80" height="10" rx="3" fill="#8fa3c8"/>
+        <path d="M${x + 80} 165v-34" stroke="#8fa3c8" stroke-width="4" stroke-linecap="round"/>
+        <g class="wheel"><circle cx="${x + 16}" cy="178" r="7" fill="#0f1624"/><path d="M${x + 9} 178h14" stroke="#8fa3c8" stroke-width="2"/></g>
+        <g class="wheel"><circle cx="${x + 62}" cy="178" r="7" fill="#0f1624"/><path d="M${x + 55} 178h14" stroke="#8fa3c8" stroke-width="2"/></g>`).join('')}
+      <g class="hop-x"><g class="hop-y">${crate(28, 122)}</g></g>
+      <g class="stamp"><rect x="186" y="22" width="122" height="32" rx="4" fill="#2b3a55" stroke="#f0605f" stroke-width="3"/>
+      <text x="247" y="44" text-anchor="middle" font-size="14" font-weight="900" fill="#f0605f">NOT CLEARED</text></g>
+    </svg>`,
+
+    // 3. Across the ocean
+    `<svg class="scene" viewBox="0 0 320 220" aria-hidden="true">
+      <defs><linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1730"/><stop offset="1" stop-color="#27407a"/></linearGradient></defs>
+      <rect width="320" height="220" fill="url(#sky3)"/>
+      ${stars}
+      <circle cx="276" cy="34" r="16" fill="#fff6d6"/><circle cx="283" cy="29" r="14" fill="#152247"/>
+      <path d="M-6 130Q30 86 84 78" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>
+      <path class="arc" pathLength="100" d="M-6 130Q150 -4 280 124" fill="none" stroke="#f4b223" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="84" cy="78" r="6" fill="#8fa3c8" stroke="#fff" stroke-width="2"/><text x="84" y="64" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">BCN</text>
+      <path class="cross" d="M76 70l16 16M92 70l-16 16" stroke="#f0605f" stroke-width="4" stroke-linecap="round"/>
+      <circle class="ping" cx="280" cy="124" r="6" fill="#f4b223" stroke="#fff" stroke-width="2"/><text x="280" y="112" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">PIT</text>
+      <g class="sail"><g class="bob">
+        ${crate(34, 126)}
+        <path d="M14 164h100l-14 24H28z" fill="#f0605f" stroke="#1d1b16" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M100 164v-40" stroke="#1d1b16" stroke-width="3"/><path class="flag" d="M100 124h18l-5 6 5 6h-18z" fill="#f4b223"/>
+      </g></g>
+      <g class="wave"><path d="M-80 186q20-12 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0v40H-80z" fill="#1f5c8a"/></g>
+      <g class="wave slow"><path d="M-80 198q20-10 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0v30H-80z" fill="#16466b"/></g>
+    </svg>`,
+
+    // 4. Pittsburgh: cap, jacket, bridges
+    `<svg class="scene" viewBox="0 0 320 220" aria-hidden="true">
+      <defs><linearGradient id="sky4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0f5"/><stop offset="1" stop-color="#e9f7ff"/></linearGradient></defs>
+      <rect width="320" height="220" fill="url(#sky4)"/>
+      <g class="rays" stroke="#fff" stroke-width="10" stroke-opacity=".5" stroke-linecap="round">
+        <path d="M160 110V-20M160 110L40 -10M160 110L280 -10M160 110L-20 60M160 110L340 60"/></g>
+      <rect x="6" y="96" width="30" height="80" fill="#f07a22"/><path d="M44 176V70l12-22 12 22v106z" fill="#e37bb0"/><rect x="74" y="110" width="26" height="66" fill="#2f4fa3"/>
+      <rect x="222" y="104" width="28" height="72" fill="#e37bb0"/><path d="M256 176V64l14-18 14 18v112z" fill="#2f4fa3"/><rect x="290" y="92" width="26" height="84" fill="#f07a22"/>
+      <rect y="176" width="320" height="44" fill="#2167a7"/>
+      <g fill="none" stroke="#f4b223" stroke-linecap="round">
+        <path d="M-6 178Q80 126 160 178T326 178" stroke-width="6"/>
+        <path d="M-6 180h332" stroke-width="5"/>
+        <path d="M30 160v20M56 150v30M82 148v32M108 154v26M134 168v12M186 168v12M212 154v26M238 148v32M264 150v30M290 160v20" stroke-width="2.5"/>
+      </g>
+      <g class="pop"><svg x="98" y="56" width="124" height="137" viewBox="0 0 120 132">
+        ${PART.ears}${PART.jacket.replace('class="jacket"', 'class="jacket zip"')}${PART.head}${PART.barretina.replace('class="barretina"', 'class="barretina hat-off"')}${PART.cap.replace('class="cap"', 'class="cap cap-drop"')}
+      </svg></g>
+      <g class="sparkles" fill="#f0605f" stroke="#263f6e" stroke-width="1">
+        <path class="spark" d="M82 70l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+        <path class="spark late" d="M240 86l2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5z"/>
+      </g>
+      ${confetti}
+    </svg>`,
+  ];
+
+  const chimoSays = (html, big) =>
+    `<div class="chimo${big ? ' big' : ''}"><div class="face">${CHIMO}</div><div class="bubble">${html}</div></div>`;
+
+  // ---------- Views ----------
+
+  function announce(msg) { $('#live').textContent = ''; setTimeout(() => { $('#live').textContent = msg; }, 50); }
+
+  function show(name) {
+    view = name;
+    const inApp = name === 'feed' || name === 'plan';
+    $('#tabs').hidden = !inApp;
+    $('#reset').hidden = !state.onboarded;
+    document.querySelectorAll('#tabs button').forEach((b) => {
+      if (b.dataset.view === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    $('#plan-count').textContent = state.liked.length ? `(${state.liked.length})` : '';
+    ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan })[name]();
+    const h = main.querySelector('h1, h2');
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    window.scrollTo(0, 0);
+  }
+
+  function renderIntro() {
+    const [title, text] = STORY[step];
+    const last = step === STORY.length - 1;
+    main.innerHTML = `
+      <div class="stage">${SCENES[step]}</div>
+      <div class="bubble story"><h1>${title}</h1><p>${text}</p></div>
+      <div class="steps" aria-hidden="true">${STORY.map((_, i) => `<span class="${i === step ? 'on' : ''}"></span>`).join('')}</div>
+      <p class="sr-only">Part ${step + 1} of ${STORY.length}</p>
+      <div class="row">
+        ${last ? '' : '<button class="btn" data-act="skip-story">Skip the story</button>'}
+        <button class="btn primary" data-act="next-story">${last ? 'Let\'s go' : 'Then what?'}</button>
+      </div>`;
+  }
+
+  function renderTopics() {
+    main.innerHTML = `
+      ${chimoSays('<h2>What are you into?</h2><p>Pick a few. I\'ll learn the rest as we go.</p>')}
+      <ul class="topics">${TOPICS.map(([name]) =>
+        `<li><button type="button" class="chip" data-topic="${esc(name)}" aria-pressed="${state.topics.includes(name)}">${esc(name)}</button></li>`).join('')}</ul>
+      <button class="btn primary" data-act="topics-done" ${state.topics.length ? '' : 'disabled'} style="width:100%">Show me sessions</button>
+      <p class="hint">Pick at least one. You can change these later with “Start over”.</p>`;
+  }
+
+  function pickNext() {
+    const seen = new Set([...state.liked, ...state.disliked]);
+    // Don't keep serving the same topic: penalise sessions close to the last few you rated.
+    const recent = [...state.liked.slice(-3), ...state.disliked.slice(-1)].map((id) => byId.get(id)).filter(Boolean);
+    let best = null, bestScore = -Infinity;
+    for (const g of groups) {
+      if (seen.has(g.id)) continue;
+      const s = score(g.vec) - 0.6 * Math.max(0, ...recent.map((r) => dot(r.vec, g.vec)));
+      if (s > bestScore) { best = g; bestScore = s; }
+    }
+    return best ? { id: best.id, lucky: false } : null;
+  }
+
+  function pickLucky() {
+    const seen = new Set([...state.liked, ...state.disliked]);
+    if (current) seen.add(current.id);
+    const ranked = groups.filter((g) => !seen.has(g.id)).sort((a, b) => score(b.vec) - score(a.vec));
+    if (!ranked.length) return null;
+    // Not the obvious picks, not noise either: a middle band, then the least crowded ones.
+    const band = ranked.slice(Math.floor(ranked.length * 0.08), Math.max(1, Math.floor(ranked.length * 0.45)));
+    const quiet = (band.length ? band : ranked).sort((a, b) => crowd(a.id) - crowd(b.id)).slice(0, 6);
+    return { id: quiet[Math.floor(Math.random() * quiet.length)].id, lucky: true };
+  }
+
+  function itemList(g, limit) {
+    const items = g.items.map((i) => data.contents[i]).sort((a, b) => score(b.vec) - score(a.vec));
+    const li = (c) => `<li>${esc(c.t)}${c.au ? `<span class="au">${esc(c.au)}</span>` : ''}</li>`;
+    const full = (c) => `<li><strong>${esc(c.t)}</strong>${c.au ? `<span class="au">${esc(c.au)}</span>` : ''}
+      <span class="abs">${esc(c.a)}</span>${c.doi ? ` <a href="${esc(c.doi)}" target="_blank" rel="noopener">Open in ACM DL<span class="sr-only"> (new tab)</span></a>` : ''}</li>`;
+    return `<ul class="items">${items.slice(0, limit).map(li).join('')}</ul>
+      <details><summary>Read more (${items.length} ${items.length === 1 ? 'item' : 'items'})</summary><ul class="items">${items.map(full).join('')}</ul></details>`;
+  }
+
+  function renderFeed() {
+    if (!current || !byId.has(current.id) || state.liked.includes(current.id) || state.disliked.includes(current.id)) current = pickNext();
+    if (!current) {
+      main.innerHTML = chimoSays('<h2>That\'s everything.</h2><p>You went through the whole programme. Even I never managed that.</p>');
+      return;
+    }
+    const g = byId.get(current.id);
+    const why = reasons(g.vec);
+    const intro = said || (current.lucky
+      ? 'I got lost and wandered into this one. Not your usual trail, but hear me out.'
+      : 'Here\'s one I think you\'d like.');
+    said = '';
+    main.innerHTML = `
+      ${chimoSays(`<p>${intro}</p>`)}
+      <article class="card${current.lucky ? ' lucky' : ''}" aria-labelledby="card-title">
+        <p class="meta"><span class="tag">${esc(g.type || 'Session')}</span>${whenWhere(g)}</p>
+        <h2 id="card-title">${esc(g.name)}</h2>
+        ${current.lucky
+          ? '<p class="why">Few people have saved this one. <span class="small">(Crowd numbers are simulated in this prototype.)</span></p>'
+          : ''}
+        <p class="why">${why.length ? `Because you seem into: <strong>${why.map(esc).join(', ')}</strong>` : 'A bit outside what you picked so far.'}</p>
+        ${itemList(g, 3)}
+      </article>
+      <div class="row">
+        <button class="btn no" data-act="dislike">✕ Not for me</button>
+        <button class="btn yes" data-act="like">♥ Interested</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" data-act="lucky">🍀 Surprise me, CHImo</button>
+      </div>
+      <p class="hint">Keyboard: ← not for me · → interested</p>`;
+  }
+
+  function hopPlan(sessions) {
+    const cand = [];
+    for (const s of sessions) {
+      const len = (s.end - s.start) / s.items.length;
+      s.items.forEach((id, i) => cand.push({
+        start: s.start + i * len, end: s.start + (i + 1) * len, room: s.room, session: s.name,
+        c: data.contents[id], score: score(data.contents[id].vec),
+      }));
+    }
+    // At most one room change per slot: either stay put, or leave session A for session B once.
+    const HOP_COST = 0.05;
+    const bySession = sessions.map((s) => cand.filter((x) => x.session === s.name && x.room === s.room));
+    let best = null;
+    const consider = (list, hops) => {
+      const total = list.reduce((sum, x) => sum + x.score, 0) - hops * HOP_COST;
+      if (!best || total > best.total) best = { total, list };
+    };
+    bySession.forEach((a) => consider(a, 0));
+    for (const a of bySession) for (const b of bySession) {
+      if (a === b) continue;
+      for (const x of b.slice(1)) {
+        const head = a.filter((p) => p.end <= x.start + 1000);
+        const tail = b.filter((p) => p.start >= x.start - 1000);
+        if (head.length && tail.length) consider(head.concat(tail), 1);
+      }
+    }
+    return best.list;
+  }
+
+  function renderPlan() {
+    const liked = state.liked.map((id) => byId.get(id)).filter(Boolean);
+    if (!liked.length) {
+      main.innerHTML = chimoSays('<h2>Nothing saved yet.</h2><p>Tap “Interested” on a few sessions and I\'ll turn them into a route.</p>');
+      return;
+    }
+    const slots = new Map();
+    for (const g of liked) for (const s of g.sessions) {
+      if (!slots.has(s.start)) slots.set(s.start, []);
+      slots.get(s.start).push(Object.assign({ gid: g.id }, s));
+    }
+    const clashes = [...slots.values()].filter((l) => l.length > 1).length;
+    let html = chimoSays(`<h2>Your route</h2><p>${liked.length} saved. ${clashes
+      ? `${clashes} time ${clashes === 1 ? 'slot has' : 'slots have'} a clash, so I planned some hopping.`
+      : 'No clashes so far. Enjoy sitting still.'}</p>`);
+    let lastDay = '';
+    for (const start of [...slots.keys()].sort((a, b) => a - b)) {
+      const list = slots.get(start);
+      const d = day(start);
+      if (d !== lastDay) { html += `<h3 class="day">${d}</h3>`; lastDay = d; }
+      html += '<section class="slot">';
+      if (list.length === 1) {
+        const s = list[0];
+        html += `<p class="time">${range(s)} · ${esc(s.room)}</p><p>${esc(s.name)}</p>
+          <button class="remove" data-remove="${s.gid}">Remove<span class="sr-only"> ${esc(s.name)}</span></button>`;
+      } else {
+        html += `<p class="time">${range(list[0])} · ${list.length} of your sessions overlap</p><ol class="hop">`;
+        let room = null;
+        for (const x of hopPlan(list)) {
+          const move = room !== null && x.room !== room;
+          html += `<li class="${move ? 'move' : ''}">${move ? `<span class="walk">→ Walk to ${esc(x.room)}</span>` : ''}
+            <span class="when">${time(x.start)}</span> ${esc(x.c.t)}
+            <span class="small"><br>${esc(x.session)} · ${esc(x.room)}</span></li>`;
+          room = x.room;
+        }
+        html += '</ol><p class="small">Talk times are estimated from the order within each session.</p>';
+        html += list.map((s) => `<button class="remove" data-remove="${s.gid}">Remove ${esc(s.name)}</button>`).join('<br>');
+      }
+      html += '</section>';
+    }
+    main.innerHTML = html;
+  }
+
+  // ---------- Actions ----------
+
+  function rate(liked) {
+    if (!current) return;
+    const g = byId.get(current.id);
+    (liked ? state.liked : state.disliked).push(g.id);
+    save();
+    buildProfile();
+    said = liked ? 'Noted. More like that coming up.' : 'Got it. You won\'t see that one again.';
+    announce(`${liked ? 'Saved' : 'Hidden'}: ${g.name}`);
+    current = null;
+    show('feed');
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.view) return show(t.dataset.view);
+    if (t.dataset.topic) {
+      const name = t.dataset.topic;
+      state.topics = state.topics.includes(name) ? state.topics.filter((x) => x !== name) : [...state.topics, name];
+      t.setAttribute('aria-pressed', state.topics.includes(name));
+      main.querySelector('[data-act="topics-done"]').disabled = !state.topics.length;
+      return save();
+    }
+    if (t.dataset.remove) {
+      state.liked = state.liked.filter((id) => id !== Number(t.dataset.remove));
+      save(); buildProfile();
+      return show('plan');
+    }
+    if (t.id === 'reset') {
+      // Two taps instead of a browser dialog (those are blocked in some embedded browsers).
+      if (!t.dataset.armed) {
+        t.dataset.armed = '1'; t.textContent = 'Tap again to forget everything';
+        setTimeout(() => { delete t.dataset.armed; t.textContent = 'Start over'; }, 4000);
+        return;
+      }
+      delete t.dataset.armed; t.textContent = 'Start over';
+      state = blank(); save(); step = 0; current = null;
+      return show('intro');
+    }
+    switch (t.dataset.act) {
+      case 'next-story': if (step < STORY.length - 1) { step++; show('intro'); } else show('topics'); break;
+      case 'skip-story': show('topics'); break;
+      case 'topics-done': state.onboarded = true; save(); buildProfile(); current = null; show('feed'); break;
+      case 'like': rate(true); break;
+      case 'dislike': rate(false); break;
+      case 'lucky': { const pick = pickLucky(); if (pick) { current = pick; show('feed'); } break; }
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (view !== 'feed' || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight') rate(true);
+    if (e.key === 'ArrowLeft') rate(false);
+  });
+
+  // ---------- Start ----------
+
+  document.querySelector('.brand-face').innerHTML = CHIMO.replace('role="img"', 'aria-hidden="true"').replace(/aria-label="[^"]*"/, '');
+  load().then(() => {
+    buildProfile();
+    show(state.onboarded ? 'feed' : 'intro');
+  }).catch((err) => {
+    main.innerHTML = chimoSays(`<h2>I'm lost again.</h2><p>${esc(err.message)}</p>`);
+  });
+})();

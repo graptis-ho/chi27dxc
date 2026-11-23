@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CHImo – your lost-and-found guide to CHI</title>
+  <meta name="description" content="CHImo got lost on the way from Barcelona to Pittsburgh. Now he helps you find your sessions and your people at CHI.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <div class="brand">
+      <span class="brand-face" aria-hidden="true"></span>
+      <span class="brand-name">CHImo</span>
+    </div>
+    <button id="reset" class="link" type="button" hidden>Start over</button>
+  </header>
+
+  <main id="main" tabindex="-1"></main>
+
+  <nav id="tabs" class="tabs" aria-label="Sections" hidden>
+    <button type="button" data-view="feed">Discover</button>
+    <button type="button" data-view="plan">My plan <span id="plan-count" class="count"></span></button>
+  </nav>
+
+  <div id="live" class="sr-only" aria-live="polite"></div>
+
+  <footer class="foot">
+    <p id="attribution"></p>
+    <p>Prototype for the CHI 2027 Digital Experience Competition. Your choices stay on this device.</p>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
