@@ -65,5 +65,6 @@ Small text fixes can also be made directly on github.com with the pencil icon on
 ## Credits and licences
 
 - Programme data © ACM CHI, licensed under CC BY-NC-SA 4.0.
+- QR codes are drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT), vendored in `vendor/qrcode.js`.
 - CHImo is the CHI 2026 mascot; it is used here as part of a competition entry.
 - Code © 2026 HXI group, UoP, released under the [MIT licence](LICENSE). The programme data in `data/` keeps its own licence (CC BY-NC-SA 4.0).

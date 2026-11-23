@@ -40,13 +40,13 @@
   // ---------- State ----------
 
   const KEY = 'chimo.v1';
-  const blank = () => ({ onboarded: false, topics: [], liked: [], disliked: [] });
+  const blank = () => ({ onboarded: false, topics: [], liked: [], disliked: [], uid: '', herd: '', going: [], went: [], met: [], luckyLiked: 0 });
   let state = blank();
   try { state = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } };
 
   let data, groups, byId, vocabIndex, profile;
-  let view = 'intro', step = 0, current = null, said = '';
+  let view = 'intro', step = 0, current = null, said = '', pendingHi = null;
 
   const $ = (sel) => document.querySelector(sel);
   const main = $('#main');
@@ -298,14 +298,14 @@
 
   function show(name) {
     view = name;
-    const inApp = name === 'feed' || name === 'plan';
+    const inApp = name === 'feed' || name === 'plan' || name === 'missions' || name === 'hi';
     $('#tabs').hidden = !inApp;
     $('#reset').hidden = !state.onboarded;
     document.querySelectorAll('#tabs button').forEach((b) => {
       if (b.dataset.view === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     $('#plan-count').textContent = state.liked.length ? `(${state.liked.length})` : '';
-    ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan })[name]();
+    ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan, missions: renderMissions, hi: renderHi })[name]();
     const h = main.querySelector('h1, h2');
     if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     window.scrollTo(0, 0);
@@ -560,12 +560,221 @@
     if (img.complete) centre(); else img.addEventListener('load', centre, { once: true });
   }
 
+  // ---------- Missions: herd, sign, handshake ----------
+  // No server: herd meetups come from the programme, and a handshake travels inside a link / QR code.
+
+  const HERD_LOOK = [
+    ['🦉', '#263f6e', '#fff'], ['🤖', '#f4b223', '#1b2a4a'], ['🌿', '#1f7a4d', '#fff'], ['🕶️', '#6b4fb3', '#fff'],
+    ['🎒', '#f07a22', '#1b2a4a'], ['🔐', '#0f6f78', '#fff'], ['🧵', '#e37bb0', '#1b2a4a'], ['🤝', '#2167a7', '#fff'],
+    ['🎲', '#f0605f', '#1b2a4a'], ['📊', '#263f6e', '#fff'], ['🌍', '#1f7a4d', '#fff'], ['🎨', '#e37bb0', '#1b2a4a'],
+    ['🧶', '#6b4fb3', '#fff'], ['🦾', '#f4b223', '#1b2a4a'], ['🚗', '#f07a22', '#1b2a4a'], ['💼', '#0f6f78', '#fff'], ['⚖️', '#2167a7', '#fff'],
+  ];
+  // Open areas where a small group can stand and talk. Placeholders until the CHI 2027 venue is known.
+  const MEET_POINTS = ['the Entrance Hall', 'the SIGCHI Lounge', 'the poster area', 'the exhibit area', 'the Patio (P1)', 'the Terrace (P1)'];
+
+  function herd(i) {
+    const look = HERD_LOOK[i % HERD_LOOK.length];
+    return { i, name: `${TOPICS[i][0]} herd`, symbol: look[0], bg: look[1], fg: look[2], point: MEET_POINTS[i % MEET_POINTS.length] };
+  }
+  function myHerd() {
+    let i = TOPICS.findIndex((t) => t[0] === state.herd);
+    if (i < 0) i = TOPICS.findIndex((t) => t[0] === state.topics[0]);
+    return herd(Math.max(0, i));
+  }
+
+  // Breaks in the main paper grid: that is when the herd gathers.
+  function meetups() {
+    const main_ = data.sessions.filter((x) => x.type === 'Paper');
+    const busy = [];
+    for (const x of (main_.length ? main_ : data.sessions).slice().sort((a, b) => a.start - b.start)) {
+      const last = busy[busy.length - 1];
+      if (last && x.start <= last[1]) last[1] = Math.max(last[1], x.end); else busy.push([x.start, x.end]);
+    }
+    const out = [];
+    for (let i = 0; i + 1 < busy.length; i++) {
+      const gap = (busy[i + 1][0] - busy[i][1]) / 60000;
+      if (gap >= 20 && gap <= 150 && day(busy[i][1]) === day(busy[i + 1][0])) out.push({ key: String(busy[i][1]), at: busy[i][1] + 5 * 60000, until: busy[i + 1][0] });
+    }
+    return out;
+  }
+
+  function missionList() {
+    const liked = state.liked.map((id) => byId.get(id)).filter(Boolean);
+    const perDay = {};
+    for (const st of buildStops(liked).stops) perDay[day(st.start)] = (perDay[day(st.start)] || 0) + 1;
+    return [
+      ['Pick your trail', 'Save 5 sessions you are curious about.', liked.length >= 5, `${Math.min(liked.length, 5)}/5`],
+      ['Wander off', 'Save one session CHImo surprised you with.', state.luckyLiked >= 1, ''],
+      ['Plan a full day', 'Have at least 3 stops on one day of your plan.', Object.values(perDay).some((n) => n >= 3), ''],
+      ['Join the herd', 'Go to one herd meetup during a break.', state.went.length >= 1, ''],
+      ['First handshake', 'Swap codes with one person you did not know.', state.met.length >= 1, ''],
+      ['Herd of three', 'Shake hands with three people.', state.met.length >= 3, `${Math.min(state.met.length, 3)}/3`],
+    ];
+  }
+
+  function myCode() {
+    if (!state.uid) { state.uid = Math.random().toString(36).slice(2, 8).padEnd(6, '0'); save(); }
+    const topics = state.topics.map((n) => TOPICS.findIndex((t) => t[0] === n)).filter((i) => i >= 0).map((i) => i.toString(36)).join('');
+    const likes = state.liked.slice(-30).map((id) => id.toString(36)).join('.');
+    return `v1~${state.uid}~${myHerd().i}~${topics}~${likes}`;
+  }
+  const myLink = () => `${location.origin}${location.pathname}#hi=${myCode()}`;
+
+  function readHi() {
+    const m = /[#&]hi=(v1~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*)$/.exec(location.hash);
+    if (!m) return null;
+    const [, uid, h, topics, likes] = m[1].split('~');
+    return {
+      uid, herd: Math.min(Number(h), TOPICS.length - 1),
+      topics: [...topics].map((c) => parseInt(c, 36)).filter((i) => i >= 0 && i < TOPICS.length),
+      likes: likes ? likes.split('.').map((x) => parseInt(x, 36)).filter((id) => byId.has(id)) : [],
+    };
+  }
+
+  // Optional: if vendor/qrcode.js (qrcode-generator, MIT) is loaded, draw the link as a QR code.
+  function qrSvg(text) {
+    if (typeof window.qrcode !== 'function') return '';
+    const qr = window.qrcode(0, 'L');
+    qr.addData(text); qr.make();
+    const n = qr.getModuleCount();
+    let d = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x + 2} ${y + 2}h1v1h-1z`;
+    return `<svg class="qr" viewBox="0 0 ${n + 4} ${n + 4}" role="img" aria-label="QR code with your handshake link"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+
+  function copyLink(btn) {
+    const link = myLink();
+    const done = () => { btn.textContent = 'Link copied'; announce('Handshake link copied'); setTimeout(() => { btn.textContent = 'Copy my handshake link'; }, 2500); };
+    const touch = navigator.maxTouchPoints > 0;
+    if (touch && navigator.share) navigator.share({ title: 'CHImo handshake', url: link }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, () => prompt('Copy this link:', link));
+    else prompt('Copy this link:', link);
+  }
+
+  function showSign() {
+    const h = myHerd();
+    let dlg = document.querySelector('#sign-dialog');
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'sign-dialog'; document.body.appendChild(dlg); }
+    dlg.style.background = h.bg; dlg.style.color = h.fg;
+    dlg.innerHTML = `<div class="sign">
+      <p class="sign-symbol" aria-hidden="true">${h.symbol}</p>
+      <h2>${esc(h.name)}</h2>
+      <div class="sign-face">${CHIMO}</div>
+      <p class="sign-line">I'm with CHImo. Come say hi!</p>
+      <form method="dialog"><button class="btn" style="width:100%">Put the sign down</button></form>
+    </div>`;
+    if (dlg.showModal) dlg.showModal();
+  }
+
+  function renderMissions() {
+    const h = myHerd();
+    const list = missionList();
+    const done = list.filter((m) => m[2]).length;
+    const mine = state.topics.filter((n) => TOPICS.some((t) => t[0] === n));
+    const qr = qrSvg(myLink());
+
+    const byDay = new Map();
+    for (const m of meetups()) { const d = day(m.at); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(m); }
+    let meet = '';
+    let first = true;
+    for (const [d, ms] of byDay) {
+      meet += `<details class="meet-day"${first ? ' open' : ''}><summary>${d}</summary><ul class="meet-list">${ms.map((m) => `
+        <li><p class="time">${time(m.at)}<span class="small"> · until ${time(m.until)}</span></p>
+          <p>Meet at <strong>${esc(h.point)}</strong></p>
+          <div class="stop-actions">
+            <button class="chip" data-going="${m.key}" aria-pressed="${state.going.includes(m.key)}">I'll be there</button>
+            <button class="chip" data-went="${m.key}" aria-pressed="${state.went.includes(m.key)}">I went</button>
+          </div></li>`).join('')}</ul></details>`;
+      first = false;
+    }
+
+    main.innerHTML = `
+      ${chimoSays(`<h2>Missions</h2><p>${done} of ${list.length} done. ${done === list.length ? 'You are officially not lost.' : 'Small steps. Nobody has to be brave alone.'}</p>`)}
+
+      <section class="card herd-card" aria-labelledby="herd-h">
+        <h3 id="herd-h">Your herd</h3>
+        <div class="herd-badge" style="background:${h.bg};color:${h.fg}"><span class="herd-symbol" aria-hidden="true">${h.symbol}</span><span>${esc(h.name)}</span></div>
+        <p>A herd is a handful of people into the same thing, meeting at the same spot every break. No sign-up. Just turn up.</p>
+        ${mine.length > 1 ? `<p class="small">Switch herd:</p><ul class="topics">${mine.map((n) =>
+          `<li><button class="chip" data-herd="${esc(n)}" aria-pressed="${TOPICS[h.i][0] === n}">${esc(n)}</button></li>`).join('')}</ul>` : ''}
+        <button class="btn primary" data-act="sign" style="width:100%">Hold up my herd sign</button>
+        <p class="hint">Fills the screen with your herd's colour and symbol so the others can spot you.</p>
+      </section>
+
+      <section class="card" aria-labelledby="meet-h">
+        <h3 id="meet-h">Herd meetups</h3>
+        <p class="small">Every break in the paper programme. Times from the ${esc(data.conference.name)} schedule.</p>
+        ${meet || '<p>No breaks found in this programme.</p>'}
+      </section>
+
+      <section class="card" aria-labelledby="shake-h">
+        <h3 id="shake-h">Handshake</h3>
+        <p>Met someone? Let them scan your code. You both see what you have in common and get a question to start with.</p>
+        ${qr ? `<div class="qr-box">${qr}</div>` : ''}
+        <button class="btn" data-act="copy-link" style="width:100%">Copy my handshake link</button>
+        <p class="small">Your code shares your topics, your herd and the sessions you saved. No name, no contact details, and nothing is sent to a server.</p>
+        <p class="stamps" aria-label="${state.met.length} handshakes so far">${state.met.map((m) => `<span class="stamp-dot" style="background:${herd(m.herd).bg}" aria-hidden="true">${herd(m.herd).symbol}</span>`).join('') || '<span class="small">No handshakes yet.</span>'}</p>
+      </section>
+
+      <section class="card" aria-labelledby="list-h">
+        <h3 id="list-h">Checklist</h3>
+        <ul class="mission-list">${list.map(([name, text, ok, prog]) => `
+          <li class="${ok ? 'ok' : ''}"><span class="tick" aria-hidden="true">${ok ? '✓' : ''}</span>
+            <span><strong>${esc(name)}</strong> <span class="sr-only">${ok ? '(done)' : '(not done yet)'}</span>${prog && !ok ? `<span class="small"> ${prog}</span>` : ''}<br><span class="small">${esc(text)}</span></span></li>`).join('')}</ul>
+      </section>`;
+  }
+
+  function renderHi() {
+    const hi = pendingHi || readHi();
+    pendingHi = null;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+    if (!hi) return renderMissions();
+    if (hi.uid === state.uid) {
+      main.innerHTML = chimoSays('<h2>That\'s your own code.</h2><p>Show it to someone else. I believe in you.</p>')
+        + '<button class="btn primary" data-view="missions" style="width:100%">Back to missions</button>';
+      return;
+    }
+    const isNew = !state.met.some((m) => m.id === hi.uid);
+    if (isNew) { state.met.push({ id: hi.uid, herd: hi.herd, at: Date.now() }); save(); }
+    const them = herd(hi.herd);
+    const sharedTopics = hi.topics.map((i) => TOPICS[i][0]).filter((n) => state.topics.includes(n));
+    const sharedLikes = hi.likes.filter((id) => state.liked.includes(id)).map((id) => byId.get(id));
+    const seen = new Set([...state.liked, ...state.disliked]);
+    const tip = hi.likes.filter((id) => !seen.has(id)).map((id) => byId.get(id)).sort((a, b) => score(b.vec) - score(a.vec))[0];
+
+    let ask;
+    if (sharedLikes.length) ask = `You both saved “${esc(sharedLikes[0].name)}”. Ask: what made you pick it?`;
+    else if (sharedTopics.length) ask = `You're both into ${esc(sharedTopics[0])}. Ask: which session are you most looking forward to?`;
+    else ask = 'Your trails don\'t cross yet. Ask: what is the one session I shouldn\'t miss?';
+
+    main.innerHTML = `
+      ${chimoSays(`<h2>${isNew ? 'Handshake!' : 'You two again.'}</h2><p>${isNew ? `That's handshake number ${state.met.length}.` : 'Already in your stamps, but always nice.'}</p>`)}
+      <section class="card">
+        <div class="herd-badge" style="background:${them.bg};color:${them.fg}"><span class="herd-symbol" aria-hidden="true">${them.symbol}</span><span>They are in the ${esc(them.name)}</span></div>
+        <h3>In common</h3>
+        ${sharedTopics.length || sharedLikes.length ? `<ul class="items">
+          ${sharedTopics.map((n) => `<li>Topic: ${esc(n)}</li>`).join('')}
+          ${sharedLikes.slice(0, 4).map((g) => `<li>Both saved: ${esc(g.name)}</li>`).join('')}</ul>` : '<p>Nothing yet. That is the interesting kind of person to meet.</p>'}
+        <p class="why"><strong>Start with this:</strong> ${ask}</p>
+      </section>
+      ${tip ? `<section class="card lucky"><h3>From their trail</h3>
+        <p class="meta">${tag(tip.type)}${whenWhere(tip)}</p><p><strong>${esc(tip.name)}</strong></p>
+        <button class="btn yes" data-act="take" data-id="${tip.id}" style="width:100%">♥ Add to my plan</button></section>` : ''}
+      <div class="row"><button class="btn primary" data-view="missions">Now show them my code</button></div>`;
+  }
+
+  window.addEventListener('hashchange', () => {
+    const hi = readHi();
+    if (hi && data && state.onboarded) { pendingHi = hi; show('hi'); }
+  });
+
   // ---------- Actions ----------
 
   function rate(liked) {
     if (!current) return;
     const g = byId.get(current.id);
     (liked ? state.liked : state.disliked).push(g.id);
+    if (liked && current.lucky) state.luckyLiked++;
     save();
     buildProfile();
     said = liked ? 'Noted. More like that coming up.' : 'Got it. You won\'t see that one again.';
@@ -578,6 +787,13 @@
     const t = e.target.closest('button');
     if (!t) return;
     if (t.dataset.view) return show(t.dataset.view);
+    if (t.dataset.herd) { state.herd = t.dataset.herd; save(); return show('missions'); }
+    if (t.dataset.going || t.dataset.went) {
+      const list = t.dataset.going ? state.going : state.went, key = t.dataset.going || t.dataset.went;
+      const i = list.indexOf(key);
+      if (i >= 0) list.splice(i, 1); else list.push(key);
+      save(); const y = window.scrollY; show('missions'); window.scrollTo(0, y); return;
+    }
     if (t.dataset.topic) {
       const name = t.dataset.topic;
       state.topics = state.topics.includes(name) ? state.topics.filter((x) => x !== name) : [...state.topics, name];
@@ -605,7 +821,10 @@
     switch (t.dataset.act) {
       case 'next-story': if (step < STORY.length - 1) { step++; show('intro'); } else show('topics'); break;
       case 'skip-story': show('topics'); break;
-      case 'topics-done': state.onboarded = true; save(); buildProfile(); current = null; show('feed'); break;
+      case 'topics-done': state.onboarded = true; save(); buildProfile(); current = null; show(pendingHi ? 'hi' : 'feed'); break;
+      case 'sign': showSign(); break;
+      case 'copy-link': copyLink(t); break;
+      case 'take': if (!state.liked.includes(Number(t.dataset.id))) { state.liked.push(Number(t.dataset.id)); save(); buildProfile(); } t.disabled = true; t.textContent = 'Saved to your plan'; announce('Saved to your plan'); break;
       case 'like': rate(true); break;
       case 'dislike': rate(false); break;
       case 'lucky': { const pick = pickLucky(); if (pick) { current = pick; show('feed'); } break; }
@@ -623,7 +842,8 @@
   document.querySelector('.brand-face').innerHTML = CHIMO.replace('role="img"', 'aria-hidden="true"').replace(/aria-label="[^"]*"/, '');
   load().then(() => {
     buildProfile();
-    show(state.onboarded ? 'feed' : 'intro');
+    pendingHi = readHi();
+    show(!state.onboarded ? 'intro' : pendingHi ? 'hi' : 'feed');
   }).catch((err) => {
     main.innerHTML = chimoSays(`<h2>I'm lost again.</h2><p>${esc(err.message)}</p>`);
   });
