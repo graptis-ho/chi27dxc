@@ -43,7 +43,17 @@ python scripts/build_data.py https://chidigitalexperience.org/data/chi2026/lates
 
 ## Working together
 
-The `main` branch is what the public page shows. Every push to `main` updates the live page within about a minute.
+The repository is private until submission; `main` is the shared base everyone works from.
+
+First time only (you need [Git](https://git-scm.com/) and [Node.js](https://nodejs.org/)):
+
+```
+git clone https://github.com/graptis-ho/chi27dxc.git
+cd chi27dxc
+node scripts/serve.js
+```
+
+After that:
 
 1. Get the latest version before you start: `git pull`
 2. Make your change and check it locally.
