@@ -284,3 +284,20 @@ body {
   @keyframes cross { 0%, 18% { opacity: 0; transform: scale(2); } 26%, 100% { opacity: 1; transform: scale(1); } }
   @keyframes hat-off { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate(70px, -90px) rotate(160deg); } }
 }
+
+/* ---------- Atlantic map scene ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* 8s loop: wait in Barcelona, cross right-to-left on the drawn arc, arrive in Pittsburgh. */
+  .route { stroke-dasharray: 100; animation: route 8s linear infinite; }
+  .voy-x { animation: voy-x 8s linear infinite; }
+  .voy-y { animation: voy-y 8s infinite; }
+  .swell { animation: swell 3s ease-in-out infinite alternate; }
+  @keyframes route { 0%, 10% { stroke-dashoffset: 100; } 80%, 100% { stroke-dashoffset: 0; } }
+  @keyframes voy-x { 0%, 10% { transform: translateX(0); } 80%, 100% { transform: translateX(-220px); } }
+  @keyframes voy-y {
+    0%, 10% { transform: translateY(0); animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
+    45% { transform: translateY(-46px); animation-timing-function: cubic-bezier(.33, 0, .67, .33); }
+    80%, 100% { transform: translateY(4px); }
+  }
+  @keyframes swell { to { transform: translateX(8px); } }
+}

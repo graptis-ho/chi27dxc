@@ -11,7 +11,7 @@
     ['Then the paperwork happened.',
      'My whole herd got stopped at the border. Not cleared to enter. Somebody suggested walking us across like pack mules. They called the whole thing <em>Plushiegate</em>.'],
     ['So I went west instead.',
-     'Barcelona happened without me. I crossed an ocean the other way and landed in a city with 446 bridges and zero tapas. But that\'s CHI: you never end up where you planned.'],
+     'Barcelona happened without me. I sailed west across the Atlantic and landed in a city with 446 bridges and zero tapas. But that\'s CHI: you never end up where you planned.'],
     ['I got lost so you don\'t have to.',
      'I swapped my barretina for a ball cap and learned my way around. I\'ve been waiting in Pittsburgh for you. Tell me what you\'re into.'],
   ];
@@ -237,24 +237,31 @@
       <text x="247" y="44" text-anchor="middle" font-size="14" font-weight="900" fill="#f0605f">NOT CLEARED</text></g>
     </svg>`,
 
-    // 3. Across the ocean
+    // 3. Across the Atlantic: Barcelona (right) to Pittsburgh (left)
     `<svg class="scene" viewBox="0 0 320 220" aria-hidden="true">
-      <defs><linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1730"/><stop offset="1" stop-color="#27407a"/></linearGradient></defs>
-      <rect width="320" height="220" fill="url(#sky3)"/>
-      ${stars}
-      <circle cx="276" cy="34" r="16" fill="#fff6d6"/><circle cx="283" cy="29" r="14" fill="#152247"/>
-      <path d="M-6 130Q30 86 84 78" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>
-      <path class="arc" pathLength="100" d="M-6 130Q150 -4 280 124" fill="none" stroke="#f4b223" stroke-width="3" stroke-linecap="round"/>
-      <circle cx="84" cy="78" r="6" fill="#8fa3c8" stroke="#fff" stroke-width="2"/><text x="84" y="64" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">BCN</text>
-      <path class="cross" d="M76 70l16 16M92 70l-16 16" stroke="#f0605f" stroke-width="4" stroke-linecap="round"/>
-      <circle class="ping" cx="280" cy="124" r="6" fill="#f4b223" stroke="#fff" stroke-width="2"/><text x="280" y="112" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">PIT</text>
-      <g class="sail"><g class="bob">
-        ${crate(34, 126)}
-        <path d="M14 164h100l-14 24H28z" fill="#f0605f" stroke="#1d1b16" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M100 164v-40" stroke="#1d1b16" stroke-width="3"/><path class="flag" d="M100 124h18l-5 6 5 6h-18z" fill="#f4b223"/>
-      </g></g>
-      <g class="wave"><path d="M-80 186q20-12 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0v40H-80z" fill="#1f5c8a"/></g>
-      <g class="wave slow"><path d="M-80 198q20-10 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0v30H-80z" fill="#16466b"/></g>
+      <defs><linearGradient id="sea3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4f8f"/><stop offset="1" stop-color="#2a78bd"/></linearGradient></defs>
+      <rect width="320" height="220" fill="url(#sea3)"/>
+      <g class="swell" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2" stroke-linecap="round">
+        <path d="M120 70q6-5 12 0t12 0M170 120q6-5 12 0t12 0M110 160q6-5 12 0t12 0M190 185q6-5 12 0t12 0M150 40q6-5 12 0t12 0"/></g>
+      <text x="160" y="150" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="5" fill="#fff" fill-opacity=".35">ATLANTIC</text>
+      <g fill="#f5e6c8" stroke="#263f6e" stroke-width="1.5" stroke-linejoin="round">
+        <path d="M-4 -4H100L96 20l21 36-13 31-24 5v9l-11 6-4 25-14 18 2 27-6-13-20-9-19 13-12 10z"/>
+        <path d="M128 -4l22 26 17-26z"/>
+        <ellipse cx="245" cy="51" rx="5" ry="7"/><ellipse cx="259" cy="46" rx="6" ry="13" transform="rotate(-8 259 46)"/>
+        <path d="M324 -4H288v46l-11 14-22 16 8 22-20 2-2 27 11 5 13-9 8-15 6-8 11 2 16 24 6-4-12-26 24-4z"/>
+        <path d="M252 133l-12 22-16 35-4 34h104v-96l-31-4-23 6z"/>
+      </g>
+      <g fill="#2a78bd" stroke="#263f6e" stroke-width="1"><ellipse cx="40" cy="84" rx="9" ry="4"/><ellipse cx="56" cy="92" rx="7" ry="3" transform="rotate(-20 56 92)"/></g>
+      <path d="M273 104Q163 8 53 108" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>
+      <path class="route" pathLength="100" d="M273 104Q163 8 53 108" fill="none" stroke="#f4b223" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="273" cy="104" r="6" fill="#f0605f" stroke="#fff" stroke-width="2"/>
+      <text x="315" y="90" text-anchor="end" font-size="10" font-weight="800" fill="#263f6e">Barcelona</text>
+      <circle class="ping" cx="53" cy="108" r="6" fill="#f4b223" stroke="#fff" stroke-width="2"/>
+      <text x="33" y="142" text-anchor="middle" font-size="10" font-weight="800" fill="#263f6e">Pittsburgh</text>
+      <g class="voy-x"><g class="voy-y"><g class="bob"><g transform="translate(255 100) scale(.6)">
+        ${crate(0, 0)}
+        <path d="M-10 38h80l-12 16H2z" fill="#f0605f" stroke="#1d1b16" stroke-width="2" stroke-linejoin="round"/>
+      </g></g></g></g>
     </svg>`,
 
     // 4. Pittsburgh: cap, jacket, bridges
