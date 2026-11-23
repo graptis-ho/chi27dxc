@@ -301,3 +301,55 @@ body {
   }
   @keyframes swell { to { transform: translateX(8px); } }
 }
+
+/* ---------- Session type colours ---------- */
+.tag, .door { background: #d5d0e6; color: #1b2a4a; }
+.t-paper { background: #263f6e; color: #fff; }
+.t-journals { background: #2167a7; color: #fff; }
+.t-workshop { background: #f0605f; color: #1b2a4a; }
+.t-meet-ups { background: #e37bb0; color: #1b2a4a; }
+.t-panels { background: #f07a22; color: #1b2a4a; }
+.t-plenary-and-keynote { background: #f4b223; color: #1b2a4a; }
+.t-interactive-demos { background: #1f7a4d; color: #fff; }
+.t-sigchi-awards { background: #6b4fb3; color: #fff; }
+.t-student-research-competition { background: #0f6f78; color: #fff; }
+
+/* ---------- Plan: room timeline ---------- */
+.route-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+.room-chip { background: var(--card); border: 2px solid var(--black); border-radius: 8px; padding: 2px 9px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.route-strip .arrow { color: var(--muted); font-weight: 800; }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.stop { display: flex; gap: 12px; background: var(--card); border: 2px solid var(--black); border-radius: 14px; padding: 10px; }
+.door {
+  flex: 0 0 82px; align-self: stretch; min-height: 96px; border-radius: 10px 10px 4px 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding: 6px 4px; position: relative;
+  border: 2px solid var(--black); overflow-wrap: anywhere;
+}
+.door::after { content: ""; position: absolute; right: 6px; bottom: 30%; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .7; }
+.door-room { font-size: 1.35rem; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.door-room:only-child, .door-floor:empty { display: block; }
+.door-floor { font-size: .78rem; font-weight: 700; opacity: .9; margin-top: 4px; }
+.stop-body { flex: 1; min-width: 0; }
+.stop-body p { margin: 0 0 .25em; }
+.stop .time { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stop .where { font-weight: 700; }
+.stop .what { margin-top: .3em; }
+.talks { margin: 4px 0 6px; padding-left: 0; list-style: none; }
+.talks li { margin-bottom: .4em; font-size: .92rem; }
+.stop-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; }
+.small-btn { min-height: 40px; padding: 6px 14px; font-size: .9rem; }
+.leg { margin: 0 0 0 40px; padding: 10px 0 10px 16px; border-left: 4px dotted var(--line); color: var(--muted); font-size: .9rem; font-weight: 600; }
+.leg.move { border-left-color: var(--orange); color: #8a4300; }
+
+#map-dialog { width: min(96vw, 720px); max-height: 92vh; border: 2px solid var(--black); border-radius: var(--radius); padding: 16px; color: var(--ink); }
+#map-dialog::backdrop { background: rgba(27, 42, 74, .6); }
+.map-scroll { overflow: auto; max-height: 60vh; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: #fff; }
+.map-scroll img { display: block; width: 900px; max-width: none; height: auto; }
+@media (min-width: 700px) { .map-scroll img { width: 100%; } }
+
+.door-room.long { font-size: .82rem; line-height: 1.15; overflow-wrap: normal; hyphens: auto; }
+.map-scroll { min-height: 200px; }
+#map-dialog h2 { margin-top: 0; }
+
+.door { align-self: flex-start; }

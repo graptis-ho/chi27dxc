@@ -257,7 +257,7 @@
       <circle cx="273" cy="104" r="6" fill="#f0605f" stroke="#fff" stroke-width="2"/>
       <text x="315" y="90" text-anchor="end" font-size="10" font-weight="800" fill="#263f6e">Barcelona</text>
       <circle class="ping" cx="53" cy="108" r="6" fill="#f4b223" stroke="#fff" stroke-width="2"/>
-      <text x="33" y="142" text-anchor="middle" font-size="10" font-weight="800" fill="#263f6e">Pittsburgh</text>
+      <text x="27" y="150" text-anchor="middle" font-size="10" font-weight="800" fill="#263f6e">Pittsburgh</text>
       <g class="voy-x"><g class="voy-y"><g class="bob"><g transform="translate(255 100) scale(.6)">
         ${crate(0, 0)}
         <path d="M-10 38h80l-12 16H2z" fill="#f0605f" stroke="#1d1b16" stroke-width="2" stroke-linejoin="round"/>
@@ -382,7 +382,7 @@
     main.innerHTML = `
       ${chimoSays(`<p>${intro}</p>`)}
       <article class="card${current.lucky ? ' lucky' : ''}" aria-labelledby="card-title">
-        <p class="meta"><span class="tag">${esc(g.type || 'Session')}</span>${whenWhere(g)}</p>
+        <p class="meta">${tag(g.type)}${whenWhere(g)}</p>
         <h2 id="card-title">${esc(g.name)}</h2>
         ${current.lucky
           ? '<p class="why">Few people have saved this one. <span class="small">(Crowd numbers are simulated in this prototype.)</span></p>'
@@ -400,18 +400,26 @@
       <p class="hint">Keyboard: ← not for me · → interested</p>`;
   }
 
+  // Session type -> coloured tag (colours live in styles.css as .t-*).
+  const tag = (type) =>
+    `<span class="tag t-${(type || 'session').toLowerCase().replace(/[^a-z]+/g, '-')}">${esc(type || 'Session')}</span>`;
+
+  const roomShort = (name) => { const m = /Room\s+(.+)$/.exec(name || ''); return m ? m[1] : (name || '?'); };
+  const floorName = (i) => (data.floors && data.floors[i] ? data.floors[i].name : '');
+  const floorShort = (i) => floorName(i).split(' - ').pop();
+
   function hopPlan(sessions) {
     const cand = [];
     for (const s of sessions) {
       const len = (s.end - s.start) / s.items.length;
       s.items.forEach((id, i) => cand.push({
-        start: s.start + i * len, end: s.start + (i + 1) * len, room: s.room, session: s.name,
+        start: s.start + i * len, end: s.start + (i + 1) * len, s,
         c: data.contents[id], score: score(data.contents[id].vec),
       }));
     }
     // At most one room change per slot: either stay put, or leave session A for session B once.
     const HOP_COST = 0.05;
-    const bySession = sessions.map((s) => cand.filter((x) => x.session === s.name && x.room === s.room));
+    const bySession = sessions.map((s) => cand.filter((x) => x.s === s));
     let best = null;
     const consider = (list, hops) => {
       const total = list.reduce((sum, x) => sum + x.score, 0) - hops * HOP_COST;
@@ -429,47 +437,127 @@
     return best.list;
   }
 
+  // Turn saved sessions into "stops": where to be, from when to when.
+  function buildStops(liked) {
+    const slots = new Map();
+    for (const g of liked) for (const s of g.sessions) {
+      if (!slots.has(s.start)) slots.set(s.start, []);
+      slots.get(s.start).push(Object.assign({ gid: g.id }, s));
+    }
+    const stops = [];
+    let clashes = 0;
+    for (const start of [...slots.keys()].sort((a, b) => a - b)) {
+      const list = slots.get(start);
+      if (list.length === 1) {
+        const s = list[0];
+        stops.push({ start: s.start, end: s.end, s, talks: null, others: [] });
+        continue;
+      }
+      clashes++;
+      const picked = hopPlan(list);
+      const kept = new Set(picked.map((x) => x.s));
+      const skipped = list.filter((s) => !kept.has(s));
+      for (const x of picked) {
+        const last = stops[stops.length - 1];
+        if (last && last.talks && last.s === x.s) { last.end = x.end; last.talks.push(x); }
+        else stops.push({ start: x.start, end: x.end, s: x.s, talks: [x], others: skipped, partial: kept.size > 1 });
+      }
+    }
+    return { stops, clashes };
+  }
+
+  function legBetween(prev, stop) {
+    const gap = Math.round((stop.start - prev.end) / 60000);
+    const wait = gap >= 5 ? ` · ${gap} min break` : '';
+    if (prev.s.room === stop.s.room) return { move: false, text: `Stay in ${roomShort(stop.s.room)}${wait}` };
+    const floors = prev.s.floor === stop.s.floor
+      ? 'same floor'
+      : `change floor: ${floorShort(prev.s.floor) || '?'} → ${floorShort(stop.s.floor) || '?'}`;
+    const hurry = gap < 5 ? ' · slip out between talks' : '';
+    return { move: true, text: `Walk to ${roomShort(stop.s.room)} · ${floors}${wait}${hurry}` };
+  }
+
+  function stopHtml(stop) {
+    const s = stop.s;
+    const cls = (s.type || 'session').toLowerCase().replace(/[^a-z]+/g, '-');
+    const talks = stop.talks
+      ? `<details><summary>${stop.talks.length} ${stop.talks.length === 1 ? 'talk' : 'talks'} here</summary>
+          <ul class="talks">${stop.talks.map((x) => `<li><span class="when">${time(x.start)}</span> ${esc(x.c.t)}</li>`).join('')}</ul>
+          <p class="small">Talk times are estimated from the order within the session.</p></details>`
+      : '';
+    const others = stop.others.length
+      ? `<p class="small">Clashes with: ${stop.others.map((o) => esc(o.name)).join('; ')}. I picked the better match.</p>`
+      : '';
+    const remove = [s, ...stop.others].map((o) =>
+      `<button class="remove" data-remove="${o.gid}">Remove<span class="sr-only"> ${esc(o.name)}</span>${stop.others.length ? ` “${esc(o.name)}”` : ''}</button>`).join(' ');
+    return `<li class="stop">
+      <div class="door t-${cls}" aria-hidden="true"><span class="door-room${roomShort(s.room).length > 6 ? ' long' : ''}">${esc(roomShort(s.room))}</span><span class="door-floor">${esc(floorShort(s.floor))}</span></div>
+      <div class="stop-body">
+        <p class="time">${time(stop.start)}–${time(stop.end)}</p>
+        <p class="where"><span class="sr-only">Room: </span>${esc(s.room)}${floorName(s.floor) ? `<span class="small"> · ${esc(floorName(s.floor))}</span>` : ''}</p>
+        <p class="what">${tag(s.type)} ${esc(s.name)}</p>
+        ${talks}${others}
+        <div class="stop-actions">
+          ${s.floor >= 0 && data.floors[s.floor].map ? `<button class="btn small-btn" data-map="${s.floor}" data-room="${esc(s.room)}">Show floor map</button>` : ''}
+          ${remove}
+        </div>
+      </div>
+    </li>`;
+  }
+
   function renderPlan() {
     const liked = state.liked.map((id) => byId.get(id)).filter(Boolean);
     if (!liked.length) {
       main.innerHTML = chimoSays('<h2>Nothing saved yet.</h2><p>Tap “Interested” on a few sessions and I\'ll turn them into a route.</p>');
       return;
     }
-    const slots = new Map();
-    for (const g of liked) for (const s of g.sessions) {
-      if (!slots.has(s.start)) slots.set(s.start, []);
-      slots.get(s.start).push(Object.assign({ gid: g.id }, s));
-    }
-    const clashes = [...slots.values()].filter((l) => l.length > 1).length;
+    const { stops, clashes } = buildStops(liked);
     let html = chimoSays(`<h2>Your route</h2><p>${liked.length} saved. ${clashes
-      ? `${clashes} time ${clashes === 1 ? 'slot has' : 'slots have'} a clash, so I planned some hopping.`
+      ? `${clashes} time ${clashes === 1 ? 'slot has' : 'slots have'} a clash, so I planned where to be.`
       : 'No clashes so far. Enjoy sitting still.'}</p>`);
-    let lastDay = '';
-    for (const start of [...slots.keys()].sort((a, b) => a - b)) {
-      const list = slots.get(start);
-      const d = day(start);
-      if (d !== lastDay) { html += `<h3 class="day">${d}</h3>`; lastDay = d; }
-      html += '<section class="slot">';
-      if (list.length === 1) {
-        const s = list[0];
-        html += `<p class="time">${range(s)} · ${esc(s.room)}</p><p>${esc(s.name)}</p>
-          <button class="remove" data-remove="${s.gid}">Remove<span class="sr-only"> ${esc(s.name)}</span></button>`;
-      } else {
-        html += `<p class="time">${range(list[0])} · ${list.length} of your sessions overlap</p><ol class="hop">`;
-        let room = null;
-        for (const x of hopPlan(list)) {
-          const move = room !== null && x.room !== room;
-          html += `<li class="${move ? 'move' : ''}">${move ? `<span class="walk">→ Walk to ${esc(x.room)}</span>` : ''}
-            <span class="when">${time(x.start)}</span> ${esc(x.c.t)}
-            <span class="small"><br>${esc(x.session)} · ${esc(x.room)}</span></li>`;
-          room = x.room;
+
+    const days = new Map();
+    for (const st of stops) {
+      const d = day(st.start);
+      if (!days.has(d)) days.set(d, []);
+      days.get(d).push(st);
+    }
+    for (const [d, list] of days) {
+      const rooms = list.map((st) => roomShort(st.s.room)).filter((r, i, a) => i === 0 || r !== a[i - 1]);
+      html += `<h3 class="day">${d}</h3>
+        <p class="route-strip"><span class="sr-only">Rooms in order: </span>${rooms.map((r) => `<span class="room-chip">${esc(r)}</span>`).join('<span class="arrow" aria-hidden="true">→</span><span class="sr-only">, then </span>')}</p>
+        <ol class="timeline">`;
+      list.forEach((st, i) => {
+        if (i > 0) {
+          const leg = legBetween(list[i - 1], st);
+          html += `<li class="leg${leg.move ? ' move' : ''}"><span aria-hidden="true">${leg.move ? '🚶' : '⏸'}</span> ${esc(leg.text)}</li>`;
         }
-        html += '</ol><p class="small">Talk times are estimated from the order within each session.</p>';
-        html += list.map((s) => `<button class="remove" data-remove="${s.gid}">Remove ${esc(s.name)}</button>`).join('<br>');
-      }
-      html += '</section>';
+        html += stopHtml(st);
+      });
+      html += '</ol>';
     }
     main.innerHTML = html;
+  }
+
+  function showMap(floor, room) {
+    const f = data.floors[floor];
+    let dlg = document.querySelector('#map-dialog');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'map-dialog';
+      document.body.appendChild(dlg);
+    }
+    if (!dlg.showModal) { window.open(f.map, '_blank', 'noopener'); return; }
+    dlg.innerHTML = `<h2>${esc(f.name)}</h2>
+      <p>Look for <strong>${esc(roomShort(room))}</strong> on the map.</p>
+      <div class="map-scroll"><img src="${esc(f.map)}" alt="Floor map of ${esc(f.name)}. Rooms are labelled with their numbers; your room is ${esc(room)}."></div>
+      <p class="small">Map from the ${esc(data.conference.name)} programme feed. Pinch or scroll to look around.</p>
+      <form method="dialog"><button class="btn primary" style="width:100%">Close map</button></form>`;
+    dlg.showModal();
+    // The maps have wide white margins: start in the middle, where the rooms are.
+    const box = dlg.querySelector('.map-scroll'), img = box.querySelector('img');
+    const centre = () => { box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2; box.scrollTop = (box.scrollHeight - box.clientHeight) / 2; };
+    if (img.complete) centre(); else img.addEventListener('load', centre, { once: true });
   }
 
   // ---------- Actions ----------
@@ -497,6 +585,7 @@
       main.querySelector('[data-act="topics-done"]').disabled = !state.topics.length;
       return save();
     }
+    if (t.dataset.map) return showMap(Number(t.dataset.map), t.dataset.room);
     if (t.dataset.remove) {
       state.liked = state.liked.filter((id) => id !== Number(t.dataset.remove));
       save(); buildProfile();

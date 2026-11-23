@@ -76,6 +76,15 @@ def main():
     people = {p["id"]: p for p in d.get("people", [])}
     contents = {c["id"]: c for c in d["contents"]}
 
+    # Floors come with a map image; rooms carry no coordinates, only floor membership.
+    floors, floor_of = [], {}
+    for f in sorted(d.get("floors", []), key=lambda f: f.get("name", "")):
+        if not f.get("roomIds"):
+            continue
+        for rid in f["roomIds"]:
+            floor_of[rid] = len(floors)
+        floors.append({"name": re.sub(r"^\d+\.\s*", "", f.get("name", "")), "map": f.get("mapImageUrl", "")})
+
     sessions = []
     used = {}
     for s in d["sessions"]:
@@ -91,6 +100,7 @@ def main():
             "name": s["name"].strip(),
             "room": (rooms.get(s.get("roomId")) or {}).get("name", ""),
             "type": (types.get(s.get("typeId")) or {}).get("name", ""),
+            "floor": floor_of.get(s.get("roomId"), -1),
             "start": slot["startDate"],
             "end": slot["endDate"],
             "items": ids,
@@ -151,6 +161,7 @@ def main():
             "timeZone": conf.get("timeZoneName", "UTC"),
         },
         "attribution": "Programme data © ACM CHI, licensed under CC BY-NC-SA 4.0.",
+        "floors": floors,
         "vocab": vocab,
         "sessions": sorted(sessions, key=lambda s: (s["start"], s["name"])),
         "contents": out_contents,
