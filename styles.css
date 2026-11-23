@@ -380,3 +380,31 @@ body {
 .sign-face { width: 130px; background: #fff; border-radius: 50%; padding: 12px; border: 3px solid currentColor; }
 .sign-line { font-size: 1.3rem; font-weight: 700; margin: 4px 0 16px; }
 .sign form { width: 100%; max-width: 320px; }
+
+/* ---------- Topic time machine ---------- */
+.tm-card h4 { font-size: 1.05rem; margin: 0 0 .2em; }
+.tm-chart { display: block; width: 100%; max-width: 360px; height: auto; margin: 6px auto 0; overflow: visible; }
+.tm-chart text { font-family: inherit; fill: var(--ink); }
+.tm-val { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tm-year { font-size: 13px; font-weight: 700; }
+.tm-city { font-size: 12px; fill: var(--muted) !important; }
+.tm-axis { stroke: var(--black); stroke-width: 2; }
+.tm-bar { fill: var(--black); }
+.tm-bar.now { fill: var(--river); }
+.verdict { font-weight: 800; margin: 0 0 .3em; }
+.verdict.up { color: #1f6b3a; }
+.verdict.down { color: var(--no); }
+.verdict.flat { color: var(--muted); }
+.tm-words, .tm-rises { list-style: none; margin: 0; padding: 0; }
+.tm-word, .tm-rise { background: var(--card); border: 2px solid var(--black); border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; }
+.tm-word p, .tm-rise p { margin: 0 0 .25em; }
+.tm-word-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tm-spark { width: 56px; height: 28px; flex: 0 0 56px; }
+.tm-rise .small-btn { min-height: 44px; margin-top: 4px; }
+.tm-note { margin-top: 18px; }
+.rising { display: inline-block; font-size: .78rem; font-weight: 700; color: #1f6b3a; border: 1px solid currentColor; border-radius: 999px; padding: 0 7px; margin-left: 4px; white-space: nowrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tm-chart .tm-bar, .tm-spark .tm-bar { transform-box: fill-box; transform-origin: 50% 100%; animation: tm-grow .5s ease-out both; }
+  @keyframes tm-grow { from { transform: scaleY(0); } to { transform: none; } }
+}

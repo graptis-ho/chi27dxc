@@ -16,26 +16,9 @@
      'I swapped my barretina for a ball cap and learned my way around. I\'ve been waiting in Pittsburgh for you. Tell me what you\'re into.'],
   ];
 
-  // Seed words must exist in the programme vocabulary (see scripts/build_data.py).
-  const TOPICS = [
-    ['Accessibility', 'accessibility blind disability deaf neurodivergent'],
-    ['AI & LLMs', 'llm generative agent language explainable'],
-    ['Health & wellbeing', 'health wellbeing mental clinical care'],
-    ['XR: VR & AR', 'virtual reality augmented immersive'],
-    ['Kids & learning', 'child education student teacher learning'],
-    ['Privacy & security', 'privacy security trust'],
-    ['Haptics & fabrication', 'haptic fabrication wearable textile sensing'],
-    ['Social & community', 'social community collaboration civic media'],
-    ['Games & play', 'game play'],
-    ['Visualization', 'visualization'],
-    ['Sustainability', 'sustainability climate'],
-    ['Creativity & art', 'creativity art music'],
-    ['Older adults', 'older aging'],
-    ['Robots & agents', 'robot conversational chatbot voice'],
-    ['Mobility & driving', 'automotive driving'],
-    ['Work & remote', 'workplace remote'],
-    ['Ethics & justice', 'ethic gender feminist global rural misinformation'],
-  ];
+  // Topics (name + seed words) live in data/topics.json, shared with scripts/build_trends.py.
+  // Seed words must exist in the programme vocabulary. Order matters: herds and handshake codes use the index.
+  let TOPICS = [];
 
   // ---------- State ----------
 
@@ -46,6 +29,7 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } };
 
   let data, groups, byId, vocabIndex, profile;
+  let trends = null, trendsLoading = null; // data/trends.json, loaded the first time Trends opens
   let view = 'intro', step = 0, current = null, said = '', pendingHi = null;
 
   const $ = (sel) => document.querySelector(sel);
@@ -108,9 +92,10 @@
   // ---------- Data ----------
 
   async function load() {
-    const res = await fetch('data/programme.json');
+    const [res, tres] = await Promise.all([fetch('data/programme.json'), fetch('data/topics.json')]);
     if (!res.ok) throw new Error('Programme data not found. Run scripts/build_data.py first.');
-    data = await res.json();
+    if (!tres.ok) throw new Error('Topic list (data/topics.json) not found.');
+    [data, TOPICS] = await Promise.all([res.json(), tres.json()]);
     vocabIndex = new Map(data.vocab.map((t, i) => [t, i]));
 
     for (const id in data.contents) {
@@ -298,14 +283,14 @@
 
   function show(name) {
     view = name;
-    const inApp = name === 'feed' || name === 'plan' || name === 'missions' || name === 'hi';
+    const inApp = ['feed', 'plan', 'missions', 'hi', 'trends'].includes(name);
     $('#tabs').hidden = !inApp;
     $('#reset').hidden = !state.onboarded;
     document.querySelectorAll('#tabs button').forEach((b) => {
       if (b.dataset.view === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     $('#plan-count').textContent = state.liked.length ? `(${state.liked.length})` : '';
-    ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan, missions: renderMissions, hi: renderHi })[name]();
+    ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan, missions: renderMissions, hi: renderHi, trends: renderTrends })[name]();
     const h = main.querySelector('h1, h2');
     if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     window.scrollTo(0, 0);
@@ -387,7 +372,7 @@
         ${current.lucky
           ? '<p class="why">Few people have saved this one. <span class="small">(Crowd numbers are simulated in this prototype.)</span></p>'
           : ''}
-        <p class="why">${why.length ? `Because you seem into: <strong>${why.map(esc).join(', ')}</strong>` : 'A bit outside what you picked so far.'}</p>
+        <p class="why">${why.length ? `Because you seem into: <strong>${why.map(esc).join(', ')}</strong>${risingBadge(why[0])}` : 'A bit outside what you picked so far.'}</p>
         ${itemList(g, 3)}
       </article>
       <div class="row">
@@ -768,6 +753,163 @@
     if (hi && data && state.onboarded) { pendingHi = hi; show('hi'); }
   });
 
+  // ---------- Topic time machine ----------
+  // data/trends.json (scripts/build_trends.py): per year, how many contributions mention each topic
+  // and word. We always compare shares (count / total), because the conferences differ in size.
+
+  function loadTrends() {
+    if (!trendsLoading) {
+      trendsLoading = fetch('data/trends.json')
+        .then((res) => { if (!res.ok) throw new Error('Trend data not found. Run scripts/build_trends.py first.'); return res.json(); })
+        .then((t) => { trends = t; return t; })
+        .catch((err) => { trendsLoading = null; throw err; }); // let the next visit try again
+    }
+    return trendsLoading;
+  }
+
+  const shareOf = (v, i) => v[i] / trends.totals[i];
+  const pct = (x) => `${(100 * x).toFixed(1)}%`;
+  const since = () => `${trends.cities[0]} ${trends.years[0]}`;
+  // Latest share over first share, with a pseudo-count so a word that was rare in year one can't look 40× bigger.
+  const growth = (v) => {
+    const k = trends.smooth || 0, last = v.length - 1;
+    return ((v[last] + k) / trends.totals[last]) / ((v[0] + k) / trends.totals[0]);
+  };
+  const sum = (v) => v.reduce((a, b) => a + b, 0);
+  const counted = (v) => sum(v) >= (trends.minMentions || 20);
+  const times = (r) => `${r >= 10 ? Math.round(r) : r.toFixed(1)}×`;
+
+  function verdict(v) {
+    const r = growth(v);
+    if (r >= 1.25) return { cls: 'up', arrow: '↑', text: `Rising: ${times(r)} since ${since()}` };
+    if (r <= 0.8) return { cls: 'down', arrow: '↓', text: `Fading: down to ${times(r)} its ${since()} share` };
+    return { cls: 'flat', arrow: '→', text: `Steady since ${since()}` };
+  }
+  const verdictHtml = (v) => { const d = verdict(v); return `<p class="verdict ${d.cls}"><span aria-hidden="true">${d.arrow}</span> ${esc(d.text)}</p>`; };
+
+  // The same numbers as the chart, for screen readers.
+  function trendTable(caption, v) {
+    // Wrapped in a div: a table ignores the 1px width of .sr-only and would widen the page.
+    return `<div class="sr-only"><table><caption>${esc(caption)}</caption>
+      <thead><tr><th scope="col">Year</th><th scope="col">City</th><th scope="col">Share</th></tr></thead>
+      <tbody>${trends.years.map((y, i) => `<tr><td>${y}</td><td>${esc(trends.cities[i])}</td><td>${pct(shareOf(v, i))}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+
+  // Four bars from a zero baseline, labelled with share, year and city. Decorative: the table above says it all.
+  function trendChart(v) {
+    const W = 280, H = 132, top = 18, base = 92, bw = 44, step = W / v.length;
+    const shares = v.map((_, i) => shareOf(v, i));
+    const max = Math.max(...shares) || 1;
+    const bars = shares.map((s, i) => {
+      const h = Math.max(2, ((base - top) * s) / max), x = step * i + (step - bw) / 2, cx = x + bw / 2;
+      return `<rect class="tm-bar${i === shares.length - 1 ? ' now' : ''}" x="${x}" y="${base - h}" width="${bw}" height="${h}" rx="3"/>
+        <text class="tm-val" x="${cx}" y="${base - h - 5}" text-anchor="middle">${pct(s)}</text>
+        <text class="tm-year" x="${cx}" y="${base + 17}" text-anchor="middle">${trends.years[i]}</text>
+        <text class="tm-city" x="${cx}" y="${base + 33}" text-anchor="middle">${esc(trends.cities[i])}</text>`;
+    }).join('');
+    return `<svg class="tm-chart" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">
+      <line class="tm-axis" x1="0" x2="${W}" y1="${base}" y2="${base}"/>${bars}</svg>`;
+  }
+
+  // Tiny version for words: four bars, no labels; the text next to it carries the numbers.
+  function sparkBars(v) {
+    const shares = v.map((_, i) => shareOf(v, i)), max = Math.max(...shares) || 1;
+    return `<svg class="tm-spark" viewBox="0 0 56 28" aria-hidden="true" focusable="false">${shares.map((s, i) => {
+      const h = Math.max(1.5, (26 * s) / max);
+      return `<rect class="tm-bar${i === shares.length - 1 ? ' now' : ''}" x="${i * 14 + 1}" y="${27 - h}" width="11" height="${h}" rx="1.5"/>`;
+    }).join('')}</svg>`;
+  }
+
+  // Best unseen session for a word: the group whose vector weighs that word most.
+  function sessionFor(term) {
+    const k = vocabIndex.get(term);
+    if (k === undefined) return null;
+    const seen = new Set([...state.liked, ...state.disliked]);
+    let best = null;
+    for (const g of groups) if (!seen.has(g.id) && (g.vec[k] || 0) > (best ? best.vec[k] : 0)) best = g;
+    return best;
+  }
+
+  function risingTerms(n) {
+    return Object.entries(trends.terms).filter(([, v]) => counted(v))
+      .map(([t, v]) => [t, v, growth(v)]).sort((a, b) => b[2] - a[2]).slice(0, n);
+  }
+
+  // Small Discover badge; only once the Trends tab has loaded the data.
+  function risingBadge(word) {
+    const v = trends && trends.terms[word];
+    if (!v || !counted(v) || growth(v) < 1.5) return '';
+    return ` <span class="rising"><span aria-hidden="true">↑</span> rising at CHI<span class="sr-only">: “${esc(word)}” appears in a bigger share of CHI contributions than in ${esc(since())}</span></span>`;
+  }
+
+  function renderTrends() {
+    if (!trends) {
+      main.innerHTML = chimoSays('<h2>Topic time machine</h2><p>Hold on, I\'m dusting off four years of programmes…</p>');
+      loadTrends().then(() => { if (view === 'trends') show('trends'); }, (err) => {
+        if (view === 'trends') main.innerHTML = chimoSays(`<h2>I'm lost in time.</h2><p>${esc(err.message)}</p>`);
+      });
+      return;
+    }
+    const cities = trends.cities;
+    const route = `${cities.slice(0, -1).map(esc).join(', ')} and ${esc(cities[cities.length - 1])}`;
+    const mine = state.topics.map((name) => [name, trends.topics[name]]).filter(([, v]) => v);
+    const words = Object.keys(profile).filter((k) => profile[k] > 0).sort((a, b) => profile[b] - profile[a])
+      .map((k) => data.vocab[k]).filter((w) => trends.terms[w]).slice(0, 5);
+
+    const topicCards = mine.map(([name, v], i) => `
+      <article class="card tm-card" aria-labelledby="tm-t${i}">
+        <h4 id="tm-t${i}">${esc(name)}</h4>
+        ${verdictHtml(v)}
+        ${trendTable(`Share of CHI contributions that mention ${name}, by year`, v)}
+        ${trendChart(v)}
+      </article>`).join('');
+
+    const wordRows = words.map((w) => {
+      const v = trends.terms[w];
+      return `<li class="tm-word">
+        <div class="tm-word-head"><strong>${esc(w)}</strong>${sparkBars(v)}</div>
+        <p class="small">${pct(shareOf(v, 0))} in ${trends.years[0]} → ${pct(shareOf(v, v.length - 1))} in ${trends.years[v.length - 1]}</p>
+        ${verdictHtml(v)}
+        ${trendTable(`Share of CHI contributions that mention “${w}”, by year`, v)}
+      </li>`;
+    }).join('');
+
+    const rising = risingTerms(5).map(([t, v, r]) => `
+      <li class="tm-rise">
+        <p><strong>${esc(t)}</strong> <span class="small">${times(r)} since ${esc(since())} · ${pct(shareOf(v, 0))} → ${pct(shareOf(v, v.length - 1))}</span></p>
+        <button class="btn small-btn" data-act="time-pick" data-term="${esc(t)}">Show me a session<span class="sr-only"> on ${esc(t)}</span></button>
+      </li>`).join('');
+
+    main.innerHTML = `
+      ${chimoSays(`<h2>Topic time machine</h2><p>I didn't only get lost on the way to Barcelona. I got lost in time. Here's how your interests travelled through four CHIs: ${route}.</p>`)}
+      <section aria-labelledby="tm-topics">
+        <h3 id="tm-topics" class="day">Your topics</h3>
+        <p class="small">Share of all CHI contributions that mention each topic.</p>
+        ${topicCards || '<p>Pick some topics with “Start over” and I\'ll trace them.</p>'}
+      </section>
+      <section aria-labelledby="tm-words">
+        <h3 id="tm-words" class="day">Your words</h3>
+        ${wordRows ? `<p class="small">The words I've picked up from what you liked.</p><ul class="tm-words">${wordRows}</ul>`
+          : '<p class="small">Rate a few sessions in Discover and I\'ll trace your words too.</p>'}
+      </section>
+      <section aria-labelledby="tm-rising">
+        <h3 id="tm-rising" class="day">Rising at CHI</h3>
+        <p class="small">Fastest-growing words since ${esc(since())}, counting only words mentioned at least ${trends.minMentions || 20} times.</p>
+        <ul class="tm-rises">${rising}</ul>
+      </section>
+      <p class="small tm-note">Based on how many papers and other contributions mention these words in their title or abstract
+        (${trends.years.map((y, i) => `${y}: ${trends.totals[i].toLocaleString('en-GB')}`).join(', ')}). A rough signal, not a census.
+        Programmes from CHI ${trends.years[0]}–${trends.years[trends.years.length - 1]}. ${esc(trends.attribution)}</p>`;
+  }
+
+  function timePick(term) {
+    const g = sessionFor(term);
+    if (!g) { announce(`I couldn't find a session on ${term} that you haven't seen yet.`); return; }
+    current = { id: g.id, lucky: false };
+    said = `Straight from the future: here's one on <strong>${esc(term)}</strong>.`;
+    show('feed');
+  }
+
   // ---------- Actions ----------
 
   function rate(liked) {
@@ -824,6 +966,7 @@
       case 'topics-done': state.onboarded = true; save(); buildProfile(); current = null; show(pendingHi ? 'hi' : 'feed'); break;
       case 'sign': showSign(); break;
       case 'copy-link': copyLink(t); break;
+      case 'time-pick': timePick(t.dataset.term); break;
       case 'take': if (!state.liked.includes(Number(t.dataset.id))) { state.liked.push(Number(t.dataset.id)); save(); buildProfile(); } t.disabled = true; t.textContent = 'Saved to your plan'; announce('Saved to your plan'); break;
       case 'like': rate(true); break;
       case 'dislike': rate(false); break;
