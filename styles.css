@@ -408,3 +408,13 @@ body {
   .tm-chart .tm-bar, .tm-spark .tm-bar { transform-box: fill-box; transform-origin: 50% 100%; animation: tm-grow .5s ease-out both; }
   @keyframes tm-grow { from { transform: scaleY(0); } to { transform: none; } }
 }
+
+/* ---------- Pittsburgh scene: incline cars and fountain ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .inc-up { animation: inc-up 7s ease-in-out infinite alternate; }
+  .inc-down { animation: inc-down 7s ease-in-out infinite alternate; }
+  .jet { transform-origin: 50% 100%; animation: jet 1.6s ease-in-out infinite alternate; }
+  @keyframes inc-up { to { transform: translate(52px, -52px); } }
+  @keyframes inc-down { to { transform: translate(-52px, 52px); } }
+  @keyframes jet { from { transform: scaleY(.75); } to { transform: scaleY(1.08); } }
+}

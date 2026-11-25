@@ -141,8 +141,8 @@
       <ellipse cx="27" cy="40" rx="6" ry="19" transform="rotate(-38 27 40)" fill="#f0dcb4"/></g>
       <g class="ear ear-r"><ellipse cx="94" cy="38" rx="11" ry="27" transform="rotate(38 94 38)" fill="#a3a5a8"/>
       <ellipse cx="93" cy="40" rx="6" ry="19" transform="rotate(38 93 40)" fill="#f0dcb4"/></g>`,
-    jacket: `<g class="jacket"><path d="M20 132c0-21 17-31 40-31s40 10 40 31z" fill="#2c2a6e"/>
-      <text x="60" y="127" text-anchor="middle" font-size="15" font-weight="900" letter-spacing="1"><tspan fill="#f0605f">C</tspan><tspan fill="#f4b223">H</tspan><tspan fill="#e37bb0">I</tspan></text></g>`,
+    jacket: `<g class="jacket"><path d="M20 132c0-21 17-31 40-31s40 10 40 31z" fill="#fff" stroke="#263f6e" stroke-width="2"/>
+      <image href="assets/chi27-logo.png" x="33" y="110.5" width="54" height="18.3"/></g>`,
     barretina: `<g class="barretina"><path d="M43 46c-1-15 9-24 21-23 9 1 14 8 23 1 4 10-3 19-13 17-11-2-20 0-31 5z" fill="#e0252d"/></g>`,
     head: `<ellipse cx="60" cy="72" rx="31" ry="35" fill="#b3b5b8"/>
       <ellipse cx="60" cy="94" rx="23" ry="16" fill="#f5e6c8"/>
@@ -156,7 +156,7 @@
       <circle cx="60" cy="29" r="3" fill="#263f6e"/></g>`,
   };
 
-  const CHIMO = `<svg class="chimo-svg" viewBox="0 0 120 132" role="img" aria-label="CHImo, a small grey plush donkey in a gold baseball cap and a navy CHI shirt">
+  const CHIMO = `<svg class="chimo-svg" viewBox="0 0 120 132" role="img" aria-label="CHImo, a small grey plush donkey in a gold baseball cap and a white CHI 2027 shirt">
     ${PART.ears}${PART.jacket}${PART.head}${PART.cap}</svg>`;
 
   // CHImo placed inside a scene: x, y, width and which parts he wears.
@@ -168,8 +168,8 @@
     <rect x="${x + 4}" y="${y - 6}" width="52" height="10" fill="#a9763f"/>
     ${chimoAt(x + 7, y - 34, 46, ['ears', 'head', 'barretina'])}
     <rect x="${x}" y="${y}" width="60" height="38" rx="2" fill="#d9a45f" stroke="#1d1b16" stroke-width="2"/>
-    <rect x="${x + 12}" y="${y + 10}" width="36" height="16" fill="#fff"/>
-    <text x="${x + 30}" y="${y + 22}" text-anchor="middle" font-size="9" font-weight="700" fill="#1d1b16">CHI</text>`;
+    <rect x="${x + 7}" y="${y + 8}" width="46" height="22" fill="#fff"/>
+    <image href="assets/chi26-logo.webp" x="${x + 10}" y="${y + 10}" width="40" height="18"/>`;
 
   const stars = [[24, 30], [70, 18], [118, 44], [150, 22], [205, 36], [248, 16], [296, 40], [180, 64], [52, 62]]
     .map(([x, y], i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37).toFixed(2)}s" cx="${x}" cy="${y}" r="${i % 3 ? 1.6 : 2.4}" fill="#fff"/>`).join('');
@@ -188,19 +188,40 @@
       <circle class="sun-glow" cx="252" cy="62" r="44" fill="#fff3c4" opacity=".45"/>
       <circle cx="252" cy="62" r="28" fill="#fff3c4"/>
       <g class="cloud"><ellipse cx="60" cy="40" rx="26" ry="9" fill="#fff" opacity=".7"/><ellipse cx="80" cy="34" rx="18" ry="8" fill="#fff" opacity=".7"/></g>
+      <!-- Far away: Tibidabo hill with its church -->
+      <g fill="#b5697d" opacity=".55">
+        <path d="M96 172V150Q150 140 196 122Q214 114 232 124Q280 150 320 146V172z"/>
+        <path d="M203 122v-8l2-7 2 7v3h3v-10l3-10 3 10v10h3v-3l2-7 2 7v8z"/>
+      </g>
       <g fill="#7a3b5d">
-        <path d="M14 172v-58l8-42 8 42v58zM38 172V98l9-54 9 54v74zM64 172v-70l8-46 8 46v70zM88 172v-50l7-34 7 34v50z"/>
-        <rect x="108" y="142" width="36" height="30"/><rect x="198" y="132" width="30" height="40"/>
-        <rect x="232" y="146" width="48" height="26"/><rect x="286" y="126" width="34" height="46"/>
+        <!-- Sagrada Familia: seven spires, the central one tallest, and the gabled facade -->
+        <path d="M13 172V130Q13 104 18 96Q23 104 23 130V172zM25 172V116Q25 90 30 82Q35 90 35 116V172zM36 172V106Q36 80 41 72Q46 80 46 106V172zM45 172V86Q45 58 52 48Q59 58 59 86V172zM58 172V106Q58 80 63 72Q68 80 68 106V172zM69 172V116Q69 90 74 82Q79 90 79 116V172zM81 172V130Q81 104 86 96Q91 104 91 130V172z"/>
+        <path d="M10 172v-28h18l8-15 8 15h16l8-15 8 15h18v28z"/>
+        <circle cx="18" cy="94" r="2.2"/><circle cx="30" cy="80" r="2.2"/><circle cx="41" cy="70" r="2.2"/>
+        <circle cx="63" cy="70" r="2.2"/><circle cx="74" cy="80" r="2.2"/><circle cx="86" cy="94" r="2.2"/>
+        <path d="M52 39v10M48 43h8" fill="none" stroke="#7a3b5d" stroke-width="2.4" stroke-linecap="round"/>
+        <!-- Torre Glories -->
+        <path d="M236 172V120Q236 94 246 94Q256 94 256 120V172z"/>
+        <!-- Columbus Monument -->
+        <path d="M264 172v-8h5v-43h-1v-4h8v4h-1v43h5v8z"/>
+        <circle cx="272" cy="111" r="2.6"/><path d="M270.5 117v-4h3v4z"/>
+        <path d="M273 113l7-3" fill="none" stroke="#7a3b5d" stroke-width="2" stroke-linecap="round"/>
+        <!-- W Barcelona (the sail) -->
+        <path d="M290 172V122Q300 98 318 102V172z"/>
+        <rect x="96" y="152" width="14" height="20"/><rect x="224" y="154" width="12" height="18"/>
+        <rect x="256" y="156" width="8" height="16"/><rect x="280" y="158" width="10" height="14"/>
+      </g>
+      <g fill="none" stroke="#fbd9a8" stroke-opacity=".35" stroke-width="1">
+        <path d="M238 112h16M237 124h18M237 136h18M237 148h18M237 160h18M295 122h22M293 136h24M292 150h25"/>
       </g>
       <rect y="170" width="320" height="50" fill="#5b2a45"/>
       <rect x="116" y="122" width="88" height="18" fill="#a9763f"/>
       <g class="peek">${chimoAt(122, 74, 76, ['ears', 'head', 'barretina'])}</g>
       <path d="M110 136l-24-10 7-9 23 12zM210 136l24-10-7-9-23 12z" fill="#c48f4c" stroke="#1d1b16" stroke-width="2" stroke-linejoin="round"/>
       <rect x="110" y="136" width="100" height="62" rx="2" fill="#d9a45f" stroke="#1d1b16" stroke-width="2"/>
-      <rect x="128" y="154" width="64" height="28" fill="#fff"/>
-      <text x="160" y="166" text-anchor="middle" font-size="8" fill="#5d584c">TO: BARCELONA</text>
-      <text x="160" y="177" text-anchor="middle" font-size="10" font-weight="700" fill="#1d1b16">CHI 2026</text>
+      <rect x="124" y="147" width="72" height="44" fill="#fff"/>
+      <text x="160" y="158" text-anchor="middle" font-size="8" fill="#5d584c">TO: BARCELONA</text>
+      <image href="assets/chi26-logo.webp" x="131" y="162" width="58" height="26"/>
       <text class="float" x="222" y="104" font-size="28" font-weight="800" fill="#1d1b16">?</text>
       <text class="float late" x="84" y="112" font-size="20" font-weight="800" fill="#1d1b16">?</text>
     </svg>`,
@@ -255,14 +276,39 @@
       <rect width="320" height="220" fill="url(#sky4)"/>
       <g class="rays" stroke="#fff" stroke-width="10" stroke-opacity=".5" stroke-linecap="round">
         <path d="M160 110V-20M160 110L40 -10M160 110L280 -10M160 110L-20 60M160 110L340 60"/></g>
-      <rect x="6" y="96" width="30" height="80" fill="#f07a22"/><path d="M44 176V70l12-22 12 22v106z" fill="#e37bb0"/><rect x="74" y="110" width="26" height="66" fill="#2f4fa3"/>
-      <rect x="222" y="104" width="28" height="72" fill="#e37bb0"/><path d="M256 176V64l14-18 14 18v112z" fill="#2f4fa3"/><rect x="290" y="92" width="26" height="84" fill="#f07a22"/>
+      <defs><pattern id="dots4" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.3" fill="#f3b6d6"/></pattern></defs>
+      <!-- Mount Washington with the incline -->
+      <path d="M206 178Q250 104 326 88V178z" fill="#c9bdf0"/><path d="M206 178Q250 104 326 88V178z" fill="url(#dots4)"/>
+      <path d="M238 170L306 102" stroke="#263f6e" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M238 170L306 102" stroke="#263f6e" stroke-width="7" stroke-dasharray="1.5 6" opacity=".45"/>
+      <rect x="298" y="92" width="16" height="10" fill="#263f6e"/><rect x="230" y="168" width="14" height="8" fill="#263f6e"/>
+      <g class="inc-up"><rect x="236" y="158" width="13" height="9" rx="2" fill="#f0605f" stroke="#263f6e" stroke-width="1.5" transform="rotate(-45 242 162)"/></g>
+      <g class="inc-down"><rect x="292" y="102" width="13" height="9" rx="2" fill="#f4b223" stroke="#263f6e" stroke-width="1.5" transform="rotate(-45 298 106)"/></g>
+      <!-- Downtown: US Steel Tower, PPG Place, Cathedral of Learning, Fifth Avenue Place -->
+      <rect x="8" y="56" width="26" height="122" fill="#263f6e"/>
+      <path d="M13 62v112M19 62v112M25 62v112M31 62v112" stroke="#8fa3c8" stroke-width="1" opacity=".6"/>
+      <path d="M42 178V86l3.5-14 3.5 14 3.5-14 3.5 14 3.5-14 3.5 14 3.5-14 3.5 14v92z" fill="#2f4fa3"/>
+      <path d="M70 178v-58l3-10 3 10 3-10 3 10v58z" fill="#2f4fa3"/>
+      <path d="M46 96h20M46 108h20M46 120h20M46 132h20M46 144h20M46 156h20M46 168h20" stroke="#bcd0ff" stroke-width="1" opacity=".5"/>
+      <path d="M84 178v-62h3V96h3V80h3V66l3-8 3 8v14h3v16h3v20h3v62z" fill="#e37bb0"/>
+      <path d="M224 178v-70l11-16 11 16v70z" fill="#f07a22"/><path d="M235 92V72" stroke="#f07a22" stroke-width="2.5" stroke-linecap="round"/>
+      <rect x="34" y="132" width="8" height="46" fill="#f07a22"/><rect x="246" y="140" width="10" height="38" fill="#2f4fa3"/>
+      <!-- The rivers, the Point and its fountain -->
       <rect y="176" width="320" height="44" fill="#2167a7"/>
+      <g class="swell" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2" stroke-linecap="round">
+        <path d="M250 200q6-4 12 0t12 0M214 212q6-4 12 0t12 0M286 208q6-4 12 0t12 0"/></g>
+      <path d="M-4 224V194l62 6q14 4 2 10l-34 14z" fill="#e9dcb8" stroke="#263f6e" stroke-width="1.5" stroke-linejoin="round"/>
+      <ellipse cx="44" cy="205" rx="11" ry="3.5" fill="#bfe3ff" stroke="#263f6e" stroke-width="1.5"/>
+      <g class="jet" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">
+        <path d="M44 204V184M44 186q-7 3-8 15M44 186q7 3 8 15"/></g>
+      <!-- A yellow "Three Sisters" bridge: towers, sagging cable, hangers, deck -->
       <g fill="none" stroke="#f4b223" stroke-linecap="round">
-        <path d="M-6 178Q80 126 160 178T326 178" stroke-width="6"/>
+        <path d="M-6 172Q34 170 70 142Q160 196 250 142Q286 170 326 172" stroke-width="4"/>
         <path d="M-6 180h332" stroke-width="5"/>
-        <path d="M30 160v20M56 150v30M82 148v32M108 154v26M134 168v12M186 168v12M212 154v26M238 148v32M264 150v30M290 160v20" stroke-width="2.5"/>
+        <path d="M70 138v46M250 138v46" stroke-width="6"/>
+        <path d="M20 170v10M45 160v20M90 153v27M110 161v19M130 166v14M150 169v11M170 169v11M190 166v14M210 161v19M230 153v27M275 160v20M300 170v10" stroke-width="2"/>
       </g>
+      <rect x="65" y="182" width="10" height="12" fill="#c98d10"/><rect x="245" y="182" width="10" height="12" fill="#c98d10"/>
       <g class="pop"><svg x="98" y="56" width="124" height="137" viewBox="0 0 120 132">
         ${PART.ears}${PART.jacket.replace('class="jacket"', 'class="jacket zip"')}${PART.head}${PART.barretina.replace('class="barretina"', 'class="barretina hat-off"')}${PART.cap.replace('class="cap"', 'class="cap cap-drop"')}
       </svg></g>
