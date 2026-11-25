@@ -23,7 +23,7 @@
   // ---------- State ----------
 
   const KEY = 'chimo.v1';
-  const blank = () => ({ onboarded: false, topics: [], liked: [], disliked: [], uid: '', herd: '', going: [], went: [], met: [], luckyLiked: 0 });
+  const blank = () => ({ onboarded: false, topics: [], liked: [], disliked: [], uid: '', herd: '', going: [], went: [], met: [], luckyLiked: 0, ribbons: [] });
   let state = blank();
   try { state = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } };
@@ -336,6 +336,7 @@
       if (b.dataset.view === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     $('#plan-count').textContent = state.liked.length ? `(${state.liked.length})` : '';
+    checkRibbons();
     ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan, missions: renderMissions, hi: renderHi, trends: renderTrends })[name]();
     const h = main.querySelector('h1, h2');
     if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
@@ -634,12 +635,12 @@
     const perDay = {};
     for (const st of buildStops(liked).stops) perDay[day(st.start)] = (perDay[day(st.start)] || 0) + 1;
     return [
-      ['Pick your trail', 'Save 5 sessions you are curious about.', liked.length >= 5, `${Math.min(liked.length, 5)}/5`],
-      ['Wander off', 'Save one session CHImo surprised you with.', state.luckyLiked >= 1, ''],
-      ['Plan a full day', 'Have at least 3 stops on one day of your plan.', Object.values(perDay).some((n) => n >= 3), ''],
-      ['Join the herd', 'Go to one herd meetup during a break.', state.went.length >= 1, ''],
-      ['First handshake', 'Swap codes with one person you did not know.', state.met.length >= 1, ''],
-      ['Herd of three', 'Shake hands with three people.', state.met.length >= 3, `${Math.min(state.met.length, 3)}/3`],
+      ['Pick your trail', 'Save 5 sessions you are curious about.', liked.length >= 5, `${Math.min(liked.length, 5)}/5`, 'Trailblazer', '#b3122b', '#f8dc86'],
+      ['Wander off', 'Save one session CHImo surprised you with.', state.luckyLiked >= 1, '', 'Wanderer', '#6b4fb3', '#f8dc86'],
+      ['Plan a full day', 'Have at least 3 stops on one day of your plan.', Object.values(perDay).some((n) => n >= 3), '', 'Day planner', '#263f6e', '#f8dc86'],
+      ['Join the herd', 'Go to one herd meetup during a break.', state.went.length >= 1, '', 'Herd member', '#1f7a4d', '#f8dc86'],
+      ['First handshake', 'Swap codes with one person you did not know.', state.met.length >= 1, '', 'First handshake', '#0f6f78', '#f8dc86'],
+      ['Herd of three', 'Shake hands with three people.', state.met.length >= 3, `${Math.min(state.met.length, 3)}/3`, 'Herd of three', '#7a1f3d', '#f8dc86'],
     ];
   }
 
@@ -697,6 +698,60 @@
     if (dlg.showModal) dlg.showModal();
   }
 
+  // Ribbons, as worn under the name badge at CHI. Everyone starts with one.
+  const STARTER = ['', 'You showed up. That is the hard part.', true, '', 'First-timer', '#fdeeb8', '#6b4d00'];
+  const ribbon = (m) => `<li class="ribbon" style="background:${m[5]};color:${m[6]}">${esc(m[4])}<span class="sr-only">: ${esc(m[1])}</span></li>`;
+
+  function badgeHtml(quiet) {
+    const h = myHerd();
+    const all = [STARTER, ...missionList()];
+    const earned = all.filter((m) => m[2]), todo = all.filter((m) => !m[2]);
+    return `<section class="card badge-card${quiet ? ' quiet' : ''}" id="badge-card" aria-labelledby="badge-h">
+      <h3 id="badge-h">Your badge</h3>
+      <p class="small">Every mission earns a ribbon, like the ones people wear under their badge at CHI. ${earned.length} of ${all.length} so far.</p>
+      <div class="badge-face">${CHIMO}</div>
+      <div class="conf-badge">
+        <span class="clip" aria-hidden="true"></span><span class="clip r" aria-hidden="true"></span>
+        <img class="badge-logo" src="assets/chi27-logo.png" alt="CHI 2027">
+        <p class="badge-name">CHImo's herd-mate</p>
+        <p class="badge-aff"><span aria-hidden="true">${h.symbol}</span> ${esc(h.name)}</p>
+        <p class="badge-city">Pittsburgh, PA</p>
+      </div>
+      <ul class="ribbons" aria-label="Ribbons you have earned">${earned.map(ribbon).join('')}</ul>
+      ${todo.length ? `<h4>Still to earn</h4>
+      <ul class="ribbons-todo">${todo.map((m) => `<li><span class="ghost">${esc(m[4])}</span>
+        <span><strong>${esc(m[0])}</strong>${m[3] ? `<span class="small"> ${m[3]}</span>` : ''}<br><span class="small">${esc(m[1])}</span></span></li>`).join('')}</ul>` : '<p><strong>Full set.</strong> You are officially not lost.</p>'}
+    </section>`;
+  }
+
+  // Notice ribbons earned since last time, remember them, and say so once.
+  function checkRibbons() {
+    if (!data || !state.onboarded) return;
+    const fresh = missionList().filter((m) => m[2] && !state.ribbons.includes(m[4]));
+    $('#ribbon-count').textContent = `(${missionList().filter((m) => m[2]).length + 1})`;
+    if (!fresh.length) return;
+    for (const m of fresh) state.ribbons.push(m[4]);
+    save();
+    let toast = document.querySelector('#toast');
+    if (!toast) { toast = document.createElement('button'); toast.id = 'toast'; toast.type = 'button'; toast.dataset.view = 'missions'; document.body.appendChild(toast); }
+    const m = fresh[fresh.length - 1];
+    toast.innerHTML = `<span class="toast-label">${fresh.length > 1 ? `${fresh.length} new ribbons` : 'New ribbon'}</span>
+      <span class="ribbon" style="background:${m[5]};color:${m[6]}">${esc(m[4])}</span>`;
+    toast.hidden = false;
+    clearTimeout(checkRibbons.timer);
+    checkRibbons.timer = setTimeout(() => { toast.hidden = true; }, 4500);
+    announce(`${fresh.length > 1 ? 'New ribbons' : 'New ribbon'}: ${fresh.map((x) => x[4]).join(', ')}`);
+  }
+
+  // Update the badge in place, without redrawing the whole Missions page.
+  function refreshBadge() {
+    checkRibbons();
+    const card = document.querySelector('#badge-card');
+    if (card) card.outerHTML = badgeHtml(true);
+    const count = document.querySelector('#mission-count');
+    if (count) count.textContent = missionList().filter((m) => m[2]).length + 1;
+  }
+
   function renderMissions() {
     const h = myHerd();
     const list = missionList();
@@ -720,7 +775,9 @@
     }
 
     main.innerHTML = `
-      ${chimoSays(`<h2>Missions</h2><p>${done} of ${list.length} done. ${done === list.length ? 'You are officially not lost.' : 'Small steps. Nobody has to be brave alone.'}</p>`)}
+      ${chimoSays(`<h2>Missions</h2><p><span id="mission-count">${done + 1}</span> of ${list.length + 1} ribbons. Small steps. Nobody has to be brave alone.</p>`)}
+
+      ${badgeHtml(false)}
 
       <section class="card herd-card" aria-labelledby="herd-h">
         <h3 id="herd-h">Your herd</h3>
@@ -745,13 +802,6 @@
         <button class="btn" data-act="copy-link" style="width:100%">Copy my handshake link</button>
         <p class="small">Your code shares your topics, your herd and the sessions you saved. No name, no contact details, and nothing is sent to a server.</p>
         <p class="stamps" aria-label="${state.met.length} handshakes so far">${state.met.map((m) => `<span class="stamp-dot" style="background:${herd(m.herd).bg}" aria-hidden="true">${herd(m.herd).symbol}</span>`).join('') || '<span class="small">No handshakes yet.</span>'}</p>
-      </section>
-
-      <section class="card" aria-labelledby="list-h">
-        <h3 id="list-h">Checklist</h3>
-        <ul class="mission-list">${list.map(([name, text, ok, prog]) => `
-          <li class="${ok ? 'ok' : ''}"><span class="tick" aria-hidden="true">${ok ? '✓' : ''}</span>
-            <span><strong>${esc(name)}</strong> <span class="sr-only">${ok ? '(done)' : '(not done yet)'}</span>${prog && !ok ? `<span class="small"> ${prog}</span>` : ''}<br><span class="small">${esc(text)}</span></span></li>`).join('')}</ul>
       </section>`;
   }
 
@@ -977,10 +1027,18 @@
     if (t.dataset.view) return show(t.dataset.view);
     if (t.dataset.herd) { state.herd = t.dataset.herd; save(); return show('missions'); }
     if (t.dataset.going || t.dataset.went) {
-      const list = t.dataset.going ? state.going : state.went, key = t.dataset.going || t.dataset.went;
-      const i = list.indexOf(key);
+      // One answer per meetup: "I'll be there" or "I went", never both. Tapping the active one clears it.
+      const list = t.dataset.going ? state.going : state.went, other = t.dataset.going ? state.went : state.going;
+      const key = t.dataset.going || t.dataset.went;
+      const i = list.indexOf(key), j = other.indexOf(key);
+      if (j >= 0) other.splice(j, 1);
       if (i >= 0) list.splice(i, 1); else list.push(key);
-      save(); const y = window.scrollY; show('missions'); window.scrollTo(0, y); return;
+      save();
+      const row = t.closest('li');
+      row.querySelector('[data-going]').setAttribute('aria-pressed', state.going.includes(key));
+      row.querySelector('[data-went]').setAttribute('aria-pressed', state.went.includes(key));
+      refreshBadge();
+      return;
     }
     if (t.dataset.topic) {
       const name = t.dataset.topic;
