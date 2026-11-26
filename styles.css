@@ -344,12 +344,8 @@ body {
 
 #map-dialog { width: min(96vw, 720px); max-height: 92vh; border: 2px solid var(--black); border-radius: var(--radius); padding: 16px; color: var(--ink); }
 #map-dialog::backdrop { background: rgba(27, 42, 74, .6); }
-.map-scroll { overflow: auto; max-height: 60vh; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: #fff; }
-.map-scroll img { display: block; width: 900px; max-width: none; height: auto; }
-@media (min-width: 700px) { .map-scroll img { width: 100%; } }
 
 .door-room.long { font-size: .82rem; line-height: 1.15; overflow-wrap: normal; hyphens: auto; }
-.map-scroll { min-height: 200px; }
 #map-dialog h2 { margin-top: 0; }
 
 .door { align-self: flex-start; }
@@ -468,4 +464,32 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .break-banner .banner-inner, .rejoin-card, .notice { animation: fmwb-in .2s ease-out; }
   @keyframes fmwb-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+}
+
+/* ---------- Floor map: fly to the room ---------- */
+#map-dialog { overflow-y: auto; }
+.map-view {
+  position: relative; overflow: hidden; width: 100%; aspect-ratio: 4 / 3; max-height: 60vh;
+  border: 2px solid var(--black); border-radius: 12px; background: #fff; margin: 4px 0 10px;
+  touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+}
+@media (min-width: 560px) { .map-view { aspect-ratio: 1000 / 583; } }
+.map-view:active { cursor: grabbing; }
+.map-view:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.map-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.map-stage img { display: block; width: 100%; height: 100%; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+.map-status { position: absolute; inset: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; text-align: center; padding: 16px; background: rgba(255, 255, 255, .92); font-weight: 700; }
+.map-view.failed { aspect-ratio: auto; min-height: 140px; }
+.map-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.map-controls .btn { min-height: 44px; flex: 1 1 auto; }
+
+/* The pin keeps the same size on screen at any zoom (app.js scales it by 1 / zoom). */
+.map-pin { position: absolute; width: 0; height: 0; pointer-events: none; }
+.pin-dot { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--gold); border: 3px solid var(--black); box-shadow: 0 0 0 3px #fff; }
+.pin-ring { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--coral); box-shadow: 0 0 0 2px #fff; }
+.pin-label { position: absolute; left: 18px; top: -32px; background: var(--black); color: #fff; font-weight: 800; font-size: 14px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; border: 2px solid #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Three pulses, then the ring stays still: nothing on the map keeps moving for long. */
+  .pin-ring { animation: pin-pulse 1.4s ease-out 1s 3 both; }
+  @keyframes pin-pulse { 0% { transform: scale(.5); opacity: 1; } 70% { transform: scale(1.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 }
