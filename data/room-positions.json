@@ -1,0 +1,251 @@
+{
+ "maps": {
+  "3e108a17-e2f3-469f-0967-dd1fcd43d4ac": {
+   "floor": "Convention Centre - P0",
+   "manual": {},
+   "ocr": {
+    "Area 1 + 2 + 3: demos": {
+     "conf": 64,
+     "label": "AREA 2 + AREA1 + AREA3",
+     "x": 50.8,
+     "y": 22.8
+    },
+    "Area 1 + 2 + 3: theatre": {
+     "conf": 64,
+     "label": "AREA 2 + AREA1 + AREA3",
+     "x": 50.8,
+     "y": 22.8
+    }
+   },
+   "sha1": "70a74323e5597f571b276a901d7decba3cc8592a",
+   "size": [
+    1000,
+    583
+   ]
+  },
+  "7af433d2-0467-6c54-5133-6fb2d41eec30": {
+   "floor": "Convention Centre - M2",
+   "manual": {},
+   "ocr": {
+    "Room M211/212": {
+     "conf": 63,
+     "label": "M211-212",
+     "x": 54.2,
+     "y": 39.9
+    }
+   },
+   "sha1": "66fb567428d47ea9a839d2f5820f59e83fe9bbb9",
+   "size": [
+    1000,
+    583
+   ]
+  },
+  "a47dc5ba-c60e-07fe-a600-7478e771adea": {
+   "floor": "Auditorium - Lower Level",
+   "manual": {
+    "Auditorium": {
+     "x": 62.1,
+     "y": 45
+    }
+   },
+   "ocr": {},
+   "sha1": "1b0e6edbd6c8ec306a0b22c5e6ff40e36835e313",
+   "size": [
+    1000,
+    583
+   ]
+  },
+  "a87be0ff-86d1-83d5-0663-6479a50ad4d6": {
+   "floor": "Convention Centre - M1",
+   "manual": {},
+   "ocr": {},
+   "sha1": "2e22094e09b213b1bf647827bb503d4f911bd3fb",
+   "size": [
+    1000,
+    583
+   ]
+  },
+  "bc5462de-af7c-a3cd-9b0d-3b07ff5f64e1": {
+   "floor": "Convention Centre - P1",
+   "manual": {},
+   "ocr": {
+    "Room 111": {
+     "conf": 95,
+     "label": "| 111",
+     "x": 57.5,
+     "y": 73.8
+    },
+    "Room 112": {
+     "conf": 97,
+     "label": "112",
+     "x": 48.1,
+     "y": 64.8
+    },
+    "Room 113": {
+     "conf": 96,
+     "label": "113",
+     "x": 33.6,
+     "y": 50.6
+    },
+    "Room 114": {
+     "conf": 96,
+     "label": "114",
+     "x": 30.0,
+     "y": 47.6
+    },
+    "Room 115": {
+     "conf": 68,
+     "label": "|115",
+     "x": 25.5,
+     "y": 43.5
+    },
+    "Room 116": {
+     "conf": 93,
+     "label": "116",
+     "x": 21.2,
+     "y": 38.3
+    },
+    "Room 117": {
+     "conf": 96,
+     "label": "117",
+     "x": 15.9,
+     "y": 32.9
+    },
+    "Room 118": {
+     "conf": 94,
+     "label": "118-119",
+     "shared": true,
+     "x": 60.4,
+     "y": 43.8
+    },
+    "Room 119": {
+     "conf": 94,
+     "label": "118-119",
+     "shared": true,
+     "x": 60.4,
+     "y": 43.8
+    },
+    "Room 120": {
+     "conf": 96,
+     "label": "120-121",
+     "shared": true,
+     "x": 64.7,
+     "y": 39.0
+    },
+    "Room 121": {
+     "conf": 96,
+     "label": "120-121",
+     "shared": true,
+     "x": 64.7,
+     "y": 39.0
+    },
+    "Room 122": {
+     "conf": 96,
+     "label": "122-123",
+     "shared": true,
+     "x": 68.9,
+     "y": 34.4
+    },
+    "Room 123": {
+     "conf": 96,
+     "label": "122-123",
+     "shared": true,
+     "x": 68.9,
+     "y": 34.4
+    },
+    "Room 124": {
+     "conf": 96,
+     "label": "124",
+     "x": 71.7,
+     "y": 30.0
+    },
+    "Room 125": {
+     "conf": 95,
+     "label": "124-125",
+     "shared": true,
+     "x": 72.9,
+     "y": 30.0
+    },
+    "Room 127": {
+     "conf": 96,
+     "label": "127-128",
+     "shared": true,
+     "x": 84.8,
+     "y": 38.0
+    },
+    "Room 128": {
+     "conf": 96,
+     "label": "127-128",
+     "shared": true,
+     "x": 84.8,
+     "y": 38.0
+    },
+    "Room 129": {
+     "conf": 96,
+     "label": "129-130",
+     "shared": true,
+     "x": 80.9,
+     "y": 42.8
+    },
+    "Room 130": {
+     "conf": 96,
+     "label": "129-130",
+     "shared": true,
+     "x": 80.9,
+     "y": 42.8
+    },
+    "Room 131": {
+     "conf": 96,
+     "label": "131-132",
+     "shared": true,
+     "x": 77.3,
+     "y": 48.0
+    },
+    "Room 132": {
+     "conf": 96,
+     "label": "131-132",
+     "shared": true,
+     "x": 77.3,
+     "y": 48.0
+    },
+    "Room 133": {
+     "conf": 83,
+     "label": "133-134",
+     "shared": true,
+     "x": 73.5,
+     "y": 53.7
+    },
+    "Room 134": {
+     "conf": 83,
+     "label": "133-134",
+     "shared": true,
+     "x": 73.5,
+     "y": 53.7
+    }
+   },
+   "sha1": "bb75686146be344370a168df47efc147526c037e",
+   "size": [
+    1000,
+    583
+   ]
+  },
+  "edf44df2-f357-2608-3b3a-31445b1c7db6": {
+   "floor": "Convention Centre - P2",
+   "manual": {},
+   "ocr": {
+    "Banquet Hall": {
+     "conf": 94,
+     "label": "| BANQUET HALL",
+     "x": 26.3,
+     "y": 35.0
+    }
+   },
+   "sha1": "bc4e039b4fbbd53d88585b7425d336e0e62810c9",
+   "size": [
+    1000,
+    583
+   ]
+  }
+ },
+ "version": 1
+}

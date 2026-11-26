@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>CHImo – mark rooms on the floor maps (developer tool)</title>
+  <style>
+    body { font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; color: #1b2a4a; background: #f6f3fb; }
+    header { background: #263f6e; color: #fff; padding: 10px 16px; border-bottom: 5px solid #f4b223; }
+    header h1 { font-size: 1.15rem; margin: 0; }
+    header p { margin: 2px 0 0; font-size: .85rem; }
+    main { display: grid; grid-template-columns: 280px 1fr; gap: 16px; padding: 16px; align-items: start; }
+    @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+    label, legend { font-weight: 700; }
+    select, button { font: inherit; min-height: 40px; }
+    button { cursor: pointer; border: 2px solid #263f6e; border-radius: 999px; background: #fff; color: #1b2a4a; padding: 4px 14px; font-weight: 700; }
+    button.primary { background: #f4b223; }
+    :focus-visible { outline: 3px solid #b3322f; outline-offset: 2px; }
+    .rooms { list-style: none; margin: 10px 0; padding: 0; max-height: 60vh; overflow: auto; }
+    .rooms button { width: 100%; text-align: left; border-radius: 10px; border-width: 1px; margin-bottom: 4px; display: flex; gap: 8px; }
+    .rooms button[aria-pressed="true"] { background: #263f6e; color: #fff; }
+    .st { width: 1.4em; text-align: center; }
+    .map { position: relative; display: inline-block; max-width: 100%; border: 2px solid #263f6e; border-radius: 10px; overflow: hidden; background: #fff; cursor: crosshair; touch-action: none; }
+    .map img { display: block; max-width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+    .pin { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 2px #263f6e; pointer-events: none; }
+    .pin.ocr { background: #9aa3b5; }
+    .pin.manual { background: #f4b223; }
+    .pin.sel { width: 24px; height: 24px; margin: -12px 0 0 -12px; box-shadow: 0 0 0 3px #b3322f; }
+    .pin span { position: absolute; left: 20px; top: -4px; font: 700 11px system-ui; background: rgba(255,255,255,.9); padding: 0 4px; border-radius: 4px; white-space: nowrap; color: #1b2a4a; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; align-items: center; }
+    .small { font-size: .85rem; color: #56607a; }
+    #status { font-weight: 700; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Mark rooms on the floor maps</h1>
+    <p>Developer tool. Manual positions always win over OCR. Saving needs <code>node scripts/serve.js --dev</code>; otherwise use “Download JSON”.</p>
+  </header>
+  <main>
+    <section aria-labelledby="pick-h">
+      <h2 id="pick-h" class="sr-only">Rooms</h2>
+      <label for="floor">Floor</label><br>
+      <select id="floor"></select>
+      <p class="small">✓ manual · ~ OCR (confidence) · ✗ missing</p>
+      <ul class="rooms" id="rooms"></ul>
+    </section>
+    <section aria-labelledby="map-h">
+      <h2 id="map-h" style="margin:0 0 6px;font-size:1.05rem">Map</h2>
+      <p id="help" class="small">Pick a room, then click its label on the map. Drag to adjust. With the map focused, arrow keys nudge the pin (Shift = bigger steps).</p>
+      <div class="map" id="map" tabindex="0" aria-describedby="help"><img id="img" alt=""></div>
+      <div class="bar">
+        <button type="button" id="use-ocr">Use OCR for this room</button>
+        <button type="button" id="save" class="primary">Save to data/room-positions.json</button>
+        <button type="button" id="download">Download JSON</button>
+        <span id="status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+  </main>
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const roomKey = (name) => String(name || '').trim().replace(/^[A-Z]\d\s*-\s*/, ''); // same rule as app.js and the OCR script
+  const mapId = (url) => url.replace(/\/+$/, '').split('/').pop().replace(/\.[^.]+$/, '');
+  let prog, store, floor = -1, room = null, dirty = 0, drag = false;
+
+  const entry = () => {
+    const f = prog.floors[floor], id = mapId(f.map), img = $('#img');
+    if (!store.maps[id]) store.maps[id] = { floor: f.name, size: [img.naturalWidth || 1000, img.naturalHeight || 583], ocr: {}, manual: {} };
+    const e = store.maps[id];
+    e.ocr = e.ocr || {}; e.manual = e.manual || {};
+    return e;
+  };
+  const roomsOn = (i) => [...new Set(prog.sessions.filter((s) => s.floor === i && s.room).map((s) => roomKey(s.room)))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  const status = (msg) => { $('#status').textContent = msg; };
+
+  function renderRooms() {
+    const e = entry();
+    $('#rooms').innerHTML = roomsOn(floor).map((k) => {
+      const m = e.manual[k], o = e.ocr[k];
+      const st = m ? '✓' : o ? '~' : '✗', why = m ? 'manual' : o ? `OCR, confidence ${o.conf}` : 'missing';
+      return `<li><button type="button" data-room="${k.replace(/"/g, '&quot;')}" aria-pressed="${k === room}"><span class="st" aria-hidden="true">${st}</span><span>${k.replace(/</g, '&lt;')}<span class="sr-only"> (${why})</span>${o && !m ? ` <span class="small">${o.conf}</span>` : ''}</span></button></li>`;
+    }).join('');
+  }
+
+  function renderPins() {
+    const e = entry(), box = $('#map');
+    box.querySelectorAll('.pin').forEach((p) => p.remove());
+    for (const k of roomsOn(floor)) {
+      const p = e.manual[k] || e.ocr[k];
+      if (!p) continue;
+      const el = document.createElement('div');
+      el.className = `pin ${e.manual[k] ? 'manual' : 'ocr'}${k === room ? ' sel' : ''}`;
+      el.style.left = `${p.x}%`; el.style.top = `${p.y}%`;
+      el.innerHTML = `<span>${k.replace(/^Room /, '').replace(/</g, '&lt;')}</span>`;
+      el.setAttribute('aria-hidden', 'true');
+      box.appendChild(el);
+    }
+  }
+
+  function setFloor(i) {
+    floor = i; room = null;
+    const f = prog.floors[i], img = $('#img');
+    img.onerror = () => { img.onerror = null; img.src = f.map; }; // self-hosted copy first, original as fallback
+    img.onload = () => { entry(); renderRooms(); renderPins(); };
+    img.src = `../data/maps/${mapId(f.map)}.webp`;
+    img.alt = `Floor map of ${f.name}`;
+    renderRooms(); renderPins();
+  }
+
+  function place(x, y) {
+    if (!room) { status('Pick a room first.'); return; }
+    const e = entry();
+    const prev = e.manual[room] || {};
+    e.manual[room] = Object.assign({}, prev, { x: Math.round(Math.min(100, Math.max(0, x)) * 10) / 10, y: Math.round(Math.min(100, Math.max(0, y)) * 10) / 10 });
+    dirty++; renderRooms(); renderPins();
+    status(`${room}: ${e.manual[room].x}%, ${e.manual[room].y}% (unsaved)`);
+  }
+  const at = (ev) => { const r = $('#img').getBoundingClientRect(); return [100 * (ev.clientX - r.left) / r.width, 100 * (ev.clientY - r.top) / r.height]; };
+
+  $('#map').addEventListener('pointerdown', (ev) => { if (!room) return status('Pick a room first.'); drag = true; $('#map').setPointerCapture(ev.pointerId); place(...at(ev)); });
+  $('#map').addEventListener('pointermove', (ev) => { if (drag) place(...at(ev)); });
+  $('#map').addEventListener('pointerup', () => { drag = false; });
+  $('#map').addEventListener('keydown', (ev) => {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+    if (!d || !room) return;
+    ev.preventDefault();
+    const e = entry(), p = e.manual[room] || e.ocr[room] || { x: 50, y: 50 }, step = ev.shiftKey ? 1 : 0.1;
+    place(p.x + d[0] * step, p.y + d[1] * step);
+  });
+  $('#rooms').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-room]');
+    if (!b) return;
+    room = b.dataset.room; renderRooms(); renderPins();
+    $(`#rooms button[data-room="${CSS.escape(room)}"]`).focus();
+    const e = entry(), p = e.manual[room] || e.ocr[room];
+    status(p ? `${room} is at ${p.x}%, ${p.y}% (${e.manual[room] ? 'manual' : 'OCR'})` : `${room} has no position yet. Click its label on the map.`);
+  });
+  $('#floor').addEventListener('change', (ev) => setFloor(Number(ev.target.value)));
+  $('#use-ocr').addEventListener('click', () => {
+    if (!room) return status('Pick a room first.');
+    delete entry().manual[room]; dirty++; renderRooms(); renderPins();
+    status(`${room}: back to the OCR position (unsaved)`);
+  });
+  $('#save').addEventListener('click', async () => {
+    try {
+      const res = await fetch('/dev/room-positions', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(store) });
+      const msg = await res.text();
+      if (res.ok) dirty = 0;
+      status(res.ok ? msg : `${msg}${res.status === 404 ? ' Use “Download JSON” instead.' : ''}`);
+    } catch (e) { status('Could not reach the dev server. Use “Download JSON” instead.'); }
+  });
+  $('#download').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(store, null, 1) + '\n'], { type: 'application/json' }));
+    a.download = 'room-positions.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    status('Downloaded. Replace data/room-positions.json with it.');
+  });
+  window.addEventListener('beforeunload', (ev) => { if (dirty) ev.preventDefault(); });
+
+  Promise.all([
+    fetch('../data/programme.json').then((r) => r.json()),
+    fetch('../data/room-positions.json').then((r) => (r.ok ? r.json() : { version: 1, maps: {} })).catch(() => ({ version: 1, maps: {} })),
+  ]).then(([p, s]) => {
+    prog = p; store = s && s.maps ? s : { version: 1, maps: {} };
+    const used = new Set(prog.sessions.map((x) => x.floor));
+    $('#floor').innerHTML = prog.floors.map((f, i) => `<option value="${i}">${f.name}${used.has(i) ? '' : ' (no sessions)'}</option>`).join('');
+    const first = prog.floors.findIndex((_, i) => used.has(i));
+    $('#floor').value = String(first);
+    setFloor(first);
+  });
+})();
+</script>
+</body>
+</html>

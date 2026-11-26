@@ -977,25 +977,263 @@
     main.innerHTML = html + catchUpHtml();
   }
 
+  // ---------- Floor map: fly to the room ----------
+  // Room positions come from data/room-positions.json (scripts/build_room_positions.py + tools/mark-rooms.html),
+  // keyed by the map image's id; manual positions win over OCR. Maps are self-hosted in data/maps/ with the
+  // programme feed's URL as fallback. A room without a position gets the same viewer at whole-floor view.
+
+  const roomKey = (name) => String(name || '').trim().replace(/^[A-Z]\d\s*-\s*/, ''); // same rule as the OCR script
+  const mapIdOf = (url) => String(url || '').replace(/\/+$/, '').split('/').pop().replace(/\.[^.]+$/, '');
+  const localMap = (f) => `data/maps/${mapIdOf(f.map)}.webp`;
+  const inPct = (v) => typeof v === 'number' && v >= 0 && v <= 100;
+  let positions = null, positionsLoading = null;
+
+  function loadPositions() {
+    if (positions) return Promise.resolve(positions);
+    if (!positionsLoading) {
+      positionsLoading = fetch('data/room-positions.json')
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+        .then((p) => { positions = p && typeof p.maps === 'object' && p.maps ? p : { maps: {} }; return positions; });
+    }
+    return positionsLoading;
+  }
+
+  // All known positions on a floor's map: OCR first, manual on top.
+  function mapPositions(floor) {
+    const f = data.floors[floor], e = f && positions && positions.maps[mapIdOf(f.map)];
+    const out = {};
+    if (!e) return out;
+    for (const src of [e.ocr || {}, e.manual || {}]) for (const k in src) if (inPct(src[k].x) && inPct(src[k].y)) out[k] = src[k];
+    return out;
+  }
+  const posFor = (floor, room) => mapPositions(floor)[roomKey(room)] || null;
+  const shortRoom = (k) => k.replace(/^Room\s+/, '');
+
+  // "Room 114 is in the left part of the P1 map, a little above the middle. Nearby on the map: 113 and 115."
+  function whereOnMap(floor, room, p) {
+    const all = mapPositions(floor), key = roomKey(room);
+    const col = p.x < 100 / 3 ? 'left' : p.x > 200 / 3 ? 'right' : 'centre';
+    const row = p.y < 100 / 3 ? 'upper' : p.y > 200 / 3 ? 'lower' : 'middle';
+    const part = row === 'middle' ? (col === 'centre' ? 'the middle' : `the ${col} part`)
+      : col === 'centre' ? `the ${row} middle part` : `the ${row}-${col} part`;
+    const same = (q) => Math.abs(q.x - p.x) < 0.2 && Math.abs(q.y - p.y) < 0.2;
+    const sharing = Object.keys(all).filter((k) => k !== key && same(all[k]));
+    const near = Object.keys(all).filter((k) => k !== key && !same(all[k]))
+      .map((k) => [k, Math.hypot((all[k].x - p.x) * 1.7, all[k].y - p.y)]) // maps are about 1.7 times wider than tall
+      .sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k]) => shortRoom(k));
+    let t = `${key} is in ${part} of the ${floorShort(floor) || data.floors[floor].name} map.`;
+    if (sharing.length) t += ` ${/^Room\s/.test(key) ? `Rooms ${shortRoom(key)}` : key} and ${sharing.map(shortRoom).join(' and ')} share one label on the map.`;
+    if (near.length) t += ` Nearby on the map: ${near.join(' and ')}.`;
+    return t;
+  }
+
+  // Start downloading a map (and the positions) as soon as someone presses "Show floor map".
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest && e.target.closest('[data-map]');
+    if (!b || !data) return;
+    const f = data.floors[Number(b.dataset.map)];
+    if (f && f.map) { const i = new Image(); i.src = localMap(f); }
+    loadPositions();
+  });
+
   function showMap(floor, room) {
+    const opener = document.activeElement;
+    loadPositions().then(() => openMap(floor, room, opener));
+  }
+
+  function openMap(floor, room, opener) {
     const f = data.floors[floor];
     let dlg = document.querySelector('#map-dialog');
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.id = 'map-dialog';
+      dlg.setAttribute('aria-labelledby', 'map-h');
       document.body.appendChild(dlg);
     }
     if (!dlg.showModal) { window.open(f.map, '_blank', 'noopener'); return; }
-    dlg.innerHTML = `<h2>${esc(f.name)}</h2>
-      <p>Look for <strong>${esc(roomShort(room))}</strong> on the map.</p>
-      <div class="map-scroll"><img src="${esc(f.map)}" alt="Floor map of ${esc(f.name)}. Rooms are labelled with their numbers; your room is ${esc(room)}."></div>
-      <p class="small">Map from the ${esc(data.conference.name)} programme feed. Pinch or scroll to look around.</p>
+    if (dlg.ctl) dlg.ctl.abort();
+    const ctl = new AbortController(), on = { signal: ctl.signal };
+    dlg.ctl = ctl;
+
+    const pos = posFor(floor, room), short = roomShort(room);
+    const where = pos ? whereOnMap(floor, room, pos) : '';
+    const entry = positions.maps[mapIdOf(f.map)];
+    dlg.innerHTML = `<h2 id="map-h" tabindex="-1">${esc(f.name)}</h2>
+      <p id="map-where">Look for <strong>${esc(short)}</strong> on the map.${where ? ` ${esc(where)}` : ''}</p>
+      <div class="map-view" tabindex="0" role="group" aria-label="Floor map, zoomable" aria-describedby="map-keys">
+        <div class="map-stage">
+          <img alt="Floor map of ${esc(f.name)}.${where ? ` ${esc(where)}` : ''}" draggable="false">
+          ${pos ? `<div class="map-pin" style="left:${pos.x}%;top:${pos.y}%" aria-hidden="true"><span class="pin-ring"></span><span class="pin-dot"></span><span class="pin-label">${esc(short)}</span></div>` : ''}
+        </div>
+        <p class="map-status" role="status">Loading the map…</p>
+      </div>
+      <div class="map-controls">
+        <button type="button" class="btn small-btn" data-z="in">Zoom in</button>
+        <button type="button" class="btn small-btn" data-z="out">Zoom out</button>
+        <button type="button" class="btn small-btn" data-z="fit">Whole floor</button>
+        ${pos ? `<button type="button" class="btn small-btn" data-z="room">Back to ${esc(short)}</button>` : ''}
+      </div>
+      <p id="map-keys" class="small">Drag to move. Pinch, scroll or use the buttons to zoom. Keyboard: arrows move, + and − zoom, 0 shows the whole floor${pos ? `, Enter goes back to ${esc(short)}` : ''}.</p>
+      <p class="small">Floor map © ACM CHI, from the ${esc(data.conference.name)} programme (CC BY-NC-SA 4.0).${pos ? ' Pin positions are read from the map and may be a little off.' : ''}</p>
       <form method="dialog"><button class="btn primary" style="width:100%">Close map</button></form>`;
+
+    const view = dlg.querySelector('.map-view'), stage = dlg.querySelector('.map-stage');
+    const img = stage.querySelector('img'), pin = stage.querySelector('.map-pin'), stat = dlg.querySelector('.map-status');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let iw = (entry && entry.size && entry.size[0]) || 1000, ih = (entry && entry.size && entry.size[1]) || 583;
+    let W = 1, H = 1, fit = 1, s = 1, tx = 0, ty = 0, anim = 0, ready = false;
+    const MAX = 2; // at most 2 screen pixels per map pixel: beyond that the map gets blurry
+
+    const clampS = (v) => Math.min(Math.max(v, fit), Math.max(MAX, fit));
+    function clampT() {
+      const w = iw * s, h = ih * s;
+      tx = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, tx));
+      ty = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, ty));
+    }
+    function apply() {
+      clampT();
+      stage.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+      if (pin) pin.style.transform = `translate(-50%, -50%) scale(${1 / s})`;
+    }
+    function measure() {
+      const c = ready ? [(W / 2 - tx) / s, (H / 2 - ty) / s] : null;
+      W = view.clientWidth || 1; H = view.clientHeight || 1;
+      fit = Math.min(W / iw, H / ih);
+      stage.style.width = `${iw}px`; stage.style.height = `${ih}px`;
+      s = clampS(ready ? s : fit);
+      if (c) { tx = W / 2 - c[0] * s; ty = H / 2 - c[1] * s; }
+      apply();
+    }
+    const stop = () => { cancelAnimationFrame(anim); anim = 0; };
+    function zoomAt(ns, cx, cy) {
+      stop();
+      ns = clampS(ns);
+      const ix = (cx - tx) / s, iy = (cy - ty) / s;
+      s = ns; tx = cx - ix * s; ty = cy - iy * s;
+      apply();
+    }
+    // Fly: zoom on a log scale while the centre glides to the target, ease-in-out.
+    function flyTo(px, py, ns, instant) {
+      stop();
+      ns = clampS(ns);
+      const c0 = [(W / 2 - tx) / s, (H / 2 - ty) / s], s0 = s;
+      const set = (k) => {
+        s = Math.exp(Math.log(s0) + (Math.log(ns) - Math.log(s0)) * k);
+        tx = W / 2 - (c0[0] + (px - c0[0]) * k) * s;
+        ty = H / 2 - (c0[1] + (py - c0[1]) * k) * s;
+        apply();
+      };
+      if (instant || reduce) { set(1); return; }
+      const t0 = performance.now(), D = 750;
+      const step = (now) => {
+        const u = Math.min(1, (now - t0) / D), k = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        set(k);
+        anim = u < 1 ? requestAnimationFrame(step) : 0;
+      };
+      anim = requestAnimationFrame(step);
+    }
+    const toRoom = (instant) => pos && flyTo(pos.x / 100 * iw, pos.y / 100 * ih, Math.max(fit * 3, Math.min(1.2, MAX)), instant);
+    const toFit = (instant) => flyTo(iw / 2, ih / 2, fit, instant);
+
+    // Image: self-hosted copy first, the programme feed's URL as fallback, then an honest error.
+    let triedRemote = false;
+    const fail = () => {
+      stat.hidden = false;
+      stat.innerHTML = `The map didn't load. ${where ? esc(where) + ' ' : ''}<a href="${esc(f.map)}" target="_blank" rel="noopener">Open the map image<span class="sr-only"> (new tab)</span></a>`;
+      view.classList.add('failed');
+    };
+    const timer = setTimeout(() => { if (!ready) fail(); }, 15000);
+    img.addEventListener('error', () => { if (!triedRemote) { triedRemote = true; img.src = f.map; } else { clearTimeout(timer); fail(); } }, on);
+    img.addEventListener('load', () => {
+      clearTimeout(timer);
+      iw = img.naturalWidth || iw; ih = img.naturalHeight || ih;
+      stat.hidden = true; view.classList.remove('failed');
+      measure();
+      ready = true;
+      if (pos) setTimeout(() => toRoom(false), reduce ? 0 : 250); // a moment at whole-floor view, then fly
+    }, on);
+    img.src = localMap(f);
+
+    // Pointer: one finger or mouse drags, two fingers pinch around their midpoint, a double tap zooms in.
+    const pts = new Map();
+    let pinch = null, lastTap = 0, lastTapAt = [0, 0], moved = 0;
+    const local = (e) => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    view.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      stop();
+      view.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, local(e));
+      moved = 0;
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, s: s, ip: [(mid[0] - tx) / s, (mid[1] - ty) / s] };
+      }
+    }, on);
+    view.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId)) return;
+      const prev = pts.get(e.pointerId), cur = local(e);
+      pts.set(e.pointerId, cur);
+      if (pts.size === 1) {
+        moved += Math.abs(cur[0] - prev[0]) + Math.abs(cur[1] - prev[1]);
+        tx += cur[0] - prev[0]; ty += cur[1] - prev[1]; apply();
+      } else if (pts.size === 2 && pinch) {
+        moved += 99;
+        const [a, b] = [...pts.values()], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        s = clampS(pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d);
+        tx = mid[0] - pinch.ip[0] * s; ty = mid[1] - pinch.ip[1] * s; apply();
+      }
+    }, on);
+    const up = (e) => {
+      if (!pts.has(e.pointerId)) return;
+      const p = pts.get(e.pointerId);
+      pts.delete(e.pointerId);
+      if (pts.size < 2) pinch = null;
+      if (e.type === 'pointerup' && pts.size === 0 && moved < 8) {
+        const now = performance.now();
+        if (now - lastTap < 320 && Math.hypot(p[0] - lastTapAt[0], p[1] - lastTapAt[1]) < 30) { zoomAt(s * 2, p[0], p[1]); lastTap = 0; }
+        else { lastTap = now; lastTapAt = p; }
+      }
+    };
+    view.addEventListener('pointerup', up, on);
+    view.addEventListener('pointercancel', up, on);
+    view.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const [cx, cy] = local(e);
+      zoomAt(s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), cx, cy);
+    }, { signal: ctl.signal, passive: false });
+    // Safari's own pinch would zoom the whole page instead of the map.
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), on);
+
+    view.addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const step = e.shiftKey ? 120 : 40;
+      const move = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+      if (move) { stop(); tx += move[0]; ty += move[1]; apply(); }
+      else if (e.key === '+' || e.key === '=') zoomAt(s * 1.5, W / 2, H / 2);
+      else if (e.key === '-' || e.key === '_') zoomAt(s / 1.5, W / 2, H / 2);
+      else if (e.key === '0') toFit(false);
+      else if (e.key === 'Enter' && pos) toRoom(false);
+      else return;
+      e.preventDefault();
+    }, on);
+    dlg.querySelector('.map-controls').addEventListener('click', (e) => {
+      const z = e.target.closest('[data-z]');
+      if (!z) return;
+      if (z.dataset.z === 'in') zoomAt(s * 1.5, W / 2, H / 2);
+      if (z.dataset.z === 'out') zoomAt(s / 1.5, W / 2, H / 2);
+      if (z.dataset.z === 'fit') toFit(false);
+      if (z.dataset.z === 'room') toRoom(false);
+    }, on);
+
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => measure()); ro.observe(view); ctl.signal.addEventListener('abort', () => ro.disconnect()); }
+    dlg.addEventListener('close', () => {
+      stop(); clearTimeout(timer); ctl.abort();
+      if (opener && opener.isConnected) opener.focus();
+    }, on);
+
     dlg.showModal();
-    // The maps have wide white margins: start in the middle, where the rooms are.
-    const box = dlg.querySelector('.map-scroll'), img = box.querySelector('img');
-    const centre = () => { box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2; box.scrollTop = (box.scrollHeight - box.clientHeight) / 2; };
-    if (img.complete) centre(); else img.addEventListener('load', centre, { once: true });
+    measure();
+    dlg.querySelector('#map-h').focus();
   }
 
   // ---------- Missions: herd, sign, handshake ----------

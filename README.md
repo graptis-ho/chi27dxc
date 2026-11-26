@@ -24,6 +24,11 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
   labelled demo time inside the programme (default: day 2, 11:20). You can change it in My plan, move it with
   "+15 min", or set it with a link such as `?demo=2026-04-14T11:20` (conference local time; invalid values
   are ignored).
+- **Fly to the room**: "Show floor map" opens a zoomable map (drag, pinch, scroll wheel, buttons or keyboard).
+  It flies to the room you tapped and marks it with a pin, and a sentence says where the room is
+  ("Room 114 is in the left part of the P1 map. Nearby on the map: 113 and 115.").
+  Rooms without a known position open on the whole floor. With "reduce motion" on, the map jumps
+  instead of flying and the pin doesn't pulse.
 - **Trends (topic time machine)**: how your topics and words grew or faded across CHI 2023–2026
   (Hamburg, Honolulu, Yokohama, Barcelona), the fastest-rising words at CHI, and a session to match.
   Shares are the fraction of contributions whose title or abstract mentions a word: a rough signal, not a census.
@@ -51,7 +56,11 @@ Then open http://localhost:8765. Refresh the page to see your changes.
 | `data/trends.json` | Mentions per year of each topic and word, CHI 2023–2026 |
 | `scripts/build_data.py` | Rebuilds `data/programme.json` from a programme feed |
 | `scripts/build_trends.py` | Rebuilds `data/trends.json` from the CHI 2023–2026 feeds (reuses `build_data.py`'s tokenizer) |
-| `scripts/serve.js` | Tiny local web server |
+| `data/room-positions.json` | Where each room's label is on its floor map (percent of width/height), keyed by map image id; `manual` entries win over `ocr` |
+| `data/maps/` | Self-hosted copies of the floor maps (WebP); the app falls back to the original URL |
+| `scripts/build_room_positions.py` | Reads room labels on the floor maps with OCR and writes the `ocr` part of `data/room-positions.json` |
+| `tools/mark-rooms.html` | Developer tool to fix or add room positions by hand (not linked from the app) |
+| `scripts/serve.js` | Tiny local web server (`--dev` lets the marking tool save) |
 
 To rebuild the data from the official feed:
 
@@ -69,6 +78,45 @@ python scripts/build_trends.py
 It prints a sanity summary: contributions per year, each topic's share per year, and the top rising and falling words.
 Ratios add 5 to every count, so a word that was rare in 2023 can't look 40× bigger. A short, hand-picked list of
 academic-writing words ("reshape", "underscore", …) that rise for stylistic reasons is left out (`STYLE` in the script).
+
+### Room positions on the floor maps
+
+The programme feed only says which floor a room is on, so positions are read from the map images.
+This is a one-off job per set of maps (new maps get new ids and simply start without pins).
+
+One-time setup (macOS; on Windows/Linux install Tesseract from https://tesseract-ocr.github.io/tessdoc/Installation.html):
+
+```
+brew install tesseract
+python3 -m venv ~/.venvs/chimo-ocr          # a throwaway virtualenv, outside the repo
+~/.venvs/chimo-ocr/bin/pip install pillow
+```
+
+Then:
+
+```
+~/.venvs/chimo-ocr/bin/python scripts/build_room_positions.py --dry-run     # report only
+~/.venvs/chimo-ocr/bin/python scripts/build_room_positions.py --save-maps   # write positions + self-hosted maps
+```
+
+The report lists, per floor, the rooms found by OCR, the rooms placed in total (including manual ones), the rooms
+still missing, and other labels it saw. It only ever rewrites the `ocr` sections. If a map image changes while it
+has manual positions, the script stops (exit code 2) until you check them and rerun with `--force`.
+
+To fix or add positions by hand, run `node scripts/serve.js --dev` and open
+http://localhost:8765/tools/mark-rooms.html. Pick a floor and a room, then click the room's label on the map.
+You can drag the pin, or nudge it with the arrow keys (Shift for bigger steps). Then press "Save".
+"Download JSON" works without `--dev`; replace `data/room-positions.json` with the downloaded file.
+
+**Security of `--dev`.** The save endpoint (`PUT /dev/room-positions`) only exists when the server is started with
+`--dev`. The server only listens on 127.0.0.1. The endpoint:
+- only writes `data/room-positions.json`, a fixed path that is never taken from the request;
+- refuses other hosts and origins, which blocks DNS rebinding and other websites;
+- refuses non-JSON content types and bodies over 200 KB;
+- validates every field (map ids, room names, 0–100 % positions, no unknown keys);
+- writes a rebuilt, validated copy atomically, never the raw request.
+
+Never run `--dev` on a shared or public server.
 
 ## Working together
 
@@ -94,6 +142,9 @@ Small text fixes can also be made directly on github.com with the pencil icon on
 ## Credits and licences
 
 - Programme data © ACM CHI, licensed under CC BY-NC-SA 4.0.
+- Floor maps © ACM CHI, from the CHI 2026 programme feed (files.sigchi.org), licensed under CC BY-NC-SA 4.0.
+  The copies in `data/maps/` are converted to WebP, unchanged otherwise. Room positions in `data/room-positions.json`
+  are derived from them under the same licence.
 - QR codes are drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT), vendored in `vendor/qrcode.js`.
 - CHImo is the CHI 2026 mascot; it is used here as part of a competition entry.
 - Code © 2026 HXI group, UoP, released under the [MIT licence](LICENSE). The programme data in `data/` keeps its own licence (CC BY-NC-SA 4.0).
