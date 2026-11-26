@@ -408,3 +408,64 @@ body {
   .tm-chart .tm-bar, .tm-spark .tm-bar { transform-box: fill-box; transform-origin: 50% 100%; animation: tm-grow .5s ease-out both; }
   @keyframes tm-grow { from { transform: scaleY(0); } to { transform: none; } }
 }
+
+/* ---------- Find my way back ---------- */
+.top { flex-wrap: wrap; gap: 4px 10px; }
+.demo-badge { font-size: .78rem; font-weight: 800; background: var(--gold); color: var(--gold-ink); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+
+.break-banner { background: var(--black); color: #fff; border-bottom: 5px solid var(--gold); padding: 10px 16px; }
+.banner-inner { max-width: 560px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.banner-inner p { margin: 0; flex: 1 1 220px; min-width: 0; }
+.banner-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.banner-inner.compact { font-size: .92rem; }
+.banner-inner.compact .link { padding: 10px 4px; min-height: 44px; font-weight: 700; }
+.break-banner .btn { min-height: 44px; }
+.break-banner .btn.ghost { background: transparent; color: #fff; border-color: #fff; }
+.break-banner :focus-visible { outline-color: var(--gold); }
+
+.btn.block { width: 100%; }
+.break-panel h4, .rejoin-card h4 { font-size: 1rem; margin: 14px 0 6px; }
+.prefs { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 10px; margin: 12px 0 4px; min-width: 0; }
+.prefs legend { font-weight: 700; padding: 0 4px; }
+.prefs .radios { border: 0; padding: 0; margin: 6px 0 4px; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 18px; }
+.prefs .radios legend { padding: 0; margin-bottom: 2px; font-weight: 600; }
+.check, .radios label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.check input, .radios input { width: 22px; height: 22px; margin: 0; flex: 0 0 auto; accent-color: var(--black); }
+.field { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 10px; font-weight: 600; }
+.field select, .field input { font: inherit; min-height: 44px; padding: 6px 10px; border: 2px solid var(--black); border-radius: 10px; background: var(--card); color: var(--ink); max-width: 100%; }
+
+.preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.preset-grid .btn { min-height: 52px; padding: 8px 10px; }
+.preset-grid .wide { grid-column: 1 / -1; }
+@media (max-width: 359px) { .preset-grid { grid-template-columns: 1fr; } }
+
+.rejoin-card { border-color: var(--river); box-shadow: 0 4px 0 var(--river); }
+.rejoin-card h3 { font-size: 1.2rem; }
+.rejoin-row { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0; }
+.rejoin-row .stop-body p { margin: 0 0 .25em; }
+.rejoin-row .time { font-size: 1.4rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.rejoin-row .where { font-weight: 700; }
+.unplanned { display: inline-block; font-size: .85rem; font-weight: 800; color: #8a2f61; border: 2px solid currentColor; border-radius: 999px; padding: 1px 10px; }
+.notice { border-color: #1f7a4d; box-shadow: 0 4px 0 #1f7a4d; }
+
+.missed-list, .catchup-list { list-style: none; margin: 4px 0 10px; padding: 0; }
+.missed-list li, .catchup-list li { padding: 10px 0; border-top: 1px dashed var(--line); overflow-wrap: anywhere; }
+.missed-list p { margin: 0 0 .25em; }
+.missed-list .when { font-weight: 800; font-variant-numeric: tabular-nums; margin-right: 4px; }
+.catchup-list .au, .catchup-list .small { display: block; }
+.catchup-list .au { color: var(--muted); font-size: .88rem; }
+
+.stop.on-break { border-style: dashed; background: #fffaf2; }
+.missing { display: inline-block; font-size: .82rem; font-weight: 800; color: #8a4300; border: 2px dashed currentColor; border-radius: 999px; padding: 1px 9px; }
+
+.demo-strip { border: 2px dashed var(--black); border-radius: 14px; background: #fffbea; padding: 10px 14px; margin-bottom: 14px; }
+.demo-strip p { margin: 0 0 .4em; }
+.demo-tag { display: inline-block; background: var(--black); color: #fff; font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; margin-right: 4px; }
+
+/* The arrow-key hint only makes sense with a keyboard. */
+@media (hover: none) and (pointer: coarse) { .kbd-hint { display: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .break-banner .banner-inner, .rejoin-card, .notice { animation: fmwb-in .2s ease-out; }
+  @keyframes fmwb-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+}

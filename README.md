@@ -12,6 +12,18 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
 - **Discover**: one session at a time, "Interested" / "Not for me". Rejected sessions never come back and every choice shapes the next suggestion.
 - **Surprise me**: a session outside your usual trail that few people saved (crowd numbers are simulated for now).
 - **My plan**: saved sessions by day, with a session-hopping suggestion when two overlap.
+- **Find my way back**: "I need a break" in My plan. Pick 15 min, 30 min, 1 hour or the rest of the morning/afternoon.
+  CHImo then gives one place to rejoin (time, room, floor), always between talks, and lists the talks you'll miss.
+  "Catch up later" saves them to **Catch-up reading**. Your choices are remembered:
+  - "Keep me on the same floor" (if nothing saved is left on your floor, CHImo suggests a good unplanned session there);
+  - "Extra time on top of walking": 0, 5 or 10 min, added to estimated walks of 4 min on the same floor and 8 min to change floor.
+
+  An active break shows a banner ("I'm back early" / "Cancel break") and ends by itself.
+  The half-day presets end at the programme's own gaps: lunch, then the evening sessions.
+- **Demo clock**: during the conference dates CHImo uses the real time. Otherwise it uses a frozen, clearly
+  labelled demo time inside the programme (default: day 2, 11:20). You can change it in My plan, move it with
+  "+15 min", or set it with a link such as `?demo=2026-04-14T11:20` (conference local time; invalid values
+  are ignored).
 - **Trends (topic time machine)**: how your topics and words grew or faded across CHI 2023–2026
   (Hamburg, Honolulu, Yokohama, Barcelona), the fastest-rising words at CHI, and a session to match.
   Shares are the fraction of contributions whose title or abstract mentions a word: a rough signal, not a census.

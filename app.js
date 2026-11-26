@@ -23,14 +23,32 @@
   // ---------- State ----------
 
   const KEY = 'chimo.v1';
-  const blank = () => ({ onboarded: false, topics: [], liked: [], disliked: [], uid: '', herd: '', going: [], went: [], met: [], luckyLiked: 0 });
+  const blank = () => ({
+    onboarded: false, topics: [], liked: [], disliked: [], uid: '', herd: '', going: [], went: [], met: [], luckyLiked: 0,
+    // Find my way back: remembered break preferences, the active break, saved talks, demo clock anchor.
+    prefs: { sameFloor: false, extraMin: 0 }, brk: null, catchUp: [], demo: null,
+  });
   let state = blank();
   try { state = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } };
 
+  // Saved data from older versions (or hand-edited) may lack or mangle the newer fields.
+  function migrate() {
+    const p = state.prefs && typeof state.prefs === 'object' ? state.prefs : {};
+    state.prefs = { sameFloor: p.sameFloor === true, extraMin: [0, 5, 10].includes(p.extraMin) ? p.extraMin : 0 };
+    state.catchUp = (Array.isArray(state.catchUp) ? state.catchUp : []).filter((id, i, a) => Number.isInteger(id) && data.contents[id] && a.indexOf(id) === i);
+    const b = state.brk;
+    if (!b || b.v !== 1 || !Number.isFinite(b.from) || !Number.isFinite(b.until) || b.until <= b.from) state.brk = null;
+    const d = state.demo;
+    if (!d || !Number.isFinite(d.at) || !Number.isFinite(d.setAt)) state.demo = null;
+  }
+
   let data, groups, byId, vocabIndex, profile;
   let trends = null, trendsLoading = null; // data/trends.json, loaded the first time Trends opens
   let view = 'intro', step = 0, current = null, said = '', pendingHi = null;
+  let groupOf; // content id -> group, for catch-up reading
+  let breakOpen = false, demoOpen = false, notice = null, bannerHtml = '';
+  const IN_APP = ['feed', 'plan', 'missions', 'hi', 'trends'];
 
   const $ = (sel) => document.querySelector(sel);
   const main = $('#main');
@@ -117,6 +135,8 @@
     }
     groups = [...map.values()];
     byId = new Map(groups.map((g) => [g.id, g]));
+    groupOf = new Map();
+    for (const g of groups) for (const i of g.items) if (!groupOf.has(i)) groupOf.set(i, g);
     $('#attribution').textContent = `${data.conference.name} programme, shown as a stand-in for CHI 2027. ${data.attribution}`;
   }
 
@@ -126,6 +146,86 @@
   const day = (ms) => fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(ms);
   const time = (ms) => fmt({ hour: '2-digit', minute: '2-digit' }).format(ms);
   const range = (s) => `${time(s.start)}–${time(s.end)}`;
+
+  // ---------- Clock ----------
+  // Real time during the conference; otherwise a clearly labelled demo time inside the programme's days.
+  // The demo time is frozen (predictable for videos and judges) and only moves with "+15 min" or "Change".
+  // All maths is in epoch ms; wall-clock times are always read and written in the conference time zone.
+
+  let wallFmt, confDays = [], win = null;
+  function wall(ms) {
+    if (!wallFmt) wallFmt = fmt({ year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+    const p = {};
+    for (const x of wallFmt.formatToParts(ms)) p[x.type] = x.value;
+    return p;
+  }
+  const ymdOf = (ms) => { const p = wall(ms); return `${p.year}-${p.month}-${p.day}`; };
+  const minutesOf = (ms) => { const p = wall(ms); return Number(p.hour) * 60 + Number(p.minute); };
+  const zoneOffset = (ms) => {
+    const p = wall(ms);
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - (ms - (ms % 1000));
+  };
+  // Epoch ms of a wall-clock time ("2026-04-14", 11, 20) in the conference time zone. Corrected twice for DST edges.
+  function zonedMs(ymd, h, m) {
+    const [y, mo, d] = String(ymd).split('-').map(Number);
+    const guess = Date.UTC(y, mo - 1, d, h, m);
+    const t = guess - zoneOffset(guess);
+    return guess - zoneOffset(t);
+  }
+  const dayEnd = (t) => zonedMs(ymdOf(t), 23, 59) + 60000;
+
+  function initClock() {
+    confDays = [...new Set(data.sessions.map((s) => ymdOf(s.start)))].sort();
+    win = { start: zonedMs(confDays[0], 0, 0), end: dayEnd(zonedMs(confDays[confDays.length - 1], 12, 0)) - 1 };
+  }
+  const isLive = () => Date.now() >= win.start && Date.now() <= win.end;
+  // Day 2, 11:20: in the middle of a morning session, so a break has something to work with.
+  const defaultDemo = () => zonedMs(confDays[1] || confDays[0], 11, 20);
+  const setDemo = (ms) => { state.demo = { at: ms, setAt: Date.now() }; save(); };
+
+  function now() {
+    const real = Date.now();
+    if (real >= win.start && real <= win.end) return real;
+    let t = state.demo ? state.demo.at : NaN;
+    if (!(t >= win.start && t <= win.end)) { t = defaultDemo(); setDemo(t); }
+    return t;
+  }
+
+  // Programme blocks per day (all sessions merged): "rest of the morning" ends where the lunch gap starts,
+  // "rest of the afternoon" where the evening block starts. Fallbacks only if the programme has no such gap.
+  const dayParts = new Map();
+  function partsOf(t) {
+    const ymd = ymdOf(t);
+    if (dayParts.has(ymd)) return dayParts.get(ymd);
+    const blocks = [];
+    for (const s of data.sessions.filter((x) => ymdOf(x.start) === ymd).sort((a, b) => a.start - b.start)) {
+      const last = blocks[blocks.length - 1];
+      if (last && s.start <= last[1]) last[1] = Math.max(last[1], s.end); else blocks.push([s.start, s.end]);
+    }
+    let morning = null, afternoon = null;
+    for (let i = 0; i + 1 < blocks.length; i++) {
+      const gapStart = blocks[i][1], m = minutesOf(gapStart);
+      if (!morning && m >= 11 * 60 + 30 && m <= 14 * 60 + 30 && blocks[i + 1][0] - gapStart >= 20 * 60000) morning = gapStart;
+    }
+    for (const b of blocks) if (!afternoon && minutesOf(b[0]) >= 17 * 60 + 30) afternoon = b[0];
+    const p = { morning: morning || zonedMs(ymd, 12, 30), afternoon: afternoon || zonedMs(ymd, 18, 30) };
+    dayParts.set(ymd, p);
+    return p;
+  }
+  const nowLabel = () => { const t = now(); return `${day(t)}, ${time(t)}`; };
+
+  // ?demo=2026-04-14T11:20 sets the demo clock (handy for judges and testing), then leaves the address bar.
+  function demoFromUrl() {
+    const q = new URLSearchParams(location.search), v = q.get('demo');
+    if (v === null) return;
+    const m = /^(\d{4}-\d{2}-\d{2})T(\d{1,2}):(\d{2})$/.exec(v);
+    if (m && !isLive() && confDays.includes(m[1]) && +m[2] < 24 && +m[3] < 60) {
+      const ms = zonedMs(m[1], +m[2], +m[3]);
+      if (ms >= win.start && ms <= win.end) { state.brk = null; setDemo(ms); }
+    }
+    q.delete('demo');
+    try { history.replaceState(null, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash); } catch (e) { /* ignore */ }
+  }
 
   function whenWhere(g) {
     const s = g.sessions[0];
@@ -281,9 +381,19 @@
 
   function announce(msg) { $('#live').textContent = ''; setTimeout(() => { $('#live').textContent = msg; }, 50); }
 
-  function show(name) {
+  // A selector that finds "the same" control after a re-render, so a timer-driven render can keep focus.
+  function focusKey(a) {
+    if (!a || a === main || !main.contains(a)) return null;
+    if (a.id) return `#${CSS.escape(a.id)}`;
+    if (a.dataset.act) return `[data-act="${a.dataset.act}"]${a.dataset.cid ? `[data-cid="${a.dataset.cid}"]` : ''}${a.dataset.preset ? `[data-preset="${a.dataset.preset}"]` : ''}`;
+    return null;
+  }
+
+  // opts.keepFocus: re-render in place (timer updates); opts.focus: selector to focus instead of the first heading.
+  function show(name, opts = {}) {
+    const keep = opts.keepFocus ? focusKey(document.activeElement) : null;
     view = name;
-    const inApp = ['feed', 'plan', 'missions', 'hi', 'trends'].includes(name);
+    const inApp = IN_APP.includes(name);
     $('#tabs').hidden = !inApp;
     $('#reset').hidden = !state.onboarded;
     document.querySelectorAll('#tabs button').forEach((b) => {
@@ -291,9 +401,55 @@
     });
     $('#plan-count').textContent = state.liked.length ? `(${state.liked.length})` : '';
     ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan, missions: renderMissions, hi: renderHi, trends: renderTrends })[name]();
-    const h = main.querySelector('h1, h2');
-    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    renderBanner();
+    renderDemoBadge();
+    if (opts.keepFocus) {
+      const el = keep && main.querySelector(keep);
+      if (el) el.focus({ preventScroll: true });
+      return;
+    }
+    const h = (opts.focus && main.querySelector(opts.focus)) || main.querySelector('h1, h2');
     window.scrollTo(0, 0);
+    if (h) {
+      if (!h.matches('a, button, input, select, textarea')) h.tabIndex = -1;
+      h.focus({ preventScroll: true });
+      if (opts.focus) h.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  // The break banner sits outside <main> so it shows on every tab. Only touched when its content changes,
+  // so a timer never destroys a button someone is about to press.
+  function renderBanner() {
+    const el = $('#break-banner');
+    let html = '';
+    if (state.brk && data && win && IN_APP.includes(view)) {
+      const r = breakRejoin(state.brk, planStops().stops);
+      html = view === 'plan'
+        ? `<div class="banner-inner">
+          <p><span aria-hidden="true">☕</span> <strong>On a break until ${time(state.brk.until)}.</strong>
+            ${r.slot ? `Then ${esc(r.slot.stop.s.room || 'your next room')} at ${time(r.at)}.` : 'Nothing else on your plan today.'}</p>
+          <div class="banner-actions">
+            <button type="button" class="btn small-btn primary" data-act="break-back">I'm back early</button>
+            <button type="button" class="btn small-btn ghost" data-act="break-cancel">Cancel break</button>
+          </div></div>`
+        : `<div class="banner-inner compact">
+          <p><span aria-hidden="true">☕</span> On a break until <strong>${time(state.brk.until)}</strong>${r.slot ? `, then ${esc(roomShort(r.slot.stop.s.room))} at ${time(r.at)}` : ''}.</p>
+          <button type="button" class="link" data-view="plan">Go to my plan</button></div>`;
+    }
+    if (html === bannerHtml) return;
+    const hadFocus = el.contains(document.activeElement);
+    bannerHtml = html;
+    el.innerHTML = html;
+    el.hidden = !html;
+    if (hadFocus && !html) { const h = main.querySelector('h1, h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+  }
+
+  // "Demo time" stays visible in the header on every screen whenever the demo clock is in use.
+  function renderDemoBadge() {
+    const el = $('#demo-badge');
+    const on = !!(data && win && state.onboarded && !isLive());
+    el.hidden = !on;
+    if (on) el.textContent = `Demo time: ${fmt({ weekday: 'short', day: 'numeric', month: 'short' }).format(now())}, ${time(now())}`;
   }
 
   function renderIntro() {
@@ -382,7 +538,7 @@
       <div class="row" style="margin-top:10px">
         <button class="btn primary" data-act="lucky">🍀 Surprise me, CHImo</button>
       </div>
-      <p class="hint">Keyboard: ← not for me · → interested</p>`;
+      <p class="hint kbd-hint">Keyboard: ← not for me · → interested</p>`;
   }
 
   // Session type -> coloured tag (colours live in styles.css as .t-*).
@@ -393,15 +549,15 @@
   const floorName = (i) => (data.floors && data.floors[i] ? data.floors[i].name : '');
   const floorShort = (i) => floorName(i).split(' - ').pop();
 
+  // Estimated talk times: the session split evenly in programme order (the feed has no per-talk times).
+  function estimateTalks(s) {
+    const len = (s.end - s.start) / s.items.length;
+    return s.items.map((id, i) => ({ start: s.start + i * len, end: s.start + (i + 1) * len, s, c: data.contents[id], cid: id }));
+  }
+
   function hopPlan(sessions) {
     const cand = [];
-    for (const s of sessions) {
-      const len = (s.end - s.start) / s.items.length;
-      s.items.forEach((id, i) => cand.push({
-        start: s.start + i * len, end: s.start + (i + 1) * len, s,
-        c: data.contents[id], score: score(data.contents[id].vec),
-      }));
-    }
+    for (const s of sessions) for (const x of estimateTalks(s)) cand.push(Object.assign(x, { score: score(x.c.vec) }));
     // At most one room change per slot: either stay put, or leave session A for session B once.
     const HOP_COST = 0.05;
     const bySession = sessions.map((s) => cand.filter((x) => x.s === s));
@@ -462,7 +618,251 @@
     return { move: true, text: `Walk to ${roomShort(stop.s.room)} · ${floors}${wait}${hurry}` };
   }
 
-  function stopHtml(stop) {
+  // ---------- Find my way back ----------
+  // Pure helpers (no DOM, no state writes): stops come from buildStops, times are epoch ms.
+
+  const planStops = () => buildStops(state.liked.map((id) => byId.get(id)).filter(Boolean));
+
+  // Every talk on the route, in time order. Clash slots use hopPlan's chosen talks; the rest are estimated.
+  function talkSlots(stops) {
+    const out = [];
+    for (const stop of stops) for (const x of (stop.talks || estimateTalks(stop.s))) out.push({ start: x.start, end: x.end, c: x.c, cid: x.cid, stop });
+    return out.sort((a, b) => a.start - b.start);
+  }
+
+  // Where you are at time t: the stop in progress, else the last stop earlier the same day, else null.
+  function whereAt(stops, t) {
+    let at = null;
+    for (const st of stops) {
+      if (st.start <= t && t < st.end) return st;
+      if (st.end <= t && day(st.end) === day(t)) at = st;
+    }
+    return at;
+  }
+
+  // Minutes to get from one stop to another. Placeholders until the CHI 2027 venue is known; shown as estimates.
+  // The "extra time on top of walking" preference is added to these, never instead of them.
+  const WALK_SAME_FLOOR = 4, WALK_NEW_FLOOR = 8;
+  function travelMin(from, to, extra) {
+    const newFloor = from && from.s.floor >= 0 && to.s.floor >= 0 && from.s.floor !== to.s.floor;
+    return (newFloor ? WALK_NEW_FLOOR : WALK_SAME_FLOOR) + (extra || 0); // unknown floor: an ordinary walk
+  }
+
+  // Half-day presets end at the programme's own gaps (see partsOf): lunch, then the evening block.
+  const halfOf = (t) => { const p = partsOf(t); return t < p.morning ? 'morning' : t < p.afternoon ? 'afternoon' : null; };
+  function presetEnd(preset, t) {
+    if (preset === 'half') { const h = halfOf(t); return h ? partsOf(t)[h] : null; }
+    const n = Number(preset);
+    return [15, 30, 60].includes(n) ? t + n * 60000 : null;
+  }
+
+  // A good session you haven't saved, on a given floor, that you can walk into between talks after the break.
+  const GOOD_MATCH = 0.12; // minimum profile match to call it "good"
+  function unplannedOnFloor(floor, from, t, until, prefs) {
+    const seen = new Set([...state.liked, ...state.disliked]), today = day(t);
+    let best = null;
+    for (const s of data.sessions) {
+      if (s.floor !== floor || s.end <= until || day(s.start) !== today) continue;
+      const g = groupOf.get(s.items[0]);
+      if (!g || seen.has(g.id)) continue;
+      const stop = { start: s.start, end: s.end, s: Object.assign({ gid: g.id }, s), talks: null, others: [] };
+      const travel = travelMin(from, stop, prefs.extraMin);
+      const x = estimateTalks(stop.s).find((y) => y.start >= until + travel * 60000);
+      if (!x) continue;
+      const sc = score(g.vec);
+      if (sc >= GOOD_MATCH && (!best || sc > best.sc)) best = { sc, slot: { start: x.start, end: x.end, c: x.c, cid: x.cid, stop }, at: x.start, travel, from };
+    }
+    return best;
+  }
+
+  // One rejoin point: the earliest talk start the same day that you can reach after the break.
+  // Talk starts are the boundaries between talks, so you never walk in mid-talk.
+  // Same floor: saved talks on your floor first; then a good unplanned session on that floor;
+  // then, honestly flagged, the next saved stop on another floor.
+  function findRejoin({ stops, t, until, prefs }) {
+    const from = whereAt(stops, t), today = day(t);
+    const fromFloor = from && from.s.floor >= 0 ? from.s.floor : -1;
+    let fallback = null;
+    for (const x of talkSlots(stops)) {
+      if (x.start < t || day(x.start) !== today) continue;
+      const travel = travelMin(from, x.stop, prefs.extraMin);
+      if (x.start < until + travel * 60000) continue;
+      const cand = { slot: x, at: x.start, travel, from };
+      if (!prefs.sameFloor) return cand;
+      if (fromFloor < 0) return Object.assign(cand, { floorUnknown: true });
+      if (x.stop.s.floor === fromFloor) return Object.assign(cand, { sameFloor: true });
+      if (!fallback) fallback = Object.assign(cand, { floorChange: true });
+    }
+    if (prefs.sameFloor && fromFloor >= 0) {
+      const alt = unplannedOnFloor(fromFloor, from, t, until, prefs);
+      if (alt) return Object.assign(alt, { unplanned: true, sameFloor: true });
+    }
+    if (fallback) return fallback;
+    return { slot: null, from, tomorrow: stops.find((st) => st.start > t && day(st.start) !== today) || null };
+  }
+  const breakRejoin = (b, stops) => findRejoin({ stops, t: b.from, until: b.until, prefs: state.prefs });
+
+  // Talks on the route that overlap [from, to), including the one in progress. Multi-part workshops once.
+  function missedTalks(stops, from, to) {
+    const seen = new Set();
+    return talkSlots(stops).filter((x) => x.end > from && x.start < to && !seen.has(x.cid) && seen.add(x.cid));
+  }
+  const missEnd = (b, r) => (r.slot ? r.at : dayEnd(b.from));
+
+  // ---------- Find my way back: views ----------
+
+  const typeCls = (type) => (type || 'session').toLowerCase().replace(/[^a-z]+/g, '-');
+  const roomText = (s) => esc(s.room || 'Room to be announced');
+  const floorText = (f) => esc(floorName(f) || 'floor not announced yet');
+  const mapBtn = (s) => (s.floor >= 0 && data.floors[s.floor] && data.floors[s.floor].map
+    ? `<button type="button" class="btn small-btn" data-map="${s.floor}" data-room="${esc(s.room)}">Show floor map</button>` : '');
+  const entryLine = (r) => (r.at === r.slot.stop.s.start || r.at === r.slot.stop.start
+    ? 'The session starts then.'
+    : `You slip in between talks, just before “${esc(r.slot.c.t)}”.`);
+  const travelLine = (r) => `About ${r.travel} min to get there${state.prefs.extraMin ? `, including your ${state.prefs.extraMin} extra minutes` : ''}. Walking times are estimates.`;
+
+  function rejoinBlock(r) {
+    const s = r.slot.stop.s;
+    return `<div class="rejoin-row">
+        <div class="door t-${typeCls(s.type)}" aria-hidden="true"><span class="door-room${roomShort(s.room).length > 6 ? ' long' : ''}">${esc(roomShort(s.room))}</span><span class="door-floor">${esc(floorShort(s.floor))}</span></div>
+        <div class="stop-body">
+          <p class="time">${time(r.at)}</p>
+          <p class="where"><span class="sr-only">Room: </span>${roomText(s)}<span class="small"> · ${floorText(s.floor)}</span></p>
+          <p class="what">${tag(s.type)} ${esc(s.name)}</p>
+          ${r.unplanned ? '<p class="unplanned">Not in your plan, but I think you\'d like it</p>' : ''}
+          <p class="small">${entryLine(r)}</p>
+          ${r.unplanned ? `<button type="button" class="btn small-btn yes" data-act="take" data-id="${s.gid}">♥ Add to my plan<span class="sr-only">: ${esc(s.name)}</span></button>` : ''}
+        </div>
+      </div>`;
+  }
+
+  function floorNote(r) {
+    if (r.floorChange) {
+      const a = floorShort(r.from.s.floor), b = floorShort(r.slot.stop.s.floor) || '?';
+      return `<p class="why">Honest answer: nothing you saved, and no good unplanned session, is left today on your floor (${esc(a)}). Your next saved stop is on <strong>${esc(floorName(r.slot.stop.s.floor) || 'another floor')}</strong>, so this means a floor change: ${esc(a)} → ${esc(b)}.</p>`;
+    }
+    if (r.floorUnknown) return '<p class="why">I don\'t know which floor you\'re on yet (no earlier stop today, or its floor isn\'t announced), so I picked your next stop.</p>';
+    if (r.sameFloor) return `<p class="small">Same floor as your last stop (${esc(floorShort(r.from.s.floor))}).</p>`;
+    return '';
+  }
+
+  function rejoinCardHtml(stops) {
+    const b = state.brk, r = breakRejoin(b, stops);
+    const missed = missedTalks(stops, b.from, missEnd(b, r));
+    const nextDay = r.tomorrow
+      ? ` Your next stop is ${esc(day(r.tomorrow.start))} at ${time(r.tomorrow.start)} in ${roomText(r.tomorrow.s)}.` : '';
+    const top = r.slot
+      ? `<h3 id="break-h">Rejoin at ${time(r.at)} in ${roomText(r.slot.stop.s)}</h3>
+        ${rejoinBlock(r)}
+        <p class="small">Your break ends at ${time(b.until)}. ${travelLine(r)}</p>
+        ${floorNote(r)}
+        <div class="stop-actions">${mapBtn(r.slot.stop.s)}</div>`
+      : `<h3 id="break-h">No need to rush back today</h3>
+        <p>Your break ends at ${time(b.until)}, and nothing else on your plan today starts after that.${nextDay}</p>`;
+    const list = missed.length
+      ? `<ul class="missed-list">${missed.map((x) => `
+          <li><p><span class="when">${time(x.start)}</span> ${esc(x.c.t)}</p>
+            <p class="small">${esc(x.stop.s.name)}</p>
+            <button type="button" class="chip" data-act="catch-toggle" data-cid="${x.cid}" aria-pressed="${state.catchUp.includes(x.cid)}">Catch up later<span class="sr-only">: ${esc(x.c.t)}</span></button></li>`).join('')}</ul>
+        ${missed.length > 1 ? `<button type="button" class="btn small-btn" data-act="catch-all" data-cids="${missed.map((x) => x.cid).join(',')}">Save all for later<span class="sr-only"> (${missed.length} talks)</span></button>` : ''}
+        <p class="small">Talk times are estimated from the order within each session.</p>`
+      : '<p>Nothing. Your break fits between talks.</p>';
+    return `<section class="card rejoin-card" aria-labelledby="break-h">
+      ${top}
+      <h4 id="miss-h">You'll miss</h4>
+      ${list}
+    </section>`;
+  }
+
+  function noticeHtml(n) {
+    const r = n.r;
+    return `<section class="card notice" aria-labelledby="back-h">
+      <h3 id="back-h">${esc(n.title)}</h3>
+      ${r.slot
+        ? `<p>${n.ended ? 'Head' : 'Next good moment to walk in'}: <strong>${time(r.at)}</strong>, ${roomText(r.slot.stop.s)} · ${floorText(r.slot.stop.s.floor)}. ${entryLine(r)}</p>
+          <p class="small">${travelLine(r)}</p>${floorNote(r)}<div class="stop-actions">${mapBtn(r.slot.stop.s)}</div>`
+        : '<p>Nothing else on your plan today.</p>'}
+    </section>`;
+  }
+
+  function breakSectionHtml(stops, t) {
+    if (state.brk) return rejoinCardHtml(stops);
+    let html = '';
+    if (notice) { html = noticeHtml(notice); notice = null; }
+    const today = day(t);
+    const left = talkSlots(stops).filter((x) => day(x.start) === today && x.end > t);
+    if (!left.length) {
+      const next = stops.find((st) => st.start > t);
+      return `${html}<section class="card break-panel" aria-labelledby="fmwb-h">
+        <h3 id="fmwb-h">Find my way back</h3>
+        <p>Nothing left on your plan today, so take all the break you need.${next ? ` Your next stop is ${esc(day(next.start))} at ${time(next.start)} in ${roomText(next.s)}.` : ''}</p>
+      </section>`;
+    }
+    const half = halfOf(t);
+    const halfEnd = half && partsOf(t)[half];
+    const presets = [['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 hour']];
+    if (half && left.some((x) => x.start < halfEnd)) presets.push(['half', half === 'morning' ? 'Rest of this morning' : 'Rest of the afternoon']);
+    const p = state.prefs;
+    return `${html}<section class="card break-panel" aria-labelledby="fmwb-h">
+      <h3 id="fmwb-h">Find my way back</h3>
+      <p>Step out whenever you need to. I'll find one good moment to rejoin, between talks, and tell you what you'll miss.</p>
+      <button type="button" class="btn primary block" data-act="break-open" aria-expanded="${breakOpen}" aria-controls="break-opts">I need a break</button>
+      <div id="break-opts"${breakOpen ? '' : ' hidden'}>
+        <fieldset class="prefs"><legend>Remembered for next time</legend>
+          <label class="check"><input type="checkbox" id="pref-floor"${p.sameFloor ? ' checked' : ''}> Keep me on the same floor</label>
+          <fieldset class="radios"><legend>Extra time on top of walking</legend>
+            ${[0, 5, 10].map((n) => `<label><input type="radio" name="pref-extra" value="${n}"${p.extraMin === n ? ' checked' : ''}> ${n ? `${n} min` : 'None'}</label>`).join('')}
+          </fieldset>
+          <p class="small">Walking time is already counted (about ${WALK_SAME_FLOOR} min on the same floor, ${WALK_NEW_FLOOR} min to change floor, estimates).</p>
+        </fieldset>
+        <h4 id="preset-h">How long?</h4>
+        <div class="preset-grid" role="group" aria-labelledby="preset-h">
+          ${presets.map(([v, l]) => `<button type="button" class="btn${v === 'half' ? ' wide' : ''}" data-act="break-start" data-preset="${v}">${l}</button>`).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function demoStripHtml() {
+    if (isLive()) return '';
+    const t = now(), w = wall(t), today = ymdOf(t);
+    return `<section class="demo-strip" aria-labelledby="demo-h">
+      <p id="demo-h"><span class="demo-tag">Demo time</span> <strong id="demo-now">${nowLabel()}</strong></p>
+      <p class="small">CHI 2027 hasn't started yet, so I'm pretending it's this moment in the ${esc(data.conference.name)} programme (conference local time). The demo clock stands still until you move it. During the conference I use the real clock.</p>
+      <div class="stop-actions">
+        <button type="button" class="btn small-btn" data-act="demo-open" aria-expanded="${demoOpen}" aria-controls="demo-form">Change demo time</button>
+        <button type="button" class="btn small-btn" data-act="demo-plus">+15 min<span class="sr-only"> (move demo time forward)</span></button>
+      </div>
+      <fieldset id="demo-form" class="prefs"${demoOpen ? '' : ' hidden'}><legend>Set the demo time</legend>
+        <label class="field">Day <select id="demo-day">${confDays.map((d) => `<option value="${d}"${d === today ? ' selected' : ''}>${esc(day(zonedMs(d, 12, 0)))}</option>`).join('')}</select></label>
+        <label class="field">Time (conference local time) <input id="demo-time" type="time" value="${w.hour}:${w.minute}" required></label>
+        <div class="stop-actions">
+          <button type="button" class="btn small-btn primary" data-act="demo-set">Set demo time</button>
+          <button type="button" class="btn small-btn" data-act="demo-reset">Back to the default</button>
+        </div>
+        <p class="small">Changing the time cancels a break in progress.</p>
+      </fieldset>
+    </section>`;
+  }
+
+  function catchUpHtml() {
+    const items = state.catchUp.map((cid) => [cid, data.contents[cid]]).filter(([, c]) => c);
+    if (!items.length) return '<div id="catchup"></div>';
+    return `<section id="catchup" aria-labelledby="catchup-h">
+      <h3 id="catchup-h" class="day">Catch-up reading</h3>
+      <p class="small">Talks you stepped out of. Read them when you have a quiet moment.</p>
+      <ul class="catchup-list">${items.map(([cid, c]) => {
+        const g = groupOf.get(cid);
+        return `<li><strong>${esc(c.t)}</strong>${c.au ? `<span class="au">${esc(c.au)}</span>` : ''}${g ? `<span class="small">From: ${esc(g.name)}</span>` : ''}
+          <div class="stop-actions">
+            ${c.doi ? `<a href="${esc(c.doi)}" target="_blank" rel="noopener">Open in ACM DL<span class="sr-only"> (new tab)</span></a>` : ''}
+            <button type="button" class="remove" data-act="catch-remove" data-cid="${cid}">Remove<span class="sr-only"> “${esc(c.t)}” from catch-up reading</span></button>
+          </div></li>`;
+      }).join('')}</ul>
+    </section>`;
+  }
+
+  function stopHtml(stop, onBreak) {
     const s = stop.s;
     const cls = (s.type || 'session').toLowerCase().replace(/[^a-z]+/g, '-');
     const talks = stop.talks
@@ -475,15 +875,16 @@
       : '';
     const remove = [s, ...stop.others].map((o) =>
       `<button class="remove" data-remove="${o.gid}">Remove<span class="sr-only"> ${esc(o.name)}</span>${stop.others.length ? ` “${esc(o.name)}”` : ''}</button>`).join(' ');
-    return `<li class="stop">
+    return `<li class="stop${onBreak ? ' on-break' : ''}">
       <div class="door t-${cls}" aria-hidden="true"><span class="door-room${roomShort(s.room).length > 6 ? ' long' : ''}">${esc(roomShort(s.room))}</span><span class="door-floor">${esc(floorShort(s.floor))}</span></div>
       <div class="stop-body">
         <p class="time">${time(stop.start)}–${time(stop.end)}</p>
+        ${onBreak ? '<p class="missing"><span aria-hidden="true">⏸</span> You\'ll miss this on your break</p>' : ''}
         <p class="where"><span class="sr-only">Room: </span>${esc(s.room)}${floorName(s.floor) ? `<span class="small"> · ${esc(floorName(s.floor))}</span>` : ''}</p>
         <p class="what">${tag(s.type)} ${esc(s.name)}</p>
         ${talks}${others}
         <div class="stop-actions">
-          ${s.floor >= 0 && data.floors[s.floor].map ? `<button class="btn small-btn" data-map="${s.floor}" data-room="${esc(s.room)}">Show floor map</button>` : ''}
+          ${s.floor >= 0 && data.floors[s.floor] && data.floors[s.floor].map ? `<button class="btn small-btn" data-map="${s.floor}" data-room="${esc(s.room)}">Show floor map</button>` : ''}
           ${remove}
         </div>
       </div>
@@ -492,14 +893,19 @@
 
   function renderPlan() {
     const liked = state.liked.map((id) => byId.get(id)).filter(Boolean);
+    const t = now();
     if (!liked.length) {
-      main.innerHTML = chimoSays('<h2>Nothing saved yet.</h2><p>Tap “Interested” on a few sessions and I\'ll turn them into a route.</p>');
+      main.innerHTML = chimoSays('<h2>Nothing saved yet.</h2><p>Tap “Interested” on a few sessions and I\'ll turn them into a route.</p>')
+        + demoStripHtml() + (state.brk ? rejoinCardHtml([]) : '') + catchUpHtml();
       return;
     }
     const { stops, clashes } = buildStops(liked);
     let html = chimoSays(`<h2>Your route</h2><p>${liked.length} saved. ${clashes
       ? `${clashes} time ${clashes === 1 ? 'slot has' : 'slots have'} a clash, so I planned where to be.`
       : 'No clashes so far. Enjoy sitting still.'}</p>`);
+    html += demoStripHtml() + breakSectionHtml(stops, t);
+    let brkFrom = 0, brkTo = 0;
+    if (state.brk) { brkFrom = state.brk.from; brkTo = missEnd(state.brk, breakRejoin(state.brk, stops)); }
 
     const days = new Map();
     for (const st of stops) {
@@ -517,11 +923,11 @@
           const leg = legBetween(list[i - 1], st);
           html += `<li class="leg${leg.move ? ' move' : ''}"><span aria-hidden="true">${leg.move ? '🚶' : '⏸'}</span> ${esc(leg.text)}</li>`;
         }
-        html += stopHtml(st);
+        html += stopHtml(st, state.brk && st.end > brkFrom && st.start < brkTo);
       });
       html += '</ol>';
     }
-    main.innerHTML = html;
+    main.innerHTML = html + catchUpHtml();
   }
 
   function showMap(floor, room) {
@@ -925,6 +1331,88 @@
     show('feed');
   }
 
+  // ---------- Find my way back: actions ----------
+
+  function startBreak(preset) {
+    const t = now(), until = presetEnd(preset, t);
+    if (!until || until <= t) { announce('That option has passed. Pick another one.'); show('plan', { focus: '#fmwb-h' }); return; }
+    state.brk = { v: 1, from: t, until, preset: String(preset) };
+    save();
+    breakOpen = false;
+    const r = breakRejoin(state.brk, planStops().stops);
+    show('plan', { focus: '#break-h' });
+    announce(`Break until ${time(until)}. ${r.slot ? `Rejoin at ${time(r.at)} in ${r.slot.stop.s.room || 'your next room'}.` : 'Nothing else on your plan today.'}`);
+  }
+
+  function endBreak(back) {
+    if (!state.brk) return;
+    const t = now();
+    state.brk = null;
+    save();
+    if (back) {
+      const r = findRejoin({ stops: planStops().stops, t, until: t, prefs: state.prefs });
+      notice = { title: 'Welcome back', r };
+      show('plan', { focus: '#back-h' });
+      announce(r.slot ? `Welcome back. Next: ${time(r.at)} in ${r.slot.stop.s.room || 'your next room'}.` : 'Welcome back. Nothing else on your plan today.');
+    } else {
+      show('plan', { focus: '#fmwb-h' });
+      announce('Break cancelled. Your plan is back as it was.');
+    }
+  }
+
+  // Ends a break whose time is up, or one that no longer makes sense (the clock moved back). Returns a message.
+  function checkBreak() {
+    const b = state.brk;
+    if (!b) return '';
+    const t = now();
+    if (t >= b.until) {
+      const r = breakRejoin(b, planStops().stops);
+      state.brk = null; save();
+      notice = { title: 'Break\'s over', r, ended: true };
+      return r.slot ? `Break's over. Head to ${r.slot.stop.s.room || 'your next room'} for ${time(r.at)}.` : 'Break\'s over. Nothing else on your plan today.';
+    }
+    if (t < b.from) { state.brk = null; save(); return 'Your break was cleared because the clock changed.'; }
+    return '';
+  }
+
+  function tick() {
+    if (!data || !win || !state.onboarded) return;
+    const msg = checkBreak();
+    if (msg) {
+      announce(msg);
+      if (view === 'plan') show('plan', { keepFocus: true }); else { renderBanner(); renderDemoBadge(); }
+    }
+    const el = document.getElementById('demo-now');
+    if (el) el.textContent = nowLabel();
+  }
+
+  function setCatch(cids, on) {
+    for (const cid of cids) {
+      const i = state.catchUp.indexOf(cid);
+      if (on && i < 0) state.catchUp.push(cid);
+      if (!on && i >= 0) state.catchUp.splice(i, 1);
+      document.querySelectorAll(`[data-act="catch-toggle"][data-cid="${cid}"]`).forEach((b) => b.setAttribute('aria-pressed', on));
+    }
+    save();
+    const box = $('#catchup');
+    if (box) box.outerHTML = catchUpHtml();
+  }
+
+  function setDemoTime(ms, msg) {
+    const had = !!state.brk;
+    state.brk = null;
+    setDemo(ms);
+    demoOpen = false;
+    show('plan', { focus: '#demo-h' });
+    announce(`${msg} ${day(ms)}, ${time(ms)}.${had ? ' Your break was cancelled because the clock changed.' : ''}`);
+  }
+
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.id === 'pref-floor') { state.prefs.sameFloor = t.checked; save(); }
+    else if (t.name === 'pref-extra') { state.prefs.extraMin = Number(t.value); save(); }
+  });
+
   document.addEventListener('click', (e) => {
     const t = e.target.closest('button');
     if (!t) return;
@@ -971,11 +1459,67 @@
       case 'like': rate(true); break;
       case 'dislike': rate(false); break;
       case 'lucky': { const pick = pickLucky(); if (pick) { current = pick; show('feed'); } break; }
+      case 'break-open': {
+        breakOpen = t.getAttribute('aria-expanded') !== 'true';
+        t.setAttribute('aria-expanded', breakOpen);
+        $('#break-opts').hidden = !breakOpen;
+        break;
+      }
+      case 'break-start': startBreak(t.dataset.preset); break;
+      case 'break-back': endBreak(true); break;
+      case 'break-cancel': endBreak(false); break;
+      case 'catch-toggle': {
+        const cid = Number(t.dataset.cid), on = !state.catchUp.includes(cid);
+        setCatch([cid], on);
+        announce(`${on ? 'Saved to' : 'Removed from'} Catch-up reading: ${data.contents[cid].t}`);
+        break;
+      }
+      case 'catch-all': {
+        const cids = t.dataset.cids.split(',').map(Number).filter((id) => data.contents[id]);
+        setCatch(cids, true);
+        announce(`Saved ${cids.length} talks to Catch-up reading.`);
+        break;
+      }
+      case 'catch-remove': {
+        const cid = Number(t.dataset.cid);
+        setCatch([cid], false);
+        announce(`Removed from Catch-up reading: ${data.contents[cid].t}`);
+        const h = $('#catchup-h') || main.querySelector('h2');
+        if (h) { h.tabIndex = -1; h.focus(); }
+        break;
+      }
+      case 'demo-open': {
+        demoOpen = t.getAttribute('aria-expanded') !== 'true';
+        t.setAttribute('aria-expanded', demoOpen);
+        $('#demo-form').hidden = !demoOpen;
+        if (demoOpen) $('#demo-day').focus();
+        break;
+      }
+      case 'demo-set': {
+        const m = /^(\d{1,2}):(\d{2})/.exec($('#demo-time').value), d = $('#demo-day').value;
+        const ms = m && confDays.includes(d) && +m[1] < 24 && +m[2] < 60 ? zonedMs(d, +m[1], +m[2]) : NaN;
+        if (!(ms >= win.start && ms <= win.end)) { announce('Pick a day and a time first.'); $('#demo-time').focus(); break; }
+        setDemoTime(ms, 'Demo time set to');
+        break;
+      }
+      case 'demo-reset': setDemoTime(defaultDemo(), 'Demo time back to'); break;
+      case 'demo-plus': {
+        if (isLive()) break;
+        const ms = Math.min(now() + 15 * 60000, win.end);
+        setDemo(ms); // moving forward keeps a break running, so you can watch it end
+        const msg = checkBreak();
+        show('plan', { keepFocus: true });
+        announce(`Demo time is now ${time(ms)}.${msg ? ` ${msg}` : ''}`);
+        break;
+      }
     }
   });
 
   document.addEventListener('keydown', (e) => {
-    if (view !== 'feed' || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (view !== 'feed' || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    // Arrows belong to form fields and open dialogs, never to "rate this session".
+    if (document.querySelector('dialog[open]')) return;
+    if (e.target instanceof Element && e.target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"]), dialog')) return;
     if (e.key === 'ArrowRight') rate(true);
     if (e.key === 'ArrowLeft') rate(false);
   });
@@ -984,9 +1528,15 @@
 
   document.querySelector('.brand-face').innerHTML = CHIMO.replace('role="img"', 'aria-hidden="true"').replace(/aria-label="[^"]*"/, '');
   load().then(() => {
+    migrate();
+    initClock();
+    demoFromUrl();
     buildProfile();
     pendingHi = readHi();
+    checkBreak(); // a break that ran out while the page was closed ends quietly
     show(!state.onboarded ? 'intro' : pendingHi ? 'hi' : 'feed');
+    setInterval(tick, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   }).catch((err) => {
     main.innerHTML = chimoSays(`<h2>I'm lost again.</h2><p>${esc(err.message)}</p>`);
   });
