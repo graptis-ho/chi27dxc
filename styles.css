@@ -552,3 +552,8 @@ body {
   .pin-ring { animation: pin-pulse 1.4s ease-out 1s 3 both; }
   @keyframes pin-pulse { 0% { transform: scale(.5); opacity: 1; } 70% { transform: scale(1.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 }
+
+/* Five tabs have to fit a phone */
+.tabs { gap: 2px; }
+.tabs button { font-size: .82rem; padding: 0 2px; min-width: 0; }
+@media (min-width: 480px) { .tabs button { font-size: .95rem; } }

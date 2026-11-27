@@ -48,7 +48,7 @@
   let view = 'intro', step = 0, current = null, said = '', pendingHi = null;
   let groupOf; // content id -> group, for catch-up reading
   let breakOpen = false, demoOpen = false, notice = null, bannerHtml = '';
-  const IN_APP = ['feed', 'plan', 'missions', 'hi', 'trends'];
+  const IN_APP = ['feed', 'plan', 'missions', 'hi', 'trends', 'badge'];
 
   const $ = (sel) => document.querySelector(sel);
   const main = $('#main');
@@ -447,7 +447,7 @@
     });
     $('#plan-count').textContent = state.liked.length ? `(${state.liked.length})` : '';
     checkRibbons();
-    ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan, missions: renderMissions, hi: renderHi, trends: renderTrends })[name]();
+    ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan, missions: renderMissions, badge: renderBadge, hi: renderHi, trends: renderTrends })[name]();
     renderBanner();
     renderDemoBadge();
     if (opts.keepFocus) {
@@ -1351,7 +1351,7 @@
     const all = [STARTER, ...missionList()];
     const earned = all.filter((m) => m[2]), todo = all.filter((m) => !m[2]);
     return `<section class="card badge-card${quiet ? ' quiet' : ''}" id="badge-card" aria-labelledby="badge-h">
-      <h3 id="badge-h">Your badge</h3>
+      <h3 id="badge-h">Ribbons</h3>
       <p class="small">Every mission earns a ribbon, like the ones people wear under their badge at CHI. ${earned.length} of ${all.length} so far.</p>
       <div class="badge-face">${CHIMO}</div>
       <div class="conf-badge">
@@ -1377,7 +1377,7 @@
     for (const m of fresh) state.ribbons.push(m[4]);
     save();
     let toast = document.querySelector('#toast');
-    if (!toast) { toast = document.createElement('button'); toast.id = 'toast'; toast.type = 'button'; toast.dataset.view = 'missions'; document.body.appendChild(toast); }
+    if (!toast) { toast = document.createElement('button'); toast.id = 'toast'; toast.type = 'button'; toast.dataset.view = 'badge'; document.body.appendChild(toast); }
     const m = fresh[fresh.length - 1];
     toast.innerHTML = `<span class="toast-label">${fresh.length > 1 ? `${fresh.length} new ribbons` : 'New ribbon'}</span>
       <span class="ribbon" style="background:${m[5]};color:${m[6]}">${esc(m[4])}</span>`;
@@ -1394,6 +1394,16 @@
     if (card) card.outerHTML = badgeHtml(true);
     const count = document.querySelector('#mission-count');
     if (count) count.textContent = missionList().filter((m) => m[2]).length + 1;
+  }
+
+  function renderBadge() {
+    const n = missionList().filter((m) => m[2]).length + 1;
+    const toast = document.querySelector('#toast');
+    if (toast) toast.hidden = true;   // the ribbon is right here, no need to announce it on top
+    main.innerHTML = `
+      ${chimoSays(`<h2>Your badge</h2><p><span id="mission-count">${n}</span> of 7 ribbons. Wear them with pride.</p>`)}
+      ${badgeHtml(false)}
+      <button class="btn primary" data-view="missions" style="width:100%">Go to missions</button>`;
   }
 
   function renderMissions() {
@@ -1419,9 +1429,7 @@
     }
 
     main.innerHTML = `
-      ${chimoSays(`<h2>Missions</h2><p><span id="mission-count">${done + 1}</span> of ${list.length + 1} ribbons. Small steps. Nobody has to be brave alone.</p>`)}
-
-      ${badgeHtml(false)}
+      ${chimoSays(`<h2>Missions</h2><p>${done} of ${list.length} done. Each one earns a ribbon for your badge. Nobody has to be brave alone.</p>`)}
 
       <section class="card herd-card" aria-labelledby="herd-h">
         <h3 id="herd-h">Your herd</h3>
