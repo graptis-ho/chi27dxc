@@ -21,7 +21,7 @@ Update it in the same commit as any change that adds, changes or removes one of 
 - Handshakes are a real list under a visible heading ("Your handshakes (2)"), and each one is read as "Someone from the … herd".
 - Tab counters are read with their meaning ("My plan 6 saved", "Badge 3 ribbons"), not as a bare number.
 - With the sidebar collapsed to icons, every item keeps its name for screen readers and shows it as a tooltip.
-- In Discover, the "match" bar is decorative; the same number is written next to it ("Closer to your interests than 92% of sessions").
+- In Discover, the "match" bar is decorative; the same number is written next to it ("In the top 8% of sessions for your interests").
 - Tabs mark the current page with `aria-current`. Toggles (topics, "I'll be there", herd) use `aria-pressed`, and expandable parts use `aria-expanded`.
 - The story illustrations are decorative and hidden. The story is told in the text next to them.
 - The floor map's alt text names the floor and says where the room is in words ("Look for Room 114…"), so the map isn't needed to find it.

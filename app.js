@@ -628,7 +628,7 @@
           ${current.lucky ? '<p>Few people have saved this one. <span class="small">(Crowd numbers are simulated in this prototype.)</span></p>' : ''}
           <p>${why.length ? `Words you seem into: <strong>${why.map(esc).join(', ')}</strong>${risingBadge(why[0])}` : 'A bit outside what you picked so far.'}</p>
           <div class="match"><span class="match-bar" aria-hidden="true"><span style="width:${rank}%"></span></span>
-            <span class="small">Closer to your interests than ${rank}% of sessions</span></div>
+            <span class="small">In the top ${Math.max(1, 100 - rank)}% of sessions for your interests</span></div>
         </div>
         ${itemList(g, 3)}
       </article>
