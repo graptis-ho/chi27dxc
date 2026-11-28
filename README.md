@@ -10,6 +10,7 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
 - **Animated story** of how CHImo ended up in Pittsburgh.
 - **Interests**: pick a few topics to start.
 - **Discover**: one session at a time, "Interested" / "Not for me". Rejected sessions never come back and every choice shapes the next suggestion.
+  "Why this?" shows the words that matched and how the session ranks against all sessions for your interests.
 - **Surprise me**: a session outside your usual trail that few people saved (crowd numbers are simulated for now).
 - **My plan**: saved sessions by day, with a session-hopping suggestion when two overlap.
 - **Find my way back**: "I need a break" in My plan. Pick 15 min, 30 min, 1 hour or the rest of the morning/afternoon.
@@ -29,9 +30,16 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
   ("Room 114 is in the left part of the P1 map. Nearby on the map: 113 and 115.").
   Rooms without a known position open on the whole floor. With "reduce motion" on, the map jumps
   instead of flying and the pin doesn't pulse.
+- **Meet**: your herd (people into the same topic, meeting at the same spot every break), the herd sign,
+  herd meetups in every break of the paper programme, and the QR handshake.
+- **Badge**: a CHI-style badge with a ribbon for every mission you complete.
 - **Trends (topic time machine)**: how your topics and words grew or faded across CHI 2023–2026
   (Hamburg, Honolulu, Yokohama, Barcelona), the fastest-rising words at CHI, and a session to match.
   Shares are the fraction of contributions whose title or abstract mentions a word: a rough signal, not a census.
+- **Layout**: a tab bar on phones (Discover, My plan, Meet, Badge, Trends); from 900px a sidebar with a "Now" card
+  (current or next stop, or your break), collapsible to icons. Light and dark mode follow the system setting.
+
+Accessibility and inclusion features, done and planned, are listed in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 Everything runs in the browser. No account, no server; choices stay in the visitor's `localStorage`.
 The prototype uses the CHI 2026 programme as a stand-in until the CHI 2027 feed is published.
@@ -49,7 +57,7 @@ Then open http://localhost:8765. Refresh the page to see your changes.
 | File | What it is |
 |---|---|
 | `index.html` | Page skeleton |
-| `styles.css` | Theme and all animations |
+| `styles.css` | Design tokens (light and dark), layout and all animations |
 | `app.js` | Story, CHImo drawing, recommendations, plan |
 | `data/programme.json` | Compact programme built from the official feed |
 | `data/topics.json` | The starter topics and their seed words (shared by the app and `build_trends.py`; order matters for herds and handshake codes) |
@@ -61,6 +69,11 @@ Then open http://localhost:8765. Refresh the page to see your changes.
 | `scripts/build_room_positions.py` | Reads room labels on the floor maps with OCR and writes the `ocr` part of `data/room-positions.json` |
 | `tools/mark-rooms.html` | Developer tool to fix or add room positions by hand (not linked from the app) |
 | `scripts/serve.js` | Tiny local web server (`--dev` lets the marking tool save) |
+| `scripts/check_contrast.js` | Checks WCAG AA contrast of the theme tokens (light and dark), herd, ribbon and session-type colours |
+| `assets/fonts/` | Atkinson Hyperlegible Next (variable WOFF2) and its OFL licence |
+| `ACCESSIBILITY.md` | Accessibility and inclusion features, implemented and planned |
+
+After changing any colour, run `node scripts/check_contrast.js`; it exits with an error if a pair fails WCAG AA.
 
 To rebuild the data from the official feed:
 
@@ -145,6 +158,8 @@ Small text fixes can also be made directly on github.com with the pencil icon on
 - Floor maps © ACM CHI, from the CHI 2026 programme feed (files.sigchi.org), licensed under CC BY-NC-SA 4.0.
   The copies in `data/maps/` are converted to WebP, unchanged otherwise. Room positions in `data/room-positions.json`
   are derived from them under the same licence.
+- [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) by the Braille Institute,
+  licensed under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`). Self-hosted, so no visitor data goes to a font service.
 - QR codes are drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT), vendored in `vendor/qrcode.js`.
 - CHImo is the CHI 2026 mascot; it is used here as part of a competition entry.
 - Code © 2026 HXI group, UoP, released under the [MIT licence](LICENSE). The programme data in `data/` keeps its own licence (CC BY-NC-SA 4.0).
