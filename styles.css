@@ -14,7 +14,8 @@
   --orange: #f07a22;
   --no: #b3322f;
   --yes: #2167a7;
-  --focus: #b3322f;
+  --line-strong: #7a839c; /* borders that show where a control is: ≥ 3:1 on --card and --bg */
+  --focus: #2167a7;       /* on light surfaces; navy and herd-coloured surfaces override it below */
   --radius: 16px;
 }
 
@@ -98,7 +99,7 @@ main:focus { outline: none; }
 .topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 20px; padding: 0; list-style: none; }
 .chip {
   font: inherit; cursor: pointer; min-height: 44px; padding: 8px 14px; border-radius: 999px;
-  border: 2px solid var(--line); background: var(--card); color: var(--ink);
+  border: 2px solid var(--line-strong); background: var(--card); color: var(--ink);
 }
 .chip[aria-pressed="true"] { background: var(--black); border-color: var(--black); color: #fff; }
 .chip[aria-pressed="true"]::before { content: "✓ "; }
@@ -259,8 +260,6 @@ details .abs { color: var(--muted); font-size: .92rem; }
 /* ---------- CHI 2027 theme touches ---------- */
 body {
   background-color: var(--bg);
-  background-image: radial-gradient(#d9cdf1 2.5px, transparent 3px);
-  background-size: 18px 18px;
 }
 .top { border-bottom: 5px solid var(--gold); }
 .tabs { border-top: 5px solid var(--gold); }
@@ -306,7 +305,7 @@ body {
 .tag, .door { background: #d5d0e6; color: #1b2a4a; }
 .t-paper { background: #263f6e; color: #fff; }
 .t-journals { background: #2167a7; color: #fff; }
-.t-workshop { background: #f0605f; color: #1b2a4a; }
+.t-workshop { background: #f47a79; color: #1b2a4a; }
 .t-meet-ups { background: #e37bb0; color: #1b2a4a; }
 .t-panels { background: #f07a22; color: #1b2a4a; }
 .t-plenary-and-keynote { background: #f4b223; color: #1b2a4a; }
@@ -361,7 +360,7 @@ body {
 .meet-list .time { font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .qr-box { background: #fff; border: 2px solid var(--black); border-radius: 12px; padding: 8px; margin: 0 auto 12px; max-width: 280px; }
 .qr { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }
-.stamps { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.stamps { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
 .stamp-dot { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; border: 2px solid var(--black); }
 .mission-list { list-style: none; margin: 0; padding: 0; }
 .mission-list li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -476,7 +475,8 @@ body {
 .banner-inner.compact .link { padding: 10px 4px; min-height: 44px; font-weight: 700; }
 .break-banner .btn { min-height: 44px; }
 .break-banner .btn.on-dark { background: transparent; color: #fff; border-color: #fff; }
-.break-banner :focus-visible { outline-color: var(--gold); }
+.break-banner :focus-visible, .top :focus-visible, .tabs :focus-visible { outline-color: var(--gold); }
+.sign :focus-visible { outline-color: currentColor; }
 
 .btn.block { width: 100%; }
 .break-panel h4, .rejoin-card h4 { font-size: 1rem; margin: 14px 0 6px; }

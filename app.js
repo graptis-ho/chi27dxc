@@ -1242,7 +1242,7 @@
   const HERD_LOOK = [
     ['🦉', '#263f6e', '#fff'], ['🤖', '#f4b223', '#1b2a4a'], ['🌿', '#1f7a4d', '#fff'], ['🕶️', '#6b4fb3', '#fff'],
     ['🎒', '#f07a22', '#1b2a4a'], ['🔐', '#0f6f78', '#fff'], ['🧵', '#e37bb0', '#1b2a4a'], ['🤝', '#2167a7', '#fff'],
-    ['🎲', '#f0605f', '#1b2a4a'], ['📊', '#263f6e', '#fff'], ['🌍', '#1f7a4d', '#fff'], ['🎨', '#e37bb0', '#1b2a4a'],
+    ['🎲', '#f47a79', '#1b2a4a'], ['📊', '#263f6e', '#fff'], ['🌍', '#1f7a4d', '#fff'], ['🎨', '#e37bb0', '#1b2a4a'],
     ['🧶', '#6b4fb3', '#fff'], ['🦾', '#f4b223', '#1b2a4a'], ['🚗', '#f07a22', '#1b2a4a'], ['💼', '#0f6f78', '#fff'], ['⚖️', '#2167a7', '#fff'],
   ];
   // Open areas where a small group can stand and talk. Placeholders until the CHI 2027 venue is known.
@@ -1282,8 +1282,8 @@
       ['Pick your trail', 'Save 5 sessions you are curious about.', liked.length >= 5, `${Math.min(liked.length, 5)}/5`, 'Trailblazer', '#b3122b', '#f8dc86'],
       ['Wander off', 'Save one session CHImo surprised you with.', state.luckyLiked >= 1, '', 'Wanderer', '#6b4fb3', '#f8dc86'],
       ['Plan a full day', 'Have at least 3 stops on one day of your plan.', Object.values(perDay).some((n) => n >= 3), '', 'Day planner', '#263f6e', '#f8dc86'],
-      ['Join the herd', 'Go to one herd meetup during a break.', state.went.length >= 1, '', 'Herd member', '#1f7a4d', '#f8dc86'],
-      ['First handshake', 'Swap codes with one person you did not know.', state.met.length >= 1, '', 'First handshake', '#0f6f78', '#f8dc86'],
+      ['Join the herd', 'Go to one herd meetup during a break.', state.went.length >= 1, '', 'Herd member', '#186640', '#f8dc86'],
+      ['First handshake', 'Swap codes with one person you did not know.', state.met.length >= 1, '', 'First handshake', '#0b5c64', '#f8dc86'],
       ['Herd of three', 'Shake hands with three people.', state.met.length >= 3, `${Math.min(state.met.length, 3)}/3`, 'Herd of three', '#7a1f3d', '#f8dc86'],
     ];
   }
@@ -1453,7 +1453,9 @@
         ${qr ? `<div class="qr-box">${qr}</div>` : ''}
         <button class="btn" data-act="copy-link" style="width:100%">Copy my handshake link</button>
         <p class="small">Your code shares your topics, your herd and the sessions you saved. No name, no contact details, and nothing is sent to a server.</p>
-        <p class="stamps" aria-label="${state.met.length} handshakes so far">${state.met.map((m) => `<span class="stamp-dot" style="background:${herd(m.herd).bg}" aria-hidden="true">${herd(m.herd).symbol}</span>`).join('') || '<span class="small">No handshakes yet.</span>'}</p>
+        <h4 id="met-h">Your handshakes <span class="count">(${state.met.length})</span></h4>
+        ${state.met.length ? `<ul class="stamps" aria-labelledby="met-h">${state.met.map((m) => `<li class="stamp-dot" style="background:${herd(m.herd).bg}"><span aria-hidden="true">${herd(m.herd).symbol}</span><span class="sr-only">Someone from the ${esc(herd(m.herd).name)}</span></li>`).join('')}</ul>`
+          : '<p class="small">No handshakes yet.</p>'}
       </section>`;
   }
 

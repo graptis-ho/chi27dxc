@@ -1,0 +1,82 @@
+// Checks colour contrast against WCAG 2.2 AA: node scripts/check_contrast.js
+//
+// - Theme tokens: the pairs listed in PAIRS, read from the :root blocks of styles.css
+//   (light, and dark inside @media (prefers-color-scheme: dark) once it exists).
+// - Category colours: every [..., '#background', '#text'] array in app.js (herds, ribbons) and every
+//   `.t-…` session-type rule in styles.css.
+// Text needs 4.5:1, borders of controls and focus rings 3:1. Exits with 1 if anything fails.
+const fs = require('fs');
+const path = require('path');
+
+const root = path.resolve(__dirname, '..');
+const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+const js = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+
+const TEXT = 4.5, UI = 3;
+// [foreground token, background token, minimum, what it is]
+const PAIRS = [
+  ['ink', 'bg', TEXT, 'body text on the page'],
+  ['ink', 'card', TEXT, 'body text on cards'],
+  ['muted', 'bg', TEXT, 'secondary text on the page'],
+  ['muted', 'card', TEXT, 'secondary text on cards'],
+  ['no', 'card', TEXT, '"Not for me" and "Remove"'],
+  ['river', 'card', TEXT, 'river-blue text'],
+  ['gold-ink', 'gold', TEXT, 'primary buttons, active tab'],
+  ['#ffffff', 'black', TEXT, 'header, tabs, banner text'],
+  ['#ffffff', 'yes', TEXT, '"Interested" button'],
+  ['line-strong', 'card', UI, 'chip and field borders on cards'],
+  ['line-strong', 'bg', UI, 'chip and field borders on the page'],
+  ['focus', 'card', UI, 'focus ring on cards'],
+  ['focus', 'bg', UI, 'focus ring on the page'],
+  ['gold', 'black', UI, 'focus ring on header, tabs, banner'],
+];
+
+const hex = (h) => {
+  h = h.trim().toLowerCase().replace('#', '');
+  if (h.length === 3) h = [...h].map((c) => c + c).join('');
+  return /^[0-9a-f]{6}$/.test(h) ? `#${h}` : null;
+};
+const lum = (h) => [1, 3, 5].map((i) => {
+  const c = parseInt(h.slice(i, i + 2), 16) / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+
+function tokens(block) {
+  const out = {};
+  for (const m of block.matchAll(/--([\w-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\b/g)) out[m[1]] = hex(m[2]);
+  return out;
+}
+const firstRoot = /:root\s*{([^}]*)}/.exec(css);
+const light = tokens(firstRoot ? firstRoot[1] : '');
+const darkMedia = /@media\s*\(prefers-color-scheme:\s*dark\)\s*{\s*:root[^{]*{([^}]*)}/.exec(css);
+const themes = [['light', light]];
+if (darkMedia) themes.push(['dark', { ...light, ...tokens(darkMedia[1]) }]);
+
+const rows = [];
+let missing = 0;
+for (const [name, t] of themes) {
+  for (const [fg, bg, min, what] of PAIRS) {
+    const a = fg.startsWith('#') ? fg : t[fg], b = bg.startsWith('#') ? bg : t[bg];
+    if (!a || !b) { console.log(`MISSING  ${name}: --${fg} or --${bg} is not a hex token`); missing++; continue; }
+    rows.push([name, `${fg} on ${bg}`, what, ratio(a, b), min]);
+  }
+}
+// A colour pair is the last two items of an array literal: [..., 'label', '#bg', '#fg'].
+// Lists of three or more colours in a row (confetti, illustrations) are not text on a background.
+for (const m of js.matchAll(/(?<!'#[0-9a-fA-F]{3,6}',\s*)'(#[0-9a-fA-F]{3,6})',\s*'(#[0-9a-fA-F]{3,6})'\s*\]/g)) {
+  const line = js.slice(0, m.index).split('\n').length;
+  rows.push(['any', `${m[2]} on ${m[1]}`, `app.js:${line}`, ratio(hex(m[2]), hex(m[1])), TEXT]);
+}
+for (const m of css.matchAll(/\.(t-[\w-]+)\s*{\s*background:\s*(#[0-9a-fA-F]{3,6});\s*color:\s*(#[0-9a-fA-F]{3,6})/g)) {
+  rows.push(['any', `${m[3]} on ${m[2]}`, `.${m[1]}`, ratio(hex(m[3]), hex(m[2])), TEXT]);
+}
+
+let failed = 0;
+for (const [theme, pair, what, r, min] of rows) {
+  const ok = r >= min;
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'}  ${r.toFixed(2).padStart(5)} ≥ ${min}  ${theme.padEnd(5)}  ${pair.padEnd(26)}  ${what}`);
+}
+console.log(`\n${rows.length} pairs checked, ${failed} failed${missing ? `, ${missing} missing tokens` : ''}.`);
+process.exit(failed || missing ? 1 : 0);
