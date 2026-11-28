@@ -25,6 +25,7 @@
   const KEY = 'chimo.v1';
   const blank = () => ({
     onboarded: false, topics: [], liked: [], disliked: [], uid: '', herd: '', going: [], went: [], met: [], luckyLiked: 0, ribbons: [],
+    navCollapsed: false, // sidebar on wide screens: icons only
     // Find my way back: remembered break preferences, the active break, saved talks, demo clock anchor.
     prefs: { sameFloor: false, extraMin: 0 }, brk: null, catchUp: [], demo: null,
   });
@@ -39,6 +40,7 @@
     state.catchUp = (Array.isArray(state.catchUp) ? state.catchUp : []).filter((id, i, a) => Number.isInteger(id) && data.contents[id] && a.indexOf(id) === i);
     const b = state.brk;
     if (!b || b.v !== 1 || !Number.isFinite(b.from) || !Number.isFinite(b.until) || b.until <= b.from) state.brk = null;
+    state.navCollapsed = state.navCollapsed === true;
     const d = state.demo;
     if (!d || !Number.isFinite(d.at) || !Number.isFinite(d.setAt)) state.demo = null;
   }
@@ -48,7 +50,8 @@
   let view = 'intro', step = 0, current = null, said = '', pendingHi = null;
   let groupOf; // content id -> group, for catch-up reading
   let breakOpen = false, demoOpen = false, notice = null, bannerHtml = '';
-  const IN_APP = ['feed', 'plan', 'missions', 'hi', 'trends', 'badge'];
+  const IN_APP = ['feed', 'plan', 'meet', 'hi', 'trends', 'badge'];
+  const TAB_OF = { hi: 'meet' }; // views without a tab of their own light up their parent tab
 
   const $ = (sel) => document.querySelector(sel);
   const main = $('#main');
@@ -438,18 +441,22 @@
   // opts.keepFocus: re-render in place (timer updates); opts.focus: selector to focus instead of the first heading.
   function show(name, opts = {}) {
     const keep = opts.keepFocus ? focusKey(document.activeElement) : null;
+    if (name === 'missions') name = 'meet'; // old name of the Meet page
     view = name;
     const inApp = IN_APP.includes(name);
-    $('#tabs').hidden = !inApp;
+    $('#sidebar').hidden = !inApp;
+    document.body.classList.toggle('with-nav', inApp);
     $('#reset').hidden = !state.onboarded;
+    const tab = TAB_OF[name] || name;
     document.querySelectorAll('#tabs button').forEach((b) => {
-      if (b.dataset.view === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      if (b.dataset.view === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    $('#plan-count').textContent = state.liked.length ? `(${state.liked.length})` : '';
+    $('#plan-count').innerHTML = state.liked.length ? `${state.liked.length}<span class="sr-only"> saved</span>` : '';
     checkRibbons();
-    ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan, missions: renderMissions, badge: renderBadge, hi: renderHi, trends: renderTrends })[name]();
+    ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan, meet: renderMeet, badge: renderBadge, hi: renderHi, trends: renderTrends })[name]();
     renderBanner();
     renderDemoBadge();
+    if (inApp) renderSidebar();
     if (opts.keepFocus) {
       const el = keep && main.querySelector(keep);
       if (el) el.focus({ preventScroll: true });
@@ -489,6 +496,50 @@
     el.innerHTML = html;
     el.hidden = !html;
     if (hadFocus && !html) { const h = main.querySelector('h1, h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+  }
+
+  // ---------- Sidebar (wide screens) ----------
+  // The tab bar and the sidebar are the same <nav>; CSS decides which one you see. Only the wide layout
+  // shows the "Now" card and the herd chip, and only it can be collapsed to icons.
+
+  function applyNavCollapsed() {
+    const c = state.navCollapsed;
+    document.body.classList.toggle('nav-collapsed', c);
+    $('#nav-collapse').setAttribute('aria-expanded', String(!c));
+    // A tooltip only when the label is hidden; otherwise it would just repeat the visible text.
+    document.querySelectorAll('#tabs button').forEach((b) => {
+      if (c) b.title = b.querySelector('.tab-label').textContent; else b.removeAttribute('title');
+    });
+  }
+
+  let nowHtml = '', footHtml = '';
+  function renderSidebar() {
+    if (!data || !win) return;
+    const t = now();
+    let html = `<p class="sb-kicker">${isLive() ? 'Now' : 'Demo time'}</p><p class="sb-clock">${fmt({ weekday: 'short' }).format(t)} ${time(t)}</p>`;
+    if (state.brk) {
+      const r = breakRejoin(state.brk, planStops().stops);
+      html += `<p><span aria-hidden="true">☕</span> Break until <strong>${time(state.brk.until)}</strong></p>`
+        + (r.slot ? `<p class="small">Then ${esc(roomShort(r.slot.stop.s.room))} at ${time(r.at)}</p>` : '');
+    } else {
+      const stops = planStops().stops;
+      const cur = stops.find((x) => x.start <= t && t < x.end), next = stops.find((x) => x.start > t);
+      const st = cur || next;
+      if (st) {
+        const room = /Room\s/.test(st.s.room || '') ? `Room ${roomShort(st.s.room)}` : roomShort(st.s.room);
+        const when = cur ? `until ${time(st.end)}` : (ymdOf(st.start) === ymdOf(t) ? time(st.start) : `${fmt({ weekday: 'short' }).format(st.start)} ${time(st.start)}`);
+        html += `<p><strong>${cur ? 'In' : 'Next'}: ${esc(room)}</strong> <span class="small">${when}</span></p>
+          <p class="small sb-what">${esc(st.s.name)}</p>`;
+      } else {
+        html += `<p class="small">${state.liked.length ? 'Nothing else on your plan.' : 'Save a few sessions and I\'ll show your next stop here.'}</p>`;
+      }
+    }
+    html += '<button type="button" class="link sb-link" data-view="plan">Open my plan</button>';
+    if (html !== nowHtml) { nowHtml = html; $('#now-card').innerHTML = html; }
+    const h = myHerd();
+    const foot = `<button type="button" class="sb-herd" data-view="meet" style="background:${h.bg};color:${h.fg}">
+      <span class="sb-herd-symbol" aria-hidden="true">${h.symbol}</span><span class="sb-text">${esc(h.name)}</span></button>`;
+    if (foot !== footHtml) { footHtml = foot; $('#sb-foot').innerHTML = foot; }
   }
 
   // "Demo time" stays visible in the header on every screen whenever the demo clock is in use.
@@ -1372,7 +1423,7 @@
   function checkRibbons() {
     if (!data || !state.onboarded) return;
     const fresh = missionList().filter((m) => m[2] && !state.ribbons.includes(m[4]));
-    $('#ribbon-count').textContent = `(${missionList().filter((m) => m[2]).length + 1})`;
+    $('#ribbon-count').innerHTML = `${missionList().filter((m) => m[2]).length + 1}<span class="sr-only"> ribbons</span>`;
     if (!fresh.length) return;
     for (const m of fresh) state.ribbons.push(m[4]);
     save();
@@ -1397,19 +1448,18 @@
   }
 
   function renderBadge() {
-    const n = missionList().filter((m) => m[2]).length + 1;
+    const n = missionList().filter((m) => m[2]).length + 1, all = missionList().length + 1; // + the First-timer ribbon
     const toast = document.querySelector('#toast');
     if (toast) toast.hidden = true;   // the ribbon is right here, no need to announce it on top
     main.innerHTML = `
-      ${chimoSays(`<h2>Your badge</h2><p><span id="mission-count">${n}</span> of 7 ribbons. Wear them with pride.</p>`)}
+      ${chimoSays(`<h2>Your badge</h2><p><span id="mission-count">${n}</span> of ${all} ribbons. Wear them with pride.</p>`)}
       ${badgeHtml(false)}
-      <button class="btn primary" data-view="missions" style="width:100%">Go to missions</button>`;
+      <button class="btn primary" data-view="meet" style="width:100%">Meet people</button>`;
   }
 
-  function renderMissions() {
+  // Meet: your herd, its meetups and the handshake. Ribbons for all of this live on the Badge page.
+  function renderMeet() {
     const h = myHerd();
-    const list = missionList();
-    const done = list.filter((m) => m[2]).length;
     const mine = state.topics.filter((n) => TOPICS.some((t) => t[0] === n));
     const qr = qrSvg(myLink());
 
@@ -1429,7 +1479,7 @@
     }
 
     main.innerHTML = `
-      ${chimoSays(`<h2>Missions</h2><p>${done} of ${list.length} done. Each one earns a ribbon for your badge. Nobody has to be brave alone.</p>`)}
+      ${chimoSays('<h2>Meet people</h2><p>Find your herd, turn up at a break, swap codes. Nobody has to be brave alone.</p>')}
 
       <section class="card herd-card" aria-labelledby="herd-h">
         <h3 id="herd-h">Your herd</h3>
@@ -1463,10 +1513,10 @@
     const hi = pendingHi || readHi();
     pendingHi = null;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
-    if (!hi) return renderMissions();
+    if (!hi) return renderMeet();
     if (hi.uid === state.uid) {
       main.innerHTML = chimoSays('<h2>That\'s your own code.</h2><p>Show it to someone else. I believe in you.</p>')
-        + '<button class="btn primary" data-view="missions" style="width:100%">Back to missions</button>';
+        + '<button class="btn primary" data-view="meet" style="width:100%">Back to Meet</button>';
       return;
     }
     const isNew = !state.met.some((m) => m.id === hi.uid);
@@ -1495,7 +1545,7 @@
       ${tip ? `<section class="card lucky"><h3>From their trail</h3>
         <p class="meta">${tag(tip.type)}${whenWhere(tip)}</p><p><strong>${esc(tip.name)}</strong></p>
         <button class="btn yes" data-act="take" data-id="${tip.id}" style="width:100%">♥ Add to my plan</button></section>` : ''}
-      <div class="row"><button class="btn primary" data-view="missions">Now show them my code</button></div>`;
+      <div class="row"><button class="btn primary" data-view="meet">Now show them my code</button></div>`;
   }
 
   window.addEventListener('hashchange', () => {
@@ -1728,6 +1778,7 @@
     }
     const el = document.getElementById('demo-now');
     if (el) el.textContent = nowLabel();
+    if (IN_APP.includes(view)) renderSidebar();
   }
 
   function setCatch(cids, on) {
@@ -1761,7 +1812,8 @@
     const t = e.target.closest('button');
     if (!t) return;
     if (t.dataset.view) return show(t.dataset.view);
-    if (t.dataset.herd) { state.herd = t.dataset.herd; save(); return show('missions'); }
+    if (t.id === 'nav-collapse') { state.navCollapsed = !state.navCollapsed; save(); applyNavCollapsed(); return; }
+    if (t.dataset.herd) { state.herd = t.dataset.herd; save(); return show('meet'); }
     if (t.dataset.going || t.dataset.went) {
       // One answer per meetup: "I'll be there" or "I went", never both. Tapping the active one clears it.
       const list = t.dataset.going ? state.going : state.went, other = t.dataset.going ? state.went : state.going;
@@ -1878,9 +1930,12 @@
 
   // ---------- Start ----------
 
-  document.querySelector('.brand-face').innerHTML = CHIMO.replace('role="img"', 'aria-hidden="true"').replace(/aria-label="[^"]*"/, '');
+  const plainChimo = CHIMO.replace('role="img"', 'aria-hidden="true"').replace(/aria-label="[^"]*"/, '');
+  document.querySelector('.brand-face').innerHTML = plainChimo;
+  document.querySelector('.sb-face').innerHTML = plainChimo;
   load().then(() => {
     migrate();
+    applyNavCollapsed();
     initClock();
     demoFromUrl();
     buildProfile();
