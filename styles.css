@@ -214,6 +214,19 @@ main:focus { outline: none; }
   background: var(--tag-bg); color: var(--tag-ink); margin-right: 6px;
 }
 .why { font-size: .92rem; border-left: 4px solid var(--coral); padding-left: 10px; margin: 10px 0; }
+.why p { margin: 0 0 .35em; }
+.why-h { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+/* Facts of a session: type · day and time · length · room · talks */
+.meta .tag { vertical-align: middle; }
+.facts { display: inline; margin: 0; padding: 0; list-style: none; }
+.facts li { display: inline; }
+.facts li + li::before { content: " · "; }
+.match { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.match-bar { flex: 0 0 72px; height: 8px; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; }
+.match-bar span { display: block; height: 100%; background: var(--chart-now); }
+.source { margin-top: 18px; }
+.method summary { font-weight: 700; }
+.method .items { margin-top: 4px; }
 .items { margin: 8px 0 0; padding-left: 1.1em; }
 .items li { margin-bottom: .45em; }
 .items .au { color: var(--muted); font-size: .88rem; display: block; }

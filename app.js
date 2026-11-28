@@ -613,7 +613,7 @@
       return;
     }
     const g = byId.get(current.id);
-    const why = reasons(g.vec);
+    const why = reasons(g.vec), rank = matchRank(g);
     const intro = said || (current.lucky
       ? 'I got lost and wandered into this one. Not your usual trail, but hear me out.'
       : 'Here\'s one I think you\'d like.');
@@ -621,12 +621,15 @@
     main.innerHTML = `
       ${chimoSays(`<p>${intro}</p>`)}
       <article class="card${current.lucky ? ' lucky' : ''}" aria-labelledby="card-title">
-        <p class="meta">${tag(g.type)}${whenWhere(g)}</p>
+        <div class="meta">${tag(g.type)}${factsHtml(g)}</div>
         <h2 id="card-title">${esc(g.name)}</h2>
-        ${current.lucky
-          ? '<p class="why">Few people have saved this one. <span class="small">(Crowd numbers are simulated in this prototype.)</span></p>'
-          : ''}
-        <p class="why">${why.length ? `Because you seem into: <strong>${why.map(esc).join(', ')}</strong>${risingBadge(why[0])}` : 'A bit outside what you picked so far.'}</p>
+        <div class="why">
+          <p class="why-h">Why this?</p>
+          ${current.lucky ? '<p>Few people have saved this one. <span class="small">(Crowd numbers are simulated in this prototype.)</span></p>' : ''}
+          <p>${why.length ? `Words you seem into: <strong>${why.map(esc).join(', ')}</strong>${risingBadge(why[0])}` : 'A bit outside what you picked so far.'}</p>
+          <div class="match"><span class="match-bar" aria-hidden="true"><span style="width:${rank}%"></span></span>
+            <span class="small">Closer to your interests than ${rank}% of sessions</span></div>
+        </div>
         ${itemList(g, 3)}
       </article>
       <div class="row">
@@ -636,7 +639,28 @@
       <div class="row" style="margin-top:10px">
         <button class="btn primary" data-act="lucky">🍀 Surprise me, CHImo</button>
       </div>
-      <p class="hint kbd-hint">Keyboard: ← not for me · → interested</p>`;
+      <p class="hint kbd-hint">Keyboard: ← not for me · → interested</p>
+      <p class="small source">Source: ${esc(data.conference.name)} programme, ${groups.length} sessions. Suggestions come from the words in titles and abstracts, matched to your topics and to what you rate.</p>`;
+  }
+
+  // The facts of a session as a short list: when, how long, where, how many talks.
+  function factsHtml(g) {
+    const s = g.sessions[0], mins = Math.round((s.end - s.start) / 60000);
+    const facts = [
+      `${fmt({ weekday: 'short' }).format(s.start)} ${range(s)}${g.sessions.length > 1 ? ` (+${g.sessions.length - 1} more)` : ''}`,
+      `${mins} min`,
+      s.room || 'Room to be announced',
+      `${g.items.length} ${g.items.length === 1 ? 'talk' : 'talks'}`,
+    ];
+    return `<ul class="facts">${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`;
+  }
+
+  // How close a session is to your profile, as a rank among all sessions: easier to read than a cosine.
+  function matchRank(g) {
+    const mine = score(g.vec);
+    let below = 0;
+    for (const x of groups) if (x !== g && score(x.vec) < mine) below++;
+    return Math.round((100 * below) / Math.max(1, groups.length - 1));
   }
 
   // Session type -> coloured tag (colours live in styles.css as .t-*).
@@ -1684,7 +1708,7 @@
       ${chimoSays(`<h2>Topic time machine</h2><p>I didn't only get lost on the way to Barcelona. I got lost in time. Here's how your interests travelled through four CHIs: ${route}.</p>`)}
       <section aria-labelledby="tm-topics">
         <h3 id="tm-topics" class="day">Your topics</h3>
-        <p class="small">Share of all CHI contributions that mention each topic.</p>
+        <p class="small">Share of all CHI contributions that mention each topic, per year. The latest year is highlighted.</p>
         ${topicCards || '<p>Pick some topics with “Start over” and I\'ll trace them.</p>'}
       </section>
       <section aria-labelledby="tm-words">
@@ -1697,9 +1721,17 @@
         <p class="small">Fastest-growing words since ${esc(since())}, counting only words mentioned at least ${trends.minMentions || 20} times.</p>
         <ul class="tm-rises">${rising}</ul>
       </section>
-      <p class="small tm-note">Based on how many papers and other contributions mention these words in their title or abstract
-        (${trends.years.map((y, i) => `${y}: ${trends.totals[i].toLocaleString('en-GB')}`).join(', ')}). A rough signal, not a census.
-        Programmes from CHI ${trends.years[0]}–${trends.years[trends.years.length - 1]}. ${esc(trends.attribution)}</p>`;
+      <details class="card method">
+        <summary>How is this measured?</summary>
+        <ul class="items">
+          <li>Each percentage is the share of contributions (papers and everything else in the programme) whose title or abstract mentions the word.
+            Shares, not counts, because the conferences differ in size:
+            ${trends.years.map((y, i) => `${y}: ${trends.totals[i].toLocaleString('en-GB')}`).join(', ')}.</li>
+          <li>“Rising” compares the latest year with ${esc(since())}${trends.smooth ? `, after adding ${trends.smooth} to every count, so a word that was almost absent can't look many times bigger` : ''}.</li>
+          <li>Only words mentioned at least ${trends.minMentions || 20} times in all are ranked. A few academic-writing words that rise for reasons of style are left out.</li>
+        </ul>
+        <p class="small">A rough signal, not a census. Programmes from CHI ${trends.years[0]}–${trends.years[trends.years.length - 1]}. ${esc(trends.attribution)}</p>
+      </details>`;
   }
 
   function timePick(term) {
