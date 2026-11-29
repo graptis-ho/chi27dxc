@@ -874,3 +874,52 @@ main article.card, .quiz-card { touch-action: pan-y; }
   .donkey-join.new svg { animation: hop-in .8s cubic-bezier(.2, 1.5, .4, 1) both; }
   @keyframes hop-in { 0% { transform: translateX(-60px) translateY(0) rotate(-10deg); opacity: 0; } 50% { transform: translateX(-10px) translateY(-18px); opacity: 1; } 100% { transform: none; } }
 }
+
+/* ---------- Right now (phones) ----------
+   The sidebar shows "Now" on wide screens; on phones the same facts sit at the top of Discover and My plan. */
+.mob { display: block; }
+@media (min-width: 900px) { .mob { display: none; } }
+.kicker { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
+.now-strip {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow-1);
+  padding: 10px 14px; margin-bottom: 14px; border-left: 5px solid var(--gold);
+}
+.now-strip p { margin: 0 0 2px; }
+.now-top { display: flex; align-items: baseline; gap: 8px; }
+.now-top .kicker { margin: 0; }
+.now-clock { font-weight: 800; font-variant-numeric: tabular-nums; }
+.now-stop { font-size: 1.02rem; }
+.now-what { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.now-herd .link { padding: 6px 0 0; min-height: 32px; text-align: left; font-size: .9rem; font-weight: 700; }
+.sb-herd-next { margin-top: 6px !important; }
+
+/* ---------- Meet: the next meetup first ---------- */
+.meet-hero .herd-badge { margin-bottom: 10px; }
+.next-meet { font-size: 1.05rem; margin: 0 0 8px; }
+.next-meet .kicker { display: block; }
+.next-meet strong { font-variant-numeric: tabular-nums; }
+.hero-actions { margin: 12px 0 14px; }
+.meet-hero .social-pick { margin: 4px 0 6px; }
+.fold > summary { font-weight: 800; font-size: 1.05rem; margin: -6px 0; }
+.fold[open] > summary { margin-bottom: 8px; }
+#shake-h:focus { outline: none; }
+
+/* ---------- Demo time on one line ---------- */
+.demo-strip.compact { padding: 8px 12px; }
+.demo-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.demo-line p { margin: 0; }
+.demo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.demo-actions .small-btn { min-height: 36px; padding: 4px 12px; }
+.demo-why-btn { padding: 6px 4px; font-size: .88rem; }
+#demo-why { margin: 8px 0 0; }
+
+/* ---------- Postcard ---------- */
+.postcard-img { display: block; width: 100%; max-width: 380px; height: auto; margin: 10px auto 14px; border-radius: var(--radius-sm); box-shadow: var(--shadow-2); }
+/* Today I'm…: three equal choices side by side, the first-CHI toggle under them. */
+.meet-hero .social-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.meet-hero .social-chip {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 6px 4px; min-height: 60px; border-radius: var(--radius-sm); font-size: .82rem; line-height: 1.2; text-align: center;
+}
+.meet-hero .social-chip > span:first-child { font-size: 1.2rem; }
+.meet-hero [data-act="first-toggle"] { grid-column: 1 / -1; justify-self: start; }

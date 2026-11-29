@@ -639,28 +639,66 @@
     });
   }
 
-  let nowHtml = '', footHtml = '';
-  function renderSidebar() {
-    if (!data || !win) return;
+  // "in 12 min" for soon, a clock time later today, a weekday and time on another day.
+  function relTime(ms, t) {
+    const mins = Math.round((ms - t) / 60000), sameDay = ymdOf(ms) === ymdOf(t);
+    if (sameDay && mins >= 0 && mins < 90) return mins <= 1 ? `now (${time(ms)})` : `in ${mins} min (${time(ms)})`;
+    return sameDay ? `at ${time(ms)}` : `${fmt({ weekday: 'short' }).format(ms)} ${time(ms)}`;
+  }
+  // The meetup that is on now, or the next one.
+  const nextMeetup = (t) => meetups().find((m) => m.until > t) || null;
+
+  // What to know right now: the clock, where you are or go next (or your break), and your herd's next meetup.
+  // Shared by the sidebar (wide screens) and the strip at the top of Discover and My plan (phones).
+  function nowParts() {
     const t = now();
-    let html = `<p class="sb-kicker">${isLive() ? 'Now' : 'Demo time'}</p><p class="sb-clock">${fmt({ weekday: 'short' }).format(t)} ${time(t)}</p>`;
+    const p = { kicker: isLive() ? 'Now' : 'Demo time', clock: `${fmt({ weekday: 'short' }).format(t)} ${time(t)}`, stop: '', what: '', herd: '' };
     if (state.brk) {
       const r = breakRejoin(state.brk, planStops().stops);
-      html += `<p><span aria-hidden="true">☕</span> Break until <strong>${time(state.brk.until)}</strong></p>`
-        + (r.slot ? `<p class="small">Then ${esc(roomShort(r.slot.stop.s.room))} at ${time(r.at)}</p>` : '');
+      p.stop = `<span aria-hidden="true">☕</span> Break until <strong>${time(state.brk.until)}</strong>`;
+      if (r.slot) p.what = `Then ${esc(roomShort(r.slot.stop.s.room))} at ${time(r.at)}`;
     } else {
       const stops = planStops().stops;
       const cur = stops.find((x) => x.start <= t && t < x.end), next = stops.find((x) => x.start > t);
       const st = cur || next;
       if (st) {
         const room = /Room\s/.test(st.s.room || '') ? `Room ${roomShort(st.s.room)}` : roomShort(st.s.room);
-        const when = cur ? `until ${time(st.end)}` : (ymdOf(st.start) === ymdOf(t) ? time(st.start) : `${fmt({ weekday: 'short' }).format(st.start)} ${time(st.start)}`);
-        html += `<p><strong>${cur ? 'In' : 'Next'}: ${esc(room)}</strong> <span class="small">${when}</span></p>
-          <p class="small sb-what">${esc(st.s.name)}</p>`;
+        const floor = floorShort(st.s.floor);
+        p.stop = `<strong>${cur ? 'In' : 'Next'}: ${esc(room)}</strong>${floor ? ` <span class="small">· ${esc(floor)}</span>` : ''}
+          <span class="small">${cur ? `until ${time(st.end)}` : esc(relTime(st.start, t))}</span>`;
+        p.what = esc(st.s.name);
       } else {
-        html += `<p class="small">${state.liked.length ? 'Nothing else on your plan.' : 'Save a few sessions and I\'ll show your next stop here.'}</p>`;
+        p.what = state.liked.length ? 'Nothing else on your plan.' : 'Save a few sessions and I\'ll show your next stop here.';
       }
     }
+    const m = state.onboarded ? nextMeetup(t) : null;
+    if (m) {
+      const h = myHerd();
+      p.herd = `<span aria-hidden="true">${h.symbol}</span> Your herd ${m.at <= t ? `is meeting now, until ${time(m.until)}` : `meets ${esc(relTime(m.at, t))}`} · ${esc(h.point)}`;
+    }
+    return p;
+  }
+
+  // The phone strip. Hidden from 900px, where the sidebar shows the same.
+  const nowStripInner = () => {
+    const p = nowParts();
+    // "Right now", not "Demo time": on phones the header already says when the demo clock is in use.
+    return `<p class="now-top"><span class="kicker">Right now</span> <span class="now-clock">${p.clock}</span></p>
+      ${p.stop ? `<p class="now-stop">${p.stop}</p>` : ''}
+      ${p.what ? `<p class="small now-what">${p.what}</p>` : ''}
+      ${p.herd ? `<p class="now-herd"><button type="button" class="link" data-view="meet">${p.herd}</button></p>` : ''}`;
+  };
+  const nowStripHtml = () => `<section class="now-strip mob" id="now-strip" aria-label="Right now">${nowStripInner()}</section>`;
+
+  let nowHtml = '', footHtml = '';
+  function renderSidebar() {
+    if (!data || !win) return;
+    const strip = main.querySelector('#now-strip');
+    if (strip) { const inner = nowStripInner(); if (strip.dataset.html !== inner) { strip.dataset.html = inner; strip.innerHTML = inner; } }
+    const p = nowParts();
+    let html = `<p class="sb-kicker">${p.kicker}</p><p class="sb-clock">${p.clock}</p>`
+      + (p.stop ? `<p>${p.stop}</p>` : '') + (p.what ? `<p class="small sb-what">${p.what}</p>` : '')
+      + (p.herd ? `<p class="small sb-herd-next">${p.herd}</p>` : '');
     html += '<button type="button" class="link sb-link" data-view="plan">Open my plan</button>';
     if (html !== nowHtml) { nowHtml = html; $('#now-card').innerHTML = html; }
     const h = myHerd();
@@ -746,22 +784,25 @@
       </section>`;
   }
 
+  // Onboarding plays a short round (3 cards) so the first session shows up quickly; CHI 101 plays all of them.
+  const QUICK_ROUND = [0, 1, 3];
   function startQuiz(from) {
-    quiz = { i: 0, score: 0, answer: null, from };
+    const cards = from === 'onboarding' ? QUICK_ROUND : CULTURE.map((_, i) => i);
+    quiz = { i: 0, score: 0, answer: null, from, cards };
     show('quiz');
   }
 
   function answerQuiz(saysFact) {
-    if (!quiz || quiz.answer !== null || quiz.i >= CULTURE.length) return;
+    if (!quiz || quiz.answer !== null || quiz.i >= quiz.cards.length) return;
     quiz.answer = saysFact;
-    if (saysFact === CULTURE[quiz.i].fact) quiz.score++;
+    if (saysFact === CULTURE[quiz.cards[quiz.i]].fact) quiz.score++;
     show('quiz', { focus: '#quiz-verdict' });
   }
 
   function renderQuiz() {
-    if (!quiz) quiz = { i: 0, score: 0, answer: null, from: 'learn' };
-    const n = CULTURE.length;
-    const dots = `<div class="steps quiz-steps" aria-hidden="true">${CULTURE.map((_, i) => `<span class="${i < quiz.i ? 'done' : i === quiz.i ? 'on' : ''}"></span>`).join('')}</div>`;
+    if (!quiz) quiz = { i: 0, score: 0, answer: null, from: 'learn', cards: CULTURE.map((_, i) => i) };
+    const n = quiz.cards.length, short = n < CULTURE.length;
+    const dots = `<div class="steps quiz-steps" aria-hidden="true">${quiz.cards.map((_, i) => `<span class="${i < quiz.i ? 'done' : i === quiz.i ? 'on' : ''}"></span>`).join('')}</div>`;
 
     if (quiz.i >= n) { // the end
       const s = quiz.score, great = s >= n - 1;
@@ -769,7 +810,8 @@
       main.innerHTML = `
         ${chimoSays(`<h2>${s} of ${n}!</h2><p>${line}</p>`, true, 'party')}
         <section class="card"><p><strong>Culture-savvy</strong> ribbon earned. It's on your badge.</p>
-          <p class="small">Want the short version? CHI 101 in the menu has all the answers, and what the programme words mean.</p></section>
+          <p class="small">${short ? `There are ${CULTURE.length - n} more cards in CHI 101 (in the menu), with what the programme words mean.`
+            : 'CHI 101 in the menu has all the answers, and what the programme words mean.'}</p></section>
         <div class="row">
           ${quiz.from === 'onboarding' ? '<button class="btn primary" data-act="quiz-finish">Now pick my topics</button>'
             : '<button class="btn" data-act="quiz-start">Play again</button><button class="btn primary" data-view="feed">Find sessions</button>'}
@@ -777,10 +819,10 @@
       return;
     }
 
-    const c = CULTURE[quiz.i], answered = quiz.answer !== null, right = answered && quiz.answer === c.fact;
+    const c = CULTURE[quiz.cards[quiz.i]], answered = quiz.answer !== null, right = answered && quiz.answer === c.fact;
     const mood = !answered ? '' : right ? 'happy' : 'wow';
     const bubble = !answered
-      ? `<h2>Myth or fact?</h2><p>Card ${quiz.i + 1} of ${n}. What do you think?</p>`
+      ? `<h2>Myth or fact?</h2><p>Card ${quiz.i + 1} of ${n}${short ? ', a quick round' : ''}. What do you think?</p>`
       : `<h2>${right ? 'Yes!' : 'Ooh, not quite.'}</h2><p>Card ${quiz.i + 1} of ${n}. Score: ${quiz.score}.</p>`;
     main.innerHTML = `
       ${chimoSays(bubble, false, mood)}
@@ -873,6 +915,7 @@
     const mood = saidMood || (current.lucky ? 'wow' : '');
     said = ''; saidMood = '';
     main.innerHTML = `
+      ${nowStripHtml()}
       ${chimoSays(`<p>${intro}</p>`, false, mood)}
       <article class="card${current.lucky ? ' lucky' : ''}" aria-labelledby="card-title">
         <div class="meta">${tag(g.type)}${factsHtml(g)}</div>
@@ -1226,13 +1269,17 @@
   function demoStripHtml() {
     if (isLive()) return '';
     const t = now(), w = wall(t), today = ymdOf(t);
-    return `<section class="demo-strip" aria-labelledby="demo-h">
-      <p id="demo-h"><span class="demo-tag">Demo time</span> <strong id="demo-now">${nowLabel()}</strong></p>
-      <p class="small">CHI 2027 hasn't started yet, so I'm pretending it's this moment in the ${esc(data.conference.name)} programme (conference local time). The demo clock stands still until you move it. During the conference I use the real clock.</p>
-      <div class="stop-actions">
-        <button type="button" class="btn small-btn" data-act="demo-open" aria-expanded="${demoOpen}" aria-controls="demo-form">Change demo time</button>
-        <button type="button" class="btn small-btn" data-act="demo-plus">+15 min<span class="sr-only"> (move demo time forward)</span></button>
+    // One line: the demo time and its two controls. The explanation is one tap away.
+    return `<section class="demo-strip compact" aria-labelledby="demo-h">
+      <div class="demo-line">
+        <p id="demo-h"><span class="demo-tag">Demo time</span> <strong id="demo-now">${nowLabel()}</strong></p>
+        <div class="demo-actions">
+          <button type="button" class="btn small-btn" data-act="demo-plus">+15 min<span class="sr-only"> (move demo time forward)</span></button>
+          <button type="button" class="btn small-btn" data-act="demo-open" aria-expanded="${demoOpen}" aria-controls="demo-form">Change<span class="sr-only"> demo time</span></button>
+          <button type="button" class="link demo-why-btn" data-act="demo-why" aria-expanded="false" aria-controls="demo-why">What's this?</button>
+        </div>
       </div>
+      <p class="small" id="demo-why" hidden>CHI 2027 hasn't started yet, so I'm pretending it's this moment in the ${esc(data.conference.name)} programme (conference local time). The demo clock stands still until you move it. During the conference I use the real clock.</p>
       <fieldset id="demo-form" class="prefs"${demoOpen ? '' : ' hidden'}><legend>Set the demo time</legend>
         <label class="field">Day <select id="demo-day">${confDays.map((d) => `<option value="${d}"${d === today ? ' selected' : ''}>${esc(day(zonedMs(d, 12, 0)))}</option>`).join('')}</select></label>
         <label class="field">Time (conference local time) <input id="demo-time" type="time" value="${w.hour}:${w.minute}" required></label>
@@ -1296,14 +1343,15 @@
     const t = now();
     if (!liked.length) {
       main.innerHTML = chimoSays('<h2>Nothing saved yet.</h2><p>Tap “Interested” on a few sessions and I\'ll turn them into a route.</p>')
-        + demoStripHtml() + (state.brk ? rejoinCardHtml([]) : '') + catchUpHtml();
+        + nowStripHtml() + demoStripHtml() + (state.brk ? rejoinCardHtml([]) : '') + catchUpHtml();
       return;
     }
     const { stops, clashes } = buildStops(liked);
+    // The heading stays first (focus lands there on a screen reader), then "right now", then the route.
     let html = chimoSays(`<h2>Your route</h2><p>${liked.length} saved. ${clashes
       ? `${clashes} time ${clashes === 1 ? 'slot has' : 'slots have'} a clash, so I planned where to be.`
       : 'No clashes so far. Enjoy sitting still.'}</p>`);
-    html += demoStripHtml() + breakSectionHtml(stops, t);
+    html += nowStripHtml() + demoStripHtml() + breakSectionHtml(stops, t);
     let brkFrom = 0, brkTo = 0;
     if (state.brk) { brkFrom = state.brk.from; brkTo = missEnd(state.brk, breakRejoin(state.brk, stops)); }
 
@@ -1632,7 +1680,7 @@
     const perDay = {};
     for (const st of buildStops(liked).stops) perDay[day(st.start)] = (perDay[day(st.start)] || 0) + 1;
     return [
-      ['Learn the ropes', 'Play Myth or Fact in CHI 101 to the end.', state.quizDone, '', 'Culture-savvy', '#4a2f7a', '#f8dc86'],
+      ['Learn the ropes', 'Finish a round of Myth or Fact.', state.quizDone, '', 'Culture-savvy', '#4a2f7a', '#f8dc86'],
       ['Pick your trail', 'Save 5 sessions you are curious about.', liked.length >= 5, `${Math.min(liked.length, 5)}/5`, 'Trailblazer', '#b3122b', '#f8dc86'],
       ['Wander off', 'Save one session CHImo surprised you with.', state.luckyLiked >= 1, '', 'Wanderer', '#6b4fb3', '#f8dc86'],
       ['Plan a full day', 'Have at least 3 stops on one day of your plan.', Object.values(perDay).some((n) => n >= 3), '', 'Day planner', '#263f6e', '#f8dc86'],
@@ -1762,6 +1810,121 @@
     if (count) count.textContent = missionList().filter((m) => m[2]).length + 1;
   }
 
+  // ---------- Your CHI postcard ----------
+  // A keepsake for after the conference: what you picked, your ribbons and your donkey herd on one card.
+  // Drawn as SVG on the device and turned into a PNG with a canvas. Nothing is uploaded.
+  const PC_FONT = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+  const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trim()}…` : s);
+  function wrapWords(text, max, lines) {
+    const out = [''];
+    for (const w of text.split(' ')) {
+      const cur = out[out.length - 1];
+      if (!cur || (cur + ' ' + w).length <= max) out[out.length - 1] = cur ? `${cur} ${w}` : w;
+      else if (out.length < lines) out.push(w);
+      else { out[out.length - 1] = clip(`${cur} ${w}`, max); break; }
+    }
+    return out;
+  }
+
+  function postcardFacts() {
+    const liked = state.liked.map((id) => byId.get(id)).filter(Boolean);
+    return {
+      liked, ribbons: missionList().filter((m) => m[2]).length + 1, met: state.met.slice(-7),
+      metCount: state.met.length, topics: state.topics.filter((n) => TOPICS.some((x) => x[0] === n)), herd: myHerd(),
+    };
+  }
+
+  function postcardSvg() {
+    const f = postcardFacts();
+    const T = (x, y, size, fill, text, extra = '') =>
+      `<text x="${x}" y="${y}" font-family="${PC_FONT}" font-size="${size}" fill="${fill}" ${extra}>${esc(text)}</text>`;
+    const chimo = `<svg x="770" y="78" width="230" height="253" viewBox="0 0 120 132">${PART.ears}${PART.jacket.replace(/<image[^>]*\/>/,
+      '<text x="60" y="124" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="800" fill="#263f6e">CHI\'27</text>')}${PART.head}${PART.cap}</svg>`;
+    const stat = (x, n, label) => T(x, 520, 92, '#263f6e', String(n), 'font-weight="800" text-anchor="middle"') + T(x, 562, 28, '#56607a', label, 'text-anchor="middle"');
+    const topicLines = wrapWords(f.topics.join(' · ') || 'Curious about everything', 44, 2);
+    const titles = f.liked.slice(0, 4).map((g) => clip(g.name, 46));
+    const donkeys = f.met.length
+      ? f.met.map((m, i) => donkeySvg(donkeyFor(m.id, m.herd)).replace('<svg ', `<svg x="${80 + i * 132}" y="1080" width="120" height="132" `)).join('')
+      : `<svg x="80" y="1080" width="120" height="132" viewBox="0 0 120 132">${PART.ears}${PART.head}${PART.cap}</svg>${T(220, 1160, 30, '#56607a', 'Just me and CHImo this time.')}`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+      <defs><linearGradient id="pc-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0f5"/><stop offset="1" stop-color="#e9f7ff"/></linearGradient></defs>
+      <rect width="1080" height="1350" fill="#263f6e"/>
+      <rect x="40" y="40" width="1000" height="330" rx="36" fill="url(#pc-sky)"/>
+      <g fill="#263f6e" opacity=".9"><rect x="430" y="250" width="40" height="120"/><rect x="478" y="214" width="34" height="156"/><rect x="520" y="268" width="46" height="102"/></g>
+      <rect x="574" y="236" width="30" height="134" fill="#e37bb0"/><rect x="612" y="282" width="38" height="88" fill="#f07a22"/>
+      <path d="M380 334 Q500 306 590 262 Q680 306 780 334" fill="none" stroke="#f4b223" stroke-width="10"/>
+      <path d="M380 344 H1040" stroke="#f4b223" stroke-width="12"/>
+      ${T(80, 130, 66, '#1b2a4a', 'Greetings from CHI', 'font-weight="800"')}
+      ${T(82, 182, 34, '#2167a7', 'Pittsburgh · with CHImo', 'font-weight="700"')}
+      ${state.firstTimer ? `<rect x="80" y="198" width="270" height="50" rx="25" fill="#f4b223"/>${T(215, 233, 28, '#1b2a4a', '🌱 My first CHI', 'font-weight="800" text-anchor="middle"')}` : ''}
+      ${chimo}
+      <rect x="40" y="400" width="1000" height="890" rx="36" fill="#ffffff"/>
+      ${stat(220, f.liked.length, 'sessions picked')}${stat(540, f.ribbons, 'ribbons')}${stat(860, f.metCount, f.metCount === 1 ? 'donkey met' : 'donkeys met')}
+      <path d="M90 600 H990" stroke="#e3e5ee" stroke-width="3"/>
+      ${T(90, 650, 26, '#56607a', 'MY TOPICS', 'font-weight="800" letter-spacing="3"')}
+      ${topicLines.map((l, i) => T(90, 698 + i * 46, 38, '#1b2a4a', l, 'font-weight="700"')).join('')}
+      ${T(90, 820, 26, '#56607a', 'SESSIONS I PICKED', 'font-weight="800" letter-spacing="3"')}
+      ${(titles.length ? titles.map((s) => `• ${s}`) : ['Still exploring. That\'s CHI too.']).map((l, i) => T(90, 868 + i * 46, 31, '#1b2a4a', l)).join('')}
+      ${T(90, 1060, 26, '#56607a', 'MY DONKEY HERD', 'font-weight="800" letter-spacing="3"')}
+      ${donkeys}
+      ${T(90, 1258, 30, '#1b2a4a', `${f.herd.symbol} ${f.herd.name}`, 'font-weight="700"')}
+      ${T(540, 1326, 24, '#c9dcf5', 'Made with CHImo on my phone · nothing uploaded', 'text-anchor="middle"')}
+    </svg>`;
+  }
+
+  function postcardAlt() {
+    const f = postcardFacts();
+    return `Postcard: Greetings from CHI, Pittsburgh, with CHImo${state.firstTimer ? ', my first CHI' : ''}. ${f.liked.length} sessions picked, `
+      + `${f.ribbons} ribbons, ${f.metCount} donkeys met. Topics: ${f.topics.join(', ') || 'none yet'}. `
+      + (f.liked.length ? `Sessions: ${f.liked.slice(0, 4).map((g) => g.name).join('; ')}.` : '');
+  }
+
+  function postcardBlob() {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
+        c.getContext('2d').drawImage(img, 0, 0);
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error('no image'))), 'image/png');
+      };
+      img.onerror = () => reject(new Error('could not draw the postcard'));
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(postcardSvg())}`;
+    });
+  }
+
+  async function savePostcard(btn) {
+    btn.disabled = true;
+    try {
+      const url = URL.createObjectURL(await postcardBlob());
+      const a = document.createElement('a'); a.href = url; a.download = 'my-chi-postcard.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      announce('Postcard saved as my-chi-postcard.png');
+    } catch (e) { announce('Sorry, I could not make the image on this device.'); }
+    btn.disabled = false;
+  }
+
+  async function sharePostcard(btn) {
+    btn.disabled = true;
+    try {
+      const file = new File([await postcardBlob()], 'my-chi-postcard.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'My CHI postcard', text: 'Greetings from CHI, with CHImo' });
+      } else { btn.disabled = false; return savePostcard(btn); }
+    } catch (e) { /* closed the share sheet */ }
+    btn.disabled = false;
+  }
+
+  const postcardHtml = () => `<section class="card postcard-card" aria-labelledby="pc-h">
+      <h3 id="pc-h">Your CHI postcard</h3>
+      <p class="small">Keep CHI after CHI: your sessions, ribbons and donkey herd on one card. It grows as you go, and it's made on your phone: nothing is uploaded.</p>
+      <img class="postcard-img" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(postcardSvg())}" alt="${esc(postcardAlt())}" width="1080" height="1350">
+      <div class="row">
+        <button class="btn primary" data-act="postcard-save">Save image</button>
+        ${navigator.share ? '<button class="btn" data-act="postcard-share">Share</button>' : ''}
+      </div>
+    </section>`;
+
   function renderBadge() {
     const n = missionList().filter((m) => m[2]).length + 1, all = missionList().length + 1; // + the First-timer ribbon
     const toast = document.querySelector('#toast');
@@ -1769,68 +1932,63 @@
     main.innerHTML = `
       ${chimoSays(`<h2>Your badge</h2><p><span id="mission-count">${n}</span> of ${all} ribbons. Wear them with pride.</p>`)}
       ${badgeHtml(false)}
-      <button class="btn primary" data-view="meet" style="width:100%">Meet people</button>`;
+      ${postcardHtml()}
+      <button class="btn" data-view="meet" style="width:100%">Meet people</button>`;
   }
 
   // Meet: your herd, its meetups and the handshake. Ribbons for all of this live on the Badge page.
   function renderMeet() {
-    const h = myHerd();
-    const mine = state.topics.filter((n) => TOPICS.some((t) => t[0] === n));
+    const h = myHerd(), t = now();
+    const mine = state.topics.filter((n) => TOPICS.some((x) => x[0] === n));
     const qr = qrSvg(myLink());
+    const next = nextMeetup(t);
 
     const byDay = new Map();
     for (const m of meetups()) { const d = day(m.at); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(m); }
     let meet = '';
-    let first = true;
     for (const [d, ms] of byDay) {
-      meet += `<details class="meet-day"${first ? ' open' : ''}><summary>${d}</summary><ul class="meet-list">${ms.map((m) => `
+      meet += `<details class="meet-day"${next && day(next.at) === d ? ' open' : ''}><summary>${d}</summary><ul class="meet-list">${ms.map((m) => `
         <li><p class="time">${time(m.at)}<span class="small"> · until ${time(m.until)}</span></p>
           <p>Meet at <strong>${esc(h.point)}</strong></p>
           <div class="stop-actions">
             <button class="chip" data-going="${m.key}" aria-pressed="${state.going.includes(m.key)}">I'll be there</button>
             <button class="chip" data-went="${m.key}" aria-pressed="${state.went.includes(m.key)}">I went</button>
           </div></li>`).join('')}</ul></details>`;
-      first = false;
     }
 
     iceDeck = icebreakers(null); iceAt = 0;
     const slots = Math.max(0, 3 - state.met.length); // empty places until a herd of three
 
+    // What matters at a break comes first: when and where your herd meets, the sign, your code.
+    // Everything else (all meetups, switching herd, how it works) is folded away below.
     main.innerHTML = `
-      ${chimoSays('<h2>Meet people</h2><p>Find your herd, turn up at a break, swap codes. Nobody has to be brave alone.</p>')}
+      ${chimoSays('<h2>Meet people</h2><p>Your herd, your code, a first sentence. Nobody has to be brave alone.</p>')}
 
-      <section class="card" aria-labelledby="mood-h">
-        <h3 id="mood-h">How social do you feel today?</h3>
-        <p class="small">Shown on your herd sign and shared when you swap codes, so people know how to approach you. Change it any time.</p>
-        <div class="topics social-pick" role="group" aria-labelledby="mood-h">${socialChips('meet')}</div>
-        <button class="chip" data-act="first-toggle" aria-pressed="${state.firstTimer === true}"><span aria-hidden="true">🌱</span> This is my first CHI</button>
-      </section>
-
-      <section class="card herd-card" aria-labelledby="herd-h">
-        <h3 id="herd-h">Your herd</h3>
-        <div class="herd-badge" style="background:${h.bg};color:${h.fg}"><span class="herd-symbol" aria-hidden="true">${h.symbol}</span><span>${esc(h.name)}</span></div>
-        <p>A herd is a handful of people into the same thing, meeting at the same spot every break. No sign-up. Just turn up.</p>
-        ${mine.length > 1 ? `<p class="small">Switch herd:</p><ul class="topics">${mine.map((n) =>
-          `<li><button class="chip" data-herd="${esc(n)}" aria-pressed="${TOPICS[h.i][0] === n}">${esc(n)}</button></li>`).join('')}</ul>` : ''}
-        <button class="btn primary" data-act="sign" style="width:100%">Hold up my herd sign</button>
-        <p class="hint">Fills the screen with your herd's colour and symbol so the others can spot you.</p>
-      </section>
-
-      <section class="card" aria-labelledby="meet-h">
-        <h3 id="meet-h">Herd meetups</h3>
-        <p class="small">Every break in the paper programme. Times from the ${esc(data.conference.name)} schedule.</p>
-        <p class="first-hint"><span aria-hidden="true">🌱</span> First time? Look for the 🌱 on herd signs: other first-timers are there too.</p>
-        ${meet || '<p>No breaks found in this programme.</p>'}
+      <section class="card meet-hero" aria-labelledby="herd-h">
+        <div class="herd-badge" style="background:${h.bg};color:${h.fg}"><span class="herd-symbol" aria-hidden="true">${h.symbol}</span><span id="herd-h">${esc(h.name)}</span></div>
+        ${next ? `<p class="next-meet"><span class="kicker">${next.at <= t ? 'Meeting now' : 'Next meetup'}</span>
+            <strong>${next.at <= t ? `until ${time(next.until)}` : esc(relTime(next.at, t))}</strong> · ${esc(h.point)}</p>
+          <button class="chip" data-going="${next.key}" aria-pressed="${state.going.includes(next.key)}">I'll be there</button>
+          <button class="chip" data-went="${next.key}" aria-pressed="${state.went.includes(next.key)}">I went</button>`
+          : '<p class="next-meet">No more herd meetups in this programme.</p>'}
+        <div class="row hero-actions">
+          <button class="btn primary" data-act="sign">Hold up my herd sign</button>
+          <button class="btn" data-act="show-code">Show my code</button>
+        </div>
+        <p class="kicker" id="mood-h">Today I'm…</p>
+        <div class="topics social-pick" role="group" aria-labelledby="mood-h">${socialChips('meet')}
+          <button class="chip" data-act="first-toggle" aria-pressed="${state.firstTimer === true}"><span aria-hidden="true">🌱</span> My first CHI</button></div>
+        <p class="small">Shown on your sign and in your code, so people know how to approach you.</p>
       </section>
 
       <section class="card ice-card" aria-labelledby="ice-h">
         <h3 id="ice-h">Standing alone?</h3>
-        <p class="small">Everyone at a break is hoping someone says hi first. Find someone standing alone too, and try one of these.</p>
+        <p class="small">Everyone at a break hopes someone else says hi first. Find someone standing alone too, and try one of these.</p>
         ${iceHtml()}
       </section>
 
-      <section class="card" aria-labelledby="shake-h">
-        <h3 id="shake-h">Handshake</h3>
+      <section class="card" aria-labelledby="shake-h" id="shake">
+        <h3 id="shake-h" tabindex="-1">Handshake</h3>
         <p>Met someone? Let them scan your code. You both see what you have in common and get a question to start with.</p>
         ${qr ? `<div class="qr-box">${qr}</div>` : ''}
         <button class="btn" data-act="copy-link" style="width:100%">Copy my handshake link</button>
@@ -1839,7 +1997,22 @@
         <p class="small">Every handshake brings a plush donkey into your herd. ${slots ? `${slots} more for a herd of three.` : 'A proper herd!'}</p>
         <ul class="herd-grid" aria-labelledby="met-h">${state.met.map((m) => donkeyLi(m)).join('')}${
           Array.from({ length: slots }, () => '<li class="donkey-slot" aria-hidden="true"><span>?</span></li>').join('')}</ul>
-      </section>`;
+      </section>
+
+      <details class="card fold">
+        <summary>All herd meetups</summary>
+        <p class="small">Every break in the paper programme. Times from the ${esc(data.conference.name)} schedule.</p>
+        <p class="first-hint"><span aria-hidden="true">🌱</span> First time? Look for the 🌱 on herd signs: other first-timers are there too.</p>
+        ${meet || '<p>No breaks found in this programme.</p>'}
+      </details>
+
+      <details class="card fold">
+        <summary>How herds work${mine.length > 1 ? ' · switch herd' : ''}</summary>
+        <p>A herd is a handful of people into the same thing, meeting at the same spot every break. No sign-up. Just turn up.
+          Your herd sign fills the screen with your herd's colour and symbol so the others can spot you.</p>
+        ${mine.length > 1 ? `<p class="small">Switch herd:</p><ul class="topics">${mine.map((n) =>
+          `<li><button class="chip" data-herd="${esc(n)}" aria-pressed="${TOPICS[h.i][0] === n}">${esc(n)}</button></li>`).join('')}</ul>` : ''}
+      </details>`;
   }
 
   function donkeyLi(m) {
@@ -2089,11 +2262,11 @@
         <p class="small">Share of all CHI contributions that mention each topic, per year. The latest year is highlighted.</p>
         ${topicCards || '<p>Pick some topics with “Start over” and I\'ll trace them.</p>'}
       </section>
-      <section aria-labelledby="tm-words">
-        <h3 id="tm-words" class="day">Your words</h3>
+      <details class="card fold" id="tm-words-box">
+        <summary id="tm-words">Your words, year by year</summary>
         ${wordRows ? `<p class="small">The words I've picked up from what you liked.</p><ul class="tm-words">${wordRows}</ul>`
           : '<p class="small">Rate a few sessions in Discover and I\'ll trace your words too.</p>'}
-      </section>
+      </details>
       <section aria-labelledby="tm-rising">
         <h3 id="tm-rising" class="day">Rising at CHI</h3>
         <p class="small">Fastest-growing words since ${esc(since())}, counting only words mentioned at least ${trends.minMentions || 20} times.</p>
@@ -2240,9 +2413,9 @@
       if (j >= 0) other.splice(j, 1);
       if (i >= 0) list.splice(i, 1); else list.push(key);
       save();
-      const row = t.closest('li');
-      row.querySelector('[data-going]').setAttribute('aria-pressed', state.going.includes(key));
-      row.querySelector('[data-went]').setAttribute('aria-pressed', state.went.includes(key));
+      // The next meetup has its buttons twice (top card and the full list): keep every copy in step.
+      main.querySelectorAll(`[data-going="${key}"]`).forEach((b) => b.setAttribute('aria-pressed', state.going.includes(key)));
+      main.querySelectorAll(`[data-went="${key}"]`).forEach((b) => b.setAttribute('aria-pressed', state.went.includes(key)));
       refreshBadge();
       return;
     }
@@ -2290,12 +2463,30 @@
       case 'quiz-fact': answerQuiz(true); break;
       case 'quiz-next': {
         quiz.i++; quiz.answer = null;
-        if (quiz.i >= CULTURE.length) { state.quizDone = true; state.quizBest = Math.max(state.quizBest, quiz.score); save(); }
+        if (quiz.i >= quiz.cards.length) { // a full round counts for the best score; any finished round earns the ribbon
+          state.quizDone = true;
+          if (quiz.cards.length === CULTURE.length) state.quizBest = Math.max(state.quizBest, quiz.score);
+          save();
+        }
         show('quiz');
         break;
       }
       case 'quiz-skip': case 'quiz-finish': quiz = null; show('topics'); break;
       case 'ice-next': nextIce(); break;
+      case 'show-code': {
+        const h = $('#shake-h');
+        h.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        h.focus({ preventScroll: true });
+        break;
+      }
+      case 'postcard-save': savePostcard(t); break;
+      case 'postcard-share': sharePostcard(t); break;
+      case 'demo-why': {
+        const open = t.getAttribute('aria-expanded') !== 'true';
+        t.setAttribute('aria-expanded', open);
+        $('#demo-why').hidden = !open;
+        break;
+      }
       case 'topics-done': state.onboarded = true; save(); buildProfile(); current = null; show(pendingHi ? 'hi' : 'feed'); break;
       case 'sign': showSign(); break;
       case 'copy-link': copyLink(t); break;

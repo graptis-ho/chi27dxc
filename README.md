@@ -8,8 +8,11 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
 ## What works today
 
 - **Animated story** of how CHImo ended up in Pittsburgh.
-- **First CHI?** After the story, CHImo asks. First-timers play **Myth or Fact** (8 cards about how CHI works:
-  session hopping, the hallway track, Q&A, ribbons…), earn the Culture-savvy ribbon and get a 🌱 on their herd sign and badge.
+- **First CHI?** After the story, CHImo asks. First-timers play a quick round of **Myth or Fact** (3 cards about how CHI
+  works: session hopping, the hallway track, saying hi), earn the Culture-savvy ribbon and get a 🌱 on their herd sign and badge.
+  All 8 cards are in CHI 101.
+- **Right now**: at the top of Discover and My plan on phones (in the sidebar on wide screens): the clock, where you are
+  or go next ("Next: Room 114 · P1, in 12 min"), or your break, and when and where your herd meets next.
 - **CHI 101**: Myth or Fact again, plain-language explanations of every session type and of "P1 · Room 114", and survival tips.
   Tapping the coloured type label on any session explains it in place.
 - **CHImo reacts**: ears up when you save a session, down when you skip one, a hop when you earn a ribbon or meet someone.
@@ -37,7 +40,9 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
   Rooms without a known position open on the whole floor. With "reduce motion" on, the map jumps
   instead of flying and the pin doesn't pulse.
 - **Meet**: your herd (people into the same topic, meeting at the same spot every break), the herd sign,
-  herd meetups in every break of the paper programme, and the QR handshake.
+  herd meetups in every break of the paper programme, and the QR handshake. The page opens on what matters at a break:
+  your herd's next meetup ("in 25 min · the Entrance Hall"), the sign, "Show my code" and today's mood. All meetups and
+  how herds work are folded away below.
   - **Today I'm…** 🟢 Open to chat, 👂 Happy to listen or 🔋 Recharging: shown on your herd sign and in the sidebar,
     and carried in your handshake code so the other person knows how to approach you.
   - **Donkey herd**: every handshake brings a plush donkey (fur, accessory and name come from the other person's
@@ -47,6 +52,8 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
   - Handshake codes are now `v2~uid~herd~topics~likes~flags` (flags: `f` first CHI, `l` listen, `r` recharging).
     `v1` links still work.
 - **Badge**: a CHI-style badge with a ribbon for every mission you complete.
+- **Your CHI postcard** (on the Badge page): a keepsake for after the conference, with the sessions you picked, your ribbons,
+  topics, herd and donkey herd. Drawn as SVG on the device and saved or shared as a 1080×1350 PNG; nothing is uploaded.
 - **Trends (topic time machine)**: how your topics and words grew or faded across CHI 2023–2026
   (Hamburg, Honolulu, Yokohama, Barcelona), the fastest-rising words at CHI, and a session to match.
   Shares are the fraction of contributions whose title or abstract mentions a word: a rough signal, not a census.
