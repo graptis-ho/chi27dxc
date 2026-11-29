@@ -71,6 +71,50 @@
     recharge: { icon: '🔋', label: 'Recharging', sign: 'Recharging. A wave is perfect.', code: 'r' },
   };
 
+  // CHImo's journey: before CHI, every small step you take sails him one stop closer to Pittsburgh.
+  // Each step checks something you actually did; "go" says where in the app to do it.
+  const CHI_START = Date.UTC(2027, 4, 10, 12); // ACM CHI 2027, 10–14 May 2027, Pittsburgh
+  const JOURNEY = [
+    { place: 'Gibraltar', task: 'Tell me what you\'re into', go: 'topics', done: () => state.topics.length > 0 },
+    { place: 'the Azores', task: 'Play a round of Myth or Fact', go: 'quiz', done: () => state.quizDone },
+    { place: 'the Mid-Atlantic', task: 'Save 3 sessions you\'re curious about', go: 'feed', done: () => state.liked.length >= 3 },
+    { place: 'the Grand Banks', task: 'Open "Read more" on a session and skim an abstract', go: 'feed', done: () => state.seen.abstract },
+    { place: 'Nova Scotia', task: 'Learn 3 programme words: tap the coloured label on a session', go: 'feed', done: () => state.seen.words >= 3 },
+    { place: 'Lake Erie', task: 'Practise an opener: deal an icebreaker in Meet', go: 'meet', done: () => state.seen.ice },
+    { place: 'Pittsburgh', task: 'Hold up your herd sign once, to see what it looks like', go: 'meet', done: () => state.seen.sign },
+  ];
+  const journeyDone = () => JOURNEY.filter((j) => j.done()).length;
+
+  // CHI Bingo: 16 moments every CHI regular knows. "auto" squares tick themselves from what you did in the app.
+  const BINGO = [
+    { id: 'comment', text: '“More of a comment than a question”' },
+    { id: 'demo', text: 'A live demo doesn\'t work' },
+    { id: 'llm', text: 'LLMs in 3 talks in a row' },
+    { id: 'saved5', text: 'Saved 5 sessions', auto: () => state.liked.length >= 5 },
+    { id: 'wild', text: 'Someone says “in the wild”' },
+    { id: 'shake', text: 'Swapped codes', auto: () => state.met.length >= 1 },
+    { id: 'floor', text: 'Sat on the floor of a packed room' },
+    { id: 'continent', text: 'Talked to someone from another continent' },
+    { id: 'herd', text: 'Went to a herd meetup', auto: () => state.went.length >= 1 },
+    { id: 'time', text: 'A speaker runs out of time' },
+    { id: 'question', text: 'Asked a question in Q&A' },
+    { id: 'later', text: 'Saved a talk for later', auto: () => state.catchUp.length >= 1 },
+    { id: 'coffee', text: 'Coffee with someone you just met' },
+    { id: 'newbie', text: 'Met a first-timer', auto: () => state.met.some((m) => m.f) },
+    { id: 'poster', text: 'Asked a poster author “why?”' },
+    { id: 'word', text: 'Learned a CHI word', auto: () => state.seen.words >= 1 },
+  ];
+  const bingoOn = (b) => (b.auto ? b.auto() : state.bingo.includes(b.id));
+  // Rows, columns and both diagonals of the 4×4 card that are complete.
+  function bingoLines() {
+    const on = BINGO.map(bingoOn), lines = [];
+    for (let i = 0; i < 4; i++) {
+      lines.push([0, 1, 2, 3].map((j) => i * 4 + j), [0, 1, 2, 3].map((j) => j * 4 + i));
+    }
+    lines.push([0, 5, 10, 15], [3, 6, 9, 12]);
+    return lines.filter((l) => l.every((k) => on[k]));
+  }
+
   // Topics (name + seed words) live in data/topics.json, shared with scripts/build_trends.py.
   // Seed words must exist in the programme vocabulary. Order matters: herds and handshake codes use the index.
   let TOPICS = [];
@@ -83,6 +127,8 @@
     navCollapsed: false, // sidebar on wide screens: icons only
     // Newcomers and meeting people: first CHI or not (null = not asked), Myth or Fact, how social you feel today.
     firstTimer: null, quizDone: false, quizBest: 0, social: 'open',
+    // Small things you did once (for CHImo's journey), and the Bingo squares you ticked yourself.
+    seen: { abstract: false, words: 0, sign: false, ice: false }, bingo: [], journeyAt: 0,
     // Find my way back: remembered break preferences, the active break, saved talks, demo clock anchor.
     prefs: { sameFloor: false, extraMin: 0 }, brk: null, catchUp: [], demo: null,
   });
@@ -93,7 +139,10 @@
   // Saved data from older versions (or hand-edited) may lack or mangle the newer fields.
   function migrate() {
     const p = state.prefs && typeof state.prefs === 'object' ? state.prefs : {};
-    state.prefs = { sameFloor: p.sameFloor === true, extraMin: [0, 5, 10].includes(p.extraMin) ? p.extraMin : 0 };
+    state.prefs = { sameFloor: p.sameFloor === true, extraMin: [0, 5, 10].includes(p.extraMin) ? p.extraMin : 0, gentle: p.gentle === true };
+    const s = state.seen && typeof state.seen === 'object' ? state.seen : {};
+    state.seen = { abstract: s.abstract === true, words: Number.isInteger(s.words) && s.words > 0 ? Math.min(s.words, 99) : 0, sign: s.sign === true, ice: s.ice === true };
+    state.bingo = (Array.isArray(state.bingo) ? state.bingo : []).filter((k, i, a) => BINGO.some((b) => b.id === k && !b.auto) && a.indexOf(k) === i);
     state.catchUp = (Array.isArray(state.catchUp) ? state.catchUp : []).filter((id, i, a) => Number.isInteger(id) && data.contents[id] && a.indexOf(id) === i);
     const b = state.brk;
     if (!b || b.v !== 1 || !Number.isFinite(b.from) || !Number.isFinite(b.until) || b.until <= b.from) state.brk = null;
@@ -101,6 +150,7 @@
     if (state.firstTimer !== true && state.firstTimer !== false) state.firstTimer = null;
     state.quizDone = state.quizDone === true;
     state.quizBest = Number.isInteger(state.quizBest) && state.quizBest >= 0 && state.quizBest <= CULTURE.length ? state.quizBest : 0;
+    state.journeyAt = Number.isInteger(state.journeyAt) && state.journeyAt >= 0 && state.journeyAt <= JOURNEY.length ? state.journeyAt : 0;
     if (!SOCIAL[state.social]) state.social = 'open';
     const d = state.demo;
     if (!d || !Number.isFinite(d.at) || !Number.isFinite(d.setAt)) state.demo = null;
@@ -111,8 +161,8 @@
   let view = 'intro', step = 0, current = null, said = '', pendingHi = null;
   let groupOf; // content id -> group, for catch-up reading
   let breakOpen = false, demoOpen = false, notice = null, bannerHtml = '';
-  const IN_APP = ['feed', 'plan', 'meet', 'hi', 'trends', 'badge', 'learn', 'quiz'];
-  const TAB_OF = { hi: 'meet', quiz: 'learn' }; // views without a tab of their own light up their parent tab
+  const IN_APP = ['feed', 'plan', 'meet', 'hi', 'trends', 'badge', 'learn', 'quiz', 'journey'];
+  const TAB_OF = { hi: 'meet', quiz: 'learn', journey: 'learn' }; // views without a tab of their own light up their parent tab
   let saidMood = '';   // CHImo's mood for the next Discover card
   let quiz = null;     // Myth or Fact in progress: { i, score, answer, from }
   let iceDeck = [], iceAt = 0; // the icebreaker cards on screen
@@ -577,9 +627,10 @@
     });
     $('#plan-count').innerHTML = state.liked.length ? `${state.liked.length}<span class="sr-only"> saved</span>` : '';
     $('#learn-new').innerHTML = state.quizDone ? '' : 'New<span class="sr-only">: Myth or Fact not played yet</span>';
-    checkRibbons();
+    checkJourney();
+    checkRibbons(); // a ribbon, if any, wins the toast
     ({ intro: renderIntro, first: renderFirst, topics: renderTopics, feed: renderFeed, plan: renderPlan, meet: renderMeet, badge: renderBadge,
-      hi: renderHi, trends: renderTrends, learn: renderLearn, quiz: renderQuiz })[name]();
+      hi: renderHi, trends: renderTrends, learn: renderLearn, quiz: renderQuiz, journey: renderJourney })[name]();
     if (name === 'feed' || name === 'quiz') attachSwipe();
     renderBanner();
     renderDemoBadge();
@@ -645,6 +696,26 @@
     if (sameDay && mins >= 0 && mins < 90) return mins <= 1 ? `now (${time(ms)})` : `in ${mins} min (${time(ms)})`;
     return sameDay ? `at ${time(ms)}` : `${fmt({ weekday: 'short' }).format(ms)} ${time(ms)}`;
   }
+  // A topic as a word vector (its seed words), the same way buildProfile reads your interests.
+  function topicVec(name) {
+    const topic = TOPICS.find((x) => x[0] === name), v = {};
+    if (topic) for (const w of topic[1].split(' ')) { const i = vocabIndex.get(normTerm(w)); if (i !== undefined) v[i] = 1; }
+    return normalise(v);
+  }
+
+  // Plan B for a meetup where nobody from your herd turns up: the session closest to your herd's topic that
+  // starts soon after the break. People who care about that topic will be in the room, so go early.
+  function planB(m, h) {
+    const tv = topicVec(TOPICS[h.i][0]);
+    let best = null, bestV = 0;
+    for (const g of groups) for (const s of g.sessions) {
+      if (s.start < m.until - 10 * 60000 || s.start > m.until + 90 * 60000 || ymdOf(s.start) !== ymdOf(m.at)) continue;
+      const v = dot(tv, g.vec);
+      if (v > bestV) { best = { g, s }; bestV = v; }
+    }
+    return best;
+  }
+
   // The meetup that is on now, or the next one.
   const nextMeetup = (t) => meetups().find((m) => m.until > t) || null;
 
@@ -761,10 +832,111 @@
 
   // ---------- CHI 101: Myth or Fact, and what the programme words mean ----------
 
+  // ---------- CHImo's journey to Pittsburgh ----------
+  // The same Atlantic as in the story. CHImo sails along the dashed route from Barcelona (right) to
+  // Pittsburgh (left): one stop for every step you've done.
+  const ROUTE = [[273, 104], [163, 8], [53, 108]]; // quadratic Bézier: start, control, end
+  function routePoint(t) {
+    const [a, c, b] = ROUTE, u = 1 - t;
+    return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]];
+  }
+  function journeyMap(n) {
+    const stops = Array.from({ length: JOURNEY.length + 1 }, (_, i) => routePoint(i / JOURNEY.length));
+    const [cx, cy] = stops[n];
+    const here = n === 0 ? 'still in Barcelona' : n === JOURNEY.length ? 'in Pittsburgh' : `near ${JOURNEY[n - 1].place}`;
+    return `<svg class="journey-map" viewBox="0 0 320 220" role="img" aria-label="Map of the Atlantic: CHImo is ${here}, step ${n} of ${JOURNEY.length}.">
+      <defs><linearGradient id="jsea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4f8f"/><stop offset="1" stop-color="#2a78bd"/></linearGradient></defs>
+      <rect width="320" height="220" fill="url(#jsea)"/>
+      <text x="160" y="160" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="5" fill="#fff" fill-opacity=".35">ATLANTIC</text>
+      <g fill="#f5e6c8" stroke="#263f6e" stroke-width="1.5" stroke-linejoin="round">
+        <path d="M-4 -4H100L96 20l21 36-13 31-24 5v9l-11 6-4 25-14 18 2 27-6-13-20-9-19 13-12 10z"/>
+        <path d="M128 -4l22 26 17-26z"/>
+        <ellipse cx="245" cy="51" rx="5" ry="7"/><ellipse cx="259" cy="46" rx="6" ry="13" transform="rotate(-8 259 46)"/>
+        <path d="M324 -4H288v46l-11 14-22 16 8 22-20 2-2 27 11 5 13-9 8-15 6-8 11 2 16 24 6-4-12-26 24-4z"/>
+        <path d="M252 133l-12 22-16 35-4 34h104v-96l-31-4-23 6z"/>
+      </g>
+      <path d="M273 104Q163 8 53 108" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>
+      ${stops.map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i === 0 || i === JOURNEY.length ? 6 : 4.5}"
+        fill="${i <= n ? '#f4b223' : '#fff'}" stroke="#263f6e" stroke-width="1.5"/>`).join('')}
+      <text x="315" y="90" text-anchor="end" font-size="10" font-weight="800" fill="#263f6e">Barcelona</text>
+      <text x="27" y="150" text-anchor="middle" font-size="10" font-weight="800" fill="#263f6e">Pittsburgh</text>
+      <g class="sailing" transform="translate(${(cx - 17).toFixed(1)} ${(cy - 30).toFixed(1)}) scale(.55)"><g class="bob">${crate(0, 0)}
+        <path d="M-10 38h80l-12 16H2z" fill="#f0605f" stroke="#1d1b16" stroke-width="2" stroke-linejoin="round"/></g></g>
+    </svg>`;
+  }
+
+  const daysToChi = () => Math.ceil((CHI_START - Date.now()) / 86400000);
+  const countdown = () => { const d = daysToChi(); return d > 1 ? `CHI 2027 starts in ${d} days.` : d === 1 ? 'CHI 2027 starts tomorrow!' : ''; };
+
+  function renderJourney() {
+    const n = journeyDone(), all = JOURNEY.length, done = n === all;
+    const next = JOURNEY.findIndex((j) => !j.done());
+    main.innerHTML = `
+      ${chimoSays(done
+        ? `<h2>I made it!</h2><p>Pittsburgh, at last. Thanks for getting me here. ${esc(countdown())} See you at CHI.</p>`
+        : `<h2>Help me get to Pittsburgh</h2><p>Every small step you take before CHI sails me one stop closer. ${esc(countdown())}</p>`, false, done ? 'party' : '')}
+      <div class="journey-box">${journeyMap(n)}</div>
+      <p class="journey-count"><strong>${n} of ${all}</strong> stops${done ? '. Voyager ribbon earned!' : ''}</p>
+      <ol class="journey-steps">${JOURNEY.map((j, i) => {
+        const ok = j.done(), cur = i === next;
+        return `<li class="${ok ? 'ok' : cur ? 'cur' : ''}">
+          <span class="j-icon" aria-hidden="true">${ok ? '✓' : cur ? '⛵' : '·'}</span>
+          <span class="j-body"><strong>${esc(j.task)}</strong><span class="small"> → ${esc(j.place)}${ok ? ' · done' : ''}</span></span>
+          ${!ok ? `<button class="btn small-btn${cur ? ' primary' : ''}" data-journey="${i}">Go<span class="sr-only">: ${esc(j.task)}</span></button>` : ''}
+        </li>`;
+      }).join('')}</ol>
+      <p class="small">Nothing here is timed: do one a day, or all of them now.</p>`;
+  }
+
+  // The slim line at the top of Discover while CHImo is still at sea.
+  function journeyLineHtml() {
+    const n = journeyDone();
+    if (n >= JOURNEY.length) return '';
+    const next = JOURNEY.find((j) => !j.done());
+    return `<button type="button" class="journey-line" data-view="journey">
+      <span aria-hidden="true">⛵</span> <span><strong>CHImo's journey ${n}/${JOURNEY.length}</strong> · Next: ${esc(next.task)}</span>
+      <span class="journey-bar" aria-hidden="true"><span style="width:${Math.round((100 * n) / JOURNEY.length)}%"></span></span></button>`;
+  }
+
+  // ---------- CHI Bingo ----------
+  function bingoHtml() {
+    const lines = bingoLines().length;
+    return `<section class="card bingo-card" id="bingo" aria-labelledby="bingo-h">
+      <h3 id="bingo-h">CHI Bingo${lines ? ` <span class="bingo-hit">Bingo${lines > 1 ? ` ×${lines}` : ''}!</span>` : ''}</h3>
+      <p class="small">Tick the moments as they happen at CHI. The ones with a ✨ tick themselves when you do them in the app. A full row, column or diagonal earns a ribbon.</p>
+      <ul class="bingo-grid" aria-label="Bingo card, 4 by 4">${BINGO.map((b) => {
+        const on = bingoOn(b);
+        return b.auto
+          ? `<li class="bingo-sq auto${on ? ' on' : ''}"><span aria-hidden="true">✨</span> ${esc(b.text)}<span class="sr-only">${on ? ': done' : ': not yet, ticks itself'}</span></li>`
+          : `<li><button type="button" class="bingo-sq${on ? ' on' : ''}" data-bingo="${b.id}" aria-pressed="${on}">${esc(b.text)}</button></li>`;
+      }).join('')}</ul>
+    </section>`;
+  }
+
+  function toggleBingo(btn) {
+    const id = btn.dataset.bingo, before = bingoLines().length;
+    state.bingo = state.bingo.includes(id) ? state.bingo.filter((x) => x !== id) : [...state.bingo, id];
+    save();
+    const box = main.querySelector('#bingo');
+    box.outerHTML = bingoHtml();
+    const again = main.querySelector(`[data-bingo="${id}"]`);
+    if (again) again.focus();
+    const after = bingoLines().length;
+    if (after > before) { setMood(main.querySelector('.chimo'), 'party'); announce('Bingo!'); }
+    checkRibbons();
+  }
+
   function renderLearn() {
-    const played = state.quizDone;
+    const played = state.quizDone, n = journeyDone();
     main.innerHTML = `
       ${chimoSays('<h2>CHI 101</h2><p>Everything I wish someone had told me before my first CHI. Well, before my first <em>attempt</em>.</p>')}
+      <section class="card journey-card" aria-labelledby="jr-h">
+        <h3 id="jr-h">Before CHI: bring me to Pittsburgh</h3>
+        <p>${n >= JOURNEY.length ? 'You got me here. Thank you!' : `${n} of ${JOURNEY.length} stops. Next: ${esc(JOURNEY.find((j) => !j.done()).task)}.`} ${esc(countdown())}</p>
+        <span class="journey-bar big" aria-hidden="true"><span style="width:${Math.round((100 * n) / JOURNEY.length)}%"></span></span>
+        <button class="btn primary block" data-view="journey">${n >= JOURNEY.length ? 'See the map' : 'Open the map'}</button>
+      </section>
+      ${bingoHtml()}
       <section class="card quiz-intro" aria-labelledby="mof-h">
         <h3 id="mof-h">Myth or Fact?</h3>
         <p>${CULTURE.length} things people believe about CHI. Guess, then I'll tell you how it really works. About two minutes.</p>
@@ -916,6 +1088,7 @@
     said = ''; saidMood = '';
     main.innerHTML = `
       ${nowStripHtml()}
+      ${journeyLineHtml()}
       ${chimoSays(`<p>${intro}</p>`, false, mood)}
       <article class="card${current.lucky ? ' lucky' : ''}" aria-labelledby="card-title">
         <div class="meta">${tag(g.type)}${factsHtml(g)}</div>
@@ -983,6 +1156,7 @@
     box.innerHTML = `<span class="explain-face" aria-hidden="true">${CHIMO_PLAIN}</span>
       <p><strong>${esc(type)}:</strong> ${esc(text)}<br><span class="small">${esc(ROOM_HINT)}</span></p>`;
     host.after(box);
+    state.seen.words++; save(); checkJourney(); // CHImo's journey: "learn 3 programme words"
     btn.setAttribute('aria-expanded', 'true');
     btn.setAttribute('aria-controls', box.id);
     announce(`${type}: ${text}`);
@@ -1038,6 +1212,15 @@
         continue;
       }
       clashes++;
+      if (state.prefs.gentle) {
+        // Gentle route: one room per time slot (no hopping between talks), and when two sessions are close,
+        // the one on the floor you're already on.
+        const prev = stops[stops.length - 1];
+        const value = (s) => score(byId.get(s.gid).vec) - (prev && prev.s.floor !== s.floor ? GENTLE_FLOOR_COST : 0);
+        const pick = list.slice().sort((a, b) => value(b) - value(a))[0];
+        stops.push({ start: pick.start, end: pick.end, s: pick, talks: null, others: list.filter((s) => s !== pick) });
+        continue;
+      }
       const picked = hopPlan(list);
       const kept = new Set(picked.map((x) => x.s));
       const skipped = list.filter((s) => !kept.has(s));
@@ -1054,11 +1237,31 @@
     const gap = Math.round((stop.start - prev.end) / 60000);
     const wait = gap >= 5 ? ` · ${gap} min break` : '';
     if (prev.s.room === stop.s.room) return { move: false, text: `Stay in ${roomShort(stop.s.room)}${wait}` };
+    const gentle = state.prefs.gentle;
     const floors = prev.s.floor === stop.s.floor
       ? 'same floor'
-      : `change floor: ${floorShort(prev.s.floor) || '?'} → ${floorShort(stop.s.floor) || '?'}`;
-    const hurry = gap < 5 ? ' · slip out between talks' : '';
+      : `change floor: ${floorShort(prev.s.floor) || '?'} → ${floorShort(stop.s.floor) || '?'}${gentle ? ' (lift or stairs, take your time)' : ''}`;
+    const hurry = gap < 5 ? (gentle ? ' · no rush: coming in after the first talk is fine' : ' · slip out between talks') : '';
     return { move: true, text: `Walk to ${roomShort(stop.s.room)} · ${floors}${wait}${hurry}` };
+  }
+
+  // Gentle route: how much a floor change costs when choosing between two sessions in the same slot
+  // (scores are cosine similarities, so 0.05 only tips close calls), and when to suggest a rest.
+  const GENTLE_FLOOR_COST = 0.05;
+  const GENTLE_REST_AFTER = 120 * 60000; // two hours of talks without a real break
+  const GENTLE_REAL_BREAK = 30 * 60000;  // a gap this long counts as a rest already
+
+  // After which stops of one day to suggest a rest: every time you've been in talks for two hours
+  // without a gap of at least 30 minutes.
+  function restAfter(list) {
+    const out = new Set();
+    let since = list.length ? list[0].start : 0;
+    list.forEach((st, i) => {
+      const next = list[i + 1];
+      if (next && next.start - st.end >= GENTLE_REAL_BREAK) { since = next.start; return; }
+      if (st.end - since >= GENTLE_REST_AFTER && next) { out.add(i); since = next.start; }
+    });
+    return out;
   }
 
   // ---------- Find my way back ----------
@@ -1338,6 +1541,20 @@
     </li>`;
   }
 
+  // The gentle-route switch. Suggested when you've told CHImo you're recharging.
+  function gentleHtml() {
+    const on = state.prefs.gentle;
+    return `<section class="card gentle-card${on ? ' on' : ''}" aria-labelledby="gentle-h">
+      <div class="gentle-row">
+        <p id="gentle-h"><span aria-hidden="true">🌿</span> <strong>Gentle route</strong><br>
+          <span class="small">${on ? 'On: one room per time slot, fewer floor changes, a rest every two hours, no rushing.'
+            : 'Low on energy, or moving between floors is hard? One room per time slot, fewer floor changes, a rest every two hours.'}</span></p>
+        <button type="button" class="switch" data-act="gentle" role="switch" aria-checked="${on}" aria-label="Gentle route"><span aria-hidden="true"></span></button>
+      </div>
+      ${!on && state.social === 'recharge' ? '<p class="small gentle-tip">You said you\'re recharging today. This might help.</p>' : ''}
+    </section>`;
+  }
+
   function renderPlan() {
     const liked = state.liked.map((id) => byId.get(id)).filter(Boolean);
     const t = now();
@@ -1351,7 +1568,7 @@
     let html = chimoSays(`<h2>Your route</h2><p>${liked.length} saved. ${clashes
       ? `${clashes} time ${clashes === 1 ? 'slot has' : 'slots have'} a clash, so I planned where to be.`
       : 'No clashes so far. Enjoy sitting still.'}</p>`);
-    html += nowStripHtml() + demoStripHtml() + breakSectionHtml(stops, t);
+    html += nowStripHtml() + demoStripHtml() + gentleHtml() + breakSectionHtml(stops, t);
     let brkFrom = 0, brkTo = 0;
     if (state.brk) { brkFrom = state.brk.from; brkTo = missEnd(state.brk, breakRejoin(state.brk, stops)); }
 
@@ -1366,12 +1583,17 @@
       html += `<h3 class="day">${d}</h3>
         <p class="route-strip"><span class="sr-only">Rooms in order: </span>${rooms.map((r) => `<span class="room-chip">${esc(r)}</span>`).join('<span class="arrow" aria-hidden="true">→</span><span class="sr-only">, then </span>')}</p>
         <ol class="timeline">`;
+      const rests = state.prefs.gentle ? restAfter(list) : new Set();
       list.forEach((st, i) => {
         if (i > 0) {
           const leg = legBetween(list[i - 1], st);
           html += `<li class="leg${leg.move ? ' move' : ''}"><span aria-hidden="true">${leg.move ? '🚶' : '⏸'}</span> ${esc(leg.text)}</li>`;
         }
         html += stopHtml(st, state.brk && st.end > brkFrom && st.start < brkTo);
+        if (rests.has(i)) {
+          html += `<li class="leg rest"><span aria-hidden="true">🌿</span> <strong>Time for a rest.</strong> Two hours of talks in a row.
+            Skip the next one if you need to: “I need a break” saves its talks for later.</li>`;
+        }
       });
       html += '</ol>';
     }
@@ -1681,12 +1903,14 @@
     for (const st of buildStops(liked).stops) perDay[day(st.start)] = (perDay[day(st.start)] || 0) + 1;
     return [
       ['Learn the ropes', 'Finish a round of Myth or Fact.', state.quizDone, '', 'Culture-savvy', '#4a2f7a', '#f8dc86'],
+      ['Bring CHImo home', 'Take CHImo all the way to Pittsburgh (CHI 101).', journeyDone() === JOURNEY.length, `${journeyDone()}/${JOURNEY.length}`, 'Voyager', '#0b4a6e', '#f8dc86'],
       ['Pick your trail', 'Save 5 sessions you are curious about.', liked.length >= 5, `${Math.min(liked.length, 5)}/5`, 'Trailblazer', '#b3122b', '#f8dc86'],
       ['Wander off', 'Save one session CHImo surprised you with.', state.luckyLiked >= 1, '', 'Wanderer', '#6b4fb3', '#f8dc86'],
       ['Plan a full day', 'Have at least 3 stops on one day of your plan.', Object.values(perDay).some((n) => n >= 3), '', 'Day planner', '#263f6e', '#f8dc86'],
       ['Join the herd', 'Go to one herd meetup during a break.', state.went.length >= 1, '', 'Herd member', '#186640', '#f8dc86'],
       ['First handshake', 'Swap codes with one person you did not know.', state.met.length >= 1, '', 'First handshake', '#0b5c64', '#f8dc86'],
       ['Herd of three', 'Shake hands with three people.', state.met.length >= 3, `${Math.min(state.met.length, 3)}/3`, 'Herd of three', '#7a1f3d', '#f8dc86'],
+      ['CHI Bingo', 'Complete a row, column or diagonal on your CHI Bingo card.', bingoLines().length > 0, '', 'Bingo!', '#8a2f00', '#f8dc86'],
     ];
   }
 
@@ -1749,6 +1973,7 @@
       <form method="dialog"><button class="btn" style="width:100%">Put the sign down</button></form>
     </div>`;
     if (dlg.showModal) dlg.showModal();
+    if (!state.seen.sign) { state.seen.sign = true; save(); }
   }
 
   // Ribbons, as worn under the name badge at CHI. Everyone starts with one.
@@ -1789,16 +2014,35 @@
     if (!fresh.length) return;
     for (const m of fresh) state.ribbons.push(m[4]);
     save();
-    let toast = document.querySelector('#toast');
-    if (!toast) { toast = document.createElement('button'); toast.id = 'toast'; toast.type = 'button'; toast.dataset.view = 'badge'; document.body.appendChild(toast); }
     const m = fresh[fresh.length - 1];
     setTimeout(() => setMood(main.querySelector('.chimo'), 'party'), 0); // after the new page is drawn
-    toast.innerHTML = `<span class="toast-label">${fresh.length > 1 ? `${fresh.length} new ribbons` : 'New ribbon'}</span>
-      <span class="ribbon" style="background:${m[5]};color:${m[6]}">${esc(m[4])}</span>`;
+    showToast(`<span class="toast-label">${fresh.length > 1 ? `${fresh.length} new ribbons` : 'New ribbon'}</span>
+      <span class="ribbon" style="background:${m[5]};color:${m[6]}">${esc(m[4])}</span>`, 'badge',
+      `${fresh.length > 1 ? 'New ribbons' : 'New ribbon'}: ${fresh.map((x) => x[4]).join(', ')}`);
+  }
+
+  // The little card in the corner. Tapping it opens `view`.
+  function showToast(html, view, spoken) {
+    let toast = document.querySelector('#toast');
+    if (!toast) { toast = document.createElement('button'); toast.id = 'toast'; toast.type = 'button'; document.body.appendChild(toast); }
+    toast.dataset.view = view;
+    toast.innerHTML = html;
     toast.hidden = false;
-    clearTimeout(checkRibbons.timer);
-    checkRibbons.timer = setTimeout(() => { toast.hidden = true; }, 4500);
-    announce(`${fresh.length > 1 ? 'New ribbons' : 'New ribbon'}: ${fresh.map((x) => x[4]).join(', ')}`);
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => { toast.hidden = true; }, 4500);
+    announce(spoken);
+  }
+
+  // CHImo's journey: when a new step is done, say where he sailed to (once).
+  function checkJourney() {
+    if (!data || !state.onboarded) return;
+    const n = journeyDone();
+    if (n <= state.journeyAt) { state.journeyAt = n; return; }
+    state.journeyAt = n; save();
+    const done = n === JOURNEY.length, place = JOURNEY.filter((j) => j.done()).pop().place;
+    showToast(`<span class="toast-label">${done ? '🎉 CHImo made it!' : '⛵ CHImo sailed on'}</span>
+      <span>${done ? 'He\'s in Pittsburgh, waiting for you.' : `Now near ${esc(place)}. ${n} of ${JOURNEY.length}.`}</span>`, 'journey',
+      done ? 'CHImo made it to Pittsburgh!' : `CHImo sailed to ${place}. Step ${n} of ${JOURNEY.length}.`);
   }
 
   // Update the badge in place, without redrawing the whole Missions page.
@@ -1858,6 +2102,7 @@
       ${T(82, 182, 34, '#2167a7', 'Pittsburgh · with CHImo', 'font-weight="700"')}
       ${state.firstTimer ? `<rect x="80" y="198" width="270" height="50" rx="25" fill="#f4b223"/>${T(215, 233, 28, '#1b2a4a', '🌱 My first CHI', 'font-weight="800" text-anchor="middle"')}` : ''}
       ${chimo}
+      ${bingoLines().length ? `<g transform="rotate(-6 180 290)"><rect x="80" y="262" width="200" height="58" rx="12" fill="#8a2f00" stroke="#f8dc86" stroke-width="4"/>${T(180, 304, 34, '#f8dc86', 'BINGO!', 'font-weight="900" text-anchor="middle" letter-spacing="4"')}</g>` : ''}
       <rect x="40" y="400" width="1000" height="890" rx="36" fill="#ffffff"/>
       ${stat(220, f.liked.length, 'sessions picked')}${stat(540, f.ribbons, 'ribbons')}${stat(860, f.metCount, f.metCount === 1 ? 'donkey met' : 'donkeys met')}
       <path d="M90 600 H990" stroke="#e3e5ee" stroke-width="3"/>
@@ -1936,6 +2181,21 @@
       <button class="btn" data-view="meet" style="width:100%">Meet people</button>`;
   }
 
+  // "What if nobody from my herd turns up?" A herd of one is still a herd: CHImo always has a plan B.
+  function planBHtml(m, h) {
+    const b = planB(m, h);
+    return `<details class="plan-b"><summary>Nobody there? Plan B</summary>
+      <ol class="items">
+        <li>Keep your sign up for 5 minutes. People are often a bit late from the last talk.</li>
+        <li>Still alone? Say hi to someone else standing alone: “Standing alone?” below has a first sentence ready.</li>
+        ${b ? `<li>Or go early to <strong>${esc(b.g.name)}</strong> (${time(b.s.start)}, ${esc(b.s.room || 'room to be announced')}).
+          It's the closest session to ${esc(TOPICS[h.i][0])} after this break, so your herd's people will be in that room.
+          Sit next to someone and ask what brought them.
+          ${state.liked.includes(b.g.id) ? '<span class="small">Already in your plan.</span>'
+            : `<button class="btn small-btn yes" data-act="take" data-id="${b.g.id}">♥ Add to my plan<span class="sr-only">: ${esc(b.g.name)}</span></button>`}</li>` : ''}
+      </ol></details>`;
+  }
+
   // Meet: your herd, its meetups and the handshake. Ribbons for all of this live on the Badge page.
   function renderMeet() {
     const h = myHerd(), t = now();
@@ -1969,7 +2229,8 @@
         ${next ? `<p class="next-meet"><span class="kicker">${next.at <= t ? 'Meeting now' : 'Next meetup'}</span>
             <strong>${next.at <= t ? `until ${time(next.until)}` : esc(relTime(next.at, t))}</strong> · ${esc(h.point)}</p>
           <button class="chip" data-going="${next.key}" aria-pressed="${state.going.includes(next.key)}">I'll be there</button>
-          <button class="chip" data-went="${next.key}" aria-pressed="${state.went.includes(next.key)}">I went</button>`
+          <button class="chip" data-went="${next.key}" aria-pressed="${state.went.includes(next.key)}">I went</button>
+          ${planBHtml(next, h)}`
           : '<p class="next-meet">No more herd meetups in this programme.</p>'}
         <div class="row hero-actions">
           <button class="btn primary" data-act="sign">Hold up my herd sign</button>
@@ -2067,6 +2328,7 @@
 
   function nextIce() {
     iceAt = (iceAt + 1) % iceDeck.length;
+    if (!state.seen.ice) { state.seen.ice = true; save(); checkJourney(); }
     const box = main.querySelector('.ice');
     if (!box) return;
     box.querySelector('#ice-q').textContent = iceDeck[iceAt];
@@ -2086,7 +2348,7 @@
       return;
     }
     const isNew = !state.met.some((m) => m.id === hi.uid);
-    if (isNew) { state.met.push({ id: hi.uid, herd: hi.herd, at: Date.now() }); save(); }
+    if (isNew) { state.met.push({ id: hi.uid, herd: hi.herd, at: Date.now(), ...(hi.firstTimer ? { f: true } : {}) }); save(); }
     if (isNew) announce(`${donkeyFor(hi.uid, hi.herd).name} the donkey joined your herd.`);
     const them = herd(hi.herd);
     const sharedTopics = hi.topics.map((i) => TOPICS[i][0]).filter((n) => state.topics.includes(n));
@@ -2398,6 +2660,12 @@
     if (t.dataset.view) return show(t.dataset.view);
     if (t.id === 'nav-collapse') { state.navCollapsed = !state.navCollapsed; save(); applyNavCollapsed(); return; }
     if (t.dataset.herd) { state.herd = t.dataset.herd; save(); return show('meet'); }
+    if (t.dataset.bingo) return toggleBingo(t);
+    if (t.dataset.journey) {
+      const go = JOURNEY[Number(t.dataset.journey)].go;
+      if (go === 'quiz') return startQuiz('learn');
+      return show(go);
+    }
     if (t.dataset.social) {
       state.social = t.dataset.social; save();
       document.querySelectorAll('[data-social]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.social === state.social)));
@@ -2480,6 +2748,12 @@
         break;
       }
       case 'postcard-save': savePostcard(t); break;
+      case 'gentle': {
+        state.prefs.gentle = !state.prefs.gentle; save();
+        show('plan', { focus: '[data-act="gentle"]' });
+        announce(state.prefs.gentle ? 'Gentle route on: one room per time slot, fewer floor changes, a rest every two hours.' : 'Gentle route off.');
+        break;
+      }
       case 'postcard-share': sharePostcard(t); break;
       case 'demo-why': {
         const open = t.getAttribute('aria-expanded') !== 'true';
@@ -2550,6 +2824,12 @@
       }
     }
   });
+
+  // CHImo's journey: "skim an abstract" = opening "Read more" on a Discover card. (toggle doesn't bubble: capture it.)
+  document.addEventListener('toggle', (e) => {
+    if (view !== 'feed' || state.seen.abstract || !e.target.open || !e.target.closest('main article.card')) return;
+    state.seen.abstract = true; save(); checkJourney();
+  }, true);
 
   document.addEventListener('keydown', (e) => {
     if ((view !== 'feed' && view !== 'quiz') || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
