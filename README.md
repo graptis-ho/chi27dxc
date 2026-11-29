@@ -13,6 +13,13 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
   All 8 cards are in CHI 101.
 - **Right now**: at the top of Discover and My plan on phones (in the sidebar on wide screens): the clock, where you are
   or go next ("Next: Room 114 · P1, in 12 min"), or your break, and when and where your herd meets next.
+- **CHImo's journey to Pittsburgh** (before CHI): 7 small steps (pick topics, play Myth or Fact, save 3 sessions,
+  skim an abstract, learn 3 programme words, practise an opener, hold up your herd sign). Each one sails CHImo one stop
+  further across the same Atlantic map as the story, with a countdown to CHI 2027. Nothing is timed; the Voyager ribbon
+  waits in Pittsburgh. A slim progress line sits at the top of Discover until he arrives.
+- **CHI Bingo** (CHI 101): a 4×4 card of moments every CHI regular knows ("more of a comment than a question", a live
+  demo that doesn't work…). ✨ squares tick themselves from what you do in the app. A full line earns the Bingo! ribbon
+  and a sticker on your postcard.
 - **CHI 101**: Myth or Fact again, plain-language explanations of every session type and of "P1 · Room 114", and survival tips.
   Tapping the coloured type label on any session explains it in place.
 - **CHImo reacts**: ears up when you save a session, down when you skip one, a hop when you earn a ribbon or meet someone.
@@ -22,6 +29,9 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
   "Why this?" shows the words that matched and how the session ranks against all sessions for your interests.
 - **Surprise me**: a session outside your usual trail that few people saved (crowd numbers are simulated for now).
 - **My plan**: saved sessions by day, with a session-hopping suggestion when two overlap.
+- **Gentle route** (switch in My plan, suggested when you're "Recharging"): one room per time slot (no hopping),
+  the session on your current floor when two are close, a rest suggestion after two hours of talks without a 30-minute
+  gap, and walking hints without rushing ("coming in after the first talk is fine").
 - **Find my way back**: "I need a break" in My plan. Pick 15 min, 30 min, 1 hour or the rest of the morning/afternoon.
   CHImo then gives one place to rejoin (time, room, floor), always between talks, and lists the talks you'll miss.
   "Catch up later" saves them to **Catch-up reading**. Your choices are remembered:
@@ -43,6 +53,9 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
   herd meetups in every break of the paper programme, and the QR handshake. The page opens on what matters at a break:
   your herd's next meetup ("in 25 min · the Entrance Hall"), the sign, "Show my code" and today's mood. All meetups and
   how herds work are folded away below.
+  - **Nobody there? Plan B**: what if nobody else from your herd uses the app? Keep the sign up for 5 minutes, then say hi
+    to someone else standing alone (with an opener ready), or go early to the session closest to your herd's topic right
+    after the break, because that's where your herd's people will be. A herd of one still has somewhere to go.
   - **Today I'm…** 🟢 Open to chat, 👂 Happy to listen or 🔋 Recharging: shown on your herd sign and in the sidebar,
     and carried in your handshake code so the other person knows how to approach you.
   - **Donkey herd**: every handshake brings a plush donkey (fur, accessory and name come from the other person's
