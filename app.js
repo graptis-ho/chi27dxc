@@ -25,6 +25,7 @@
   const KEY = 'chimo.v1';
   const blank = () => ({
     onboarded: false, topics: [], liked: [], disliked: [], uid: '', herd: '', going: [], went: [], met: [], luckyLiked: 0, ribbons: [],
+    navCollapsed: false, // sidebar on wide screens: icons only
     // Find my way back: remembered break preferences, the active break, saved talks, demo clock anchor.
     prefs: { sameFloor: false, extraMin: 0 }, brk: null, catchUp: [], demo: null,
   });
@@ -39,6 +40,7 @@
     state.catchUp = (Array.isArray(state.catchUp) ? state.catchUp : []).filter((id, i, a) => Number.isInteger(id) && data.contents[id] && a.indexOf(id) === i);
     const b = state.brk;
     if (!b || b.v !== 1 || !Number.isFinite(b.from) || !Number.isFinite(b.until) || b.until <= b.from) state.brk = null;
+    state.navCollapsed = state.navCollapsed === true;
     const d = state.demo;
     if (!d || !Number.isFinite(d.at) || !Number.isFinite(d.setAt)) state.demo = null;
   }
@@ -48,7 +50,8 @@
   let view = 'intro', step = 0, current = null, said = '', pendingHi = null;
   let groupOf; // content id -> group, for catch-up reading
   let breakOpen = false, demoOpen = false, notice = null, bannerHtml = '';
-  const IN_APP = ['feed', 'plan', 'missions', 'hi', 'trends', 'badge'];
+  const IN_APP = ['feed', 'plan', 'meet', 'hi', 'trends', 'badge'];
+  const TAB_OF = { hi: 'meet' }; // views without a tab of their own light up their parent tab
 
   const $ = (sel) => document.querySelector(sel);
   const main = $('#main');
@@ -438,18 +441,22 @@
   // opts.keepFocus: re-render in place (timer updates); opts.focus: selector to focus instead of the first heading.
   function show(name, opts = {}) {
     const keep = opts.keepFocus ? focusKey(document.activeElement) : null;
+    if (name === 'missions') name = 'meet'; // old name of the Meet page
     view = name;
     const inApp = IN_APP.includes(name);
-    $('#tabs').hidden = !inApp;
+    $('#sidebar').hidden = !inApp;
+    document.body.classList.toggle('with-nav', inApp);
     $('#reset').hidden = !state.onboarded;
+    const tab = TAB_OF[name] || name;
     document.querySelectorAll('#tabs button').forEach((b) => {
-      if (b.dataset.view === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      if (b.dataset.view === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    $('#plan-count').textContent = state.liked.length ? `(${state.liked.length})` : '';
+    $('#plan-count').innerHTML = state.liked.length ? `${state.liked.length}<span class="sr-only"> saved</span>` : '';
     checkRibbons();
-    ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan, missions: renderMissions, badge: renderBadge, hi: renderHi, trends: renderTrends })[name]();
+    ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan, meet: renderMeet, badge: renderBadge, hi: renderHi, trends: renderTrends })[name]();
     renderBanner();
     renderDemoBadge();
+    if (inApp) renderSidebar();
     if (opts.keepFocus) {
       const el = keep && main.querySelector(keep);
       if (el) el.focus({ preventScroll: true });
@@ -489,6 +496,50 @@
     el.innerHTML = html;
     el.hidden = !html;
     if (hadFocus && !html) { const h = main.querySelector('h1, h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+  }
+
+  // ---------- Sidebar (wide screens) ----------
+  // The tab bar and the sidebar are the same <nav>; CSS decides which one you see. Only the wide layout
+  // shows the "Now" card and the herd chip, and only it can be collapsed to icons.
+
+  function applyNavCollapsed() {
+    const c = state.navCollapsed;
+    document.body.classList.toggle('nav-collapsed', c);
+    $('#nav-collapse').setAttribute('aria-expanded', String(!c));
+    // A tooltip only when the label is hidden; otherwise it would just repeat the visible text.
+    document.querySelectorAll('#tabs button').forEach((b) => {
+      if (c) b.title = b.querySelector('.tab-label').textContent; else b.removeAttribute('title');
+    });
+  }
+
+  let nowHtml = '', footHtml = '';
+  function renderSidebar() {
+    if (!data || !win) return;
+    const t = now();
+    let html = `<p class="sb-kicker">${isLive() ? 'Now' : 'Demo time'}</p><p class="sb-clock">${fmt({ weekday: 'short' }).format(t)} ${time(t)}</p>`;
+    if (state.brk) {
+      const r = breakRejoin(state.brk, planStops().stops);
+      html += `<p><span aria-hidden="true">☕</span> Break until <strong>${time(state.brk.until)}</strong></p>`
+        + (r.slot ? `<p class="small">Then ${esc(roomShort(r.slot.stop.s.room))} at ${time(r.at)}</p>` : '');
+    } else {
+      const stops = planStops().stops;
+      const cur = stops.find((x) => x.start <= t && t < x.end), next = stops.find((x) => x.start > t);
+      const st = cur || next;
+      if (st) {
+        const room = /Room\s/.test(st.s.room || '') ? `Room ${roomShort(st.s.room)}` : roomShort(st.s.room);
+        const when = cur ? `until ${time(st.end)}` : (ymdOf(st.start) === ymdOf(t) ? time(st.start) : `${fmt({ weekday: 'short' }).format(st.start)} ${time(st.start)}`);
+        html += `<p><strong>${cur ? 'In' : 'Next'}: ${esc(room)}</strong> <span class="small">${when}</span></p>
+          <p class="small sb-what">${esc(st.s.name)}</p>`;
+      } else {
+        html += `<p class="small">${state.liked.length ? 'Nothing else on your plan.' : 'Save a few sessions and I\'ll show your next stop here.'}</p>`;
+      }
+    }
+    html += '<button type="button" class="link sb-link" data-view="plan">Open my plan</button>';
+    if (html !== nowHtml) { nowHtml = html; $('#now-card').innerHTML = html; }
+    const h = myHerd();
+    const foot = `<button type="button" class="sb-herd" data-view="meet" style="background:${h.bg};color:${h.fg}">
+      <span class="sb-herd-symbol" aria-hidden="true">${h.symbol}</span><span class="sb-text">${esc(h.name)}</span></button>`;
+    if (foot !== footHtml) { footHtml = foot; $('#sb-foot').innerHTML = foot; }
   }
 
   // "Demo time" stays visible in the header on every screen whenever the demo clock is in use.
@@ -562,7 +613,7 @@
       return;
     }
     const g = byId.get(current.id);
-    const why = reasons(g.vec);
+    const why = reasons(g.vec), rank = matchRank(g);
     const intro = said || (current.lucky
       ? 'I got lost and wandered into this one. Not your usual trail, but hear me out.'
       : 'Here\'s one I think you\'d like.');
@@ -570,12 +621,15 @@
     main.innerHTML = `
       ${chimoSays(`<p>${intro}</p>`)}
       <article class="card${current.lucky ? ' lucky' : ''}" aria-labelledby="card-title">
-        <p class="meta">${tag(g.type)}${whenWhere(g)}</p>
+        <div class="meta">${tag(g.type)}${factsHtml(g)}</div>
         <h2 id="card-title">${esc(g.name)}</h2>
-        ${current.lucky
-          ? '<p class="why">Few people have saved this one. <span class="small">(Crowd numbers are simulated in this prototype.)</span></p>'
-          : ''}
-        <p class="why">${why.length ? `Because you seem into: <strong>${why.map(esc).join(', ')}</strong>${risingBadge(why[0])}` : 'A bit outside what you picked so far.'}</p>
+        <div class="why">
+          <p class="why-h">Why this?</p>
+          ${current.lucky ? '<p>Few people have saved this one. <span class="small">(Crowd numbers are simulated in this prototype.)</span></p>' : ''}
+          <p>${why.length ? `Words you seem into: <strong>${why.map(esc).join(', ')}</strong>${risingBadge(why[0])}` : 'A bit outside what you picked so far.'}</p>
+          <div class="match"><span class="match-bar" aria-hidden="true"><span style="width:${rank}%"></span></span>
+            <span class="small">In the top ${Math.max(1, 100 - rank)}% of sessions for your interests</span></div>
+        </div>
         ${itemList(g, 3)}
       </article>
       <div class="row">
@@ -585,7 +639,28 @@
       <div class="row" style="margin-top:10px">
         <button class="btn primary" data-act="lucky">🍀 Surprise me, CHImo</button>
       </div>
-      <p class="hint kbd-hint">Keyboard: ← not for me · → interested</p>`;
+      <p class="hint kbd-hint">Keyboard: ← not for me · → interested</p>
+      <p class="small source">Source: ${esc(data.conference.name)} programme, ${groups.length} sessions. Suggestions come from the words in titles and abstracts, matched to your topics and to what you rate.</p>`;
+  }
+
+  // The facts of a session as a short list: when, how long, where, how many talks.
+  function factsHtml(g) {
+    const s = g.sessions[0], mins = Math.round((s.end - s.start) / 60000);
+    const facts = [
+      `${fmt({ weekday: 'short' }).format(s.start)} ${range(s)}${g.sessions.length > 1 ? ` (+${g.sessions.length - 1} more)` : ''}`,
+      `${mins} min`,
+      s.room || 'Room to be announced',
+      `${g.items.length} ${g.items.length === 1 ? 'talk' : 'talks'}`,
+    ];
+    return `<ul class="facts">${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`;
+  }
+
+  // How close a session is to your profile, as a rank among all sessions: easier to read than a cosine.
+  function matchRank(g) {
+    const mine = score(g.vec);
+    let below = 0;
+    for (const x of groups) if (x !== g && score(x.vec) < mine) below++;
+    return Math.round((100 * below) / Math.max(1, groups.length - 1));
   }
 
   // Session type -> coloured tag (colours live in styles.css as .t-*).
@@ -1242,7 +1317,7 @@
   const HERD_LOOK = [
     ['🦉', '#263f6e', '#fff'], ['🤖', '#f4b223', '#1b2a4a'], ['🌿', '#1f7a4d', '#fff'], ['🕶️', '#6b4fb3', '#fff'],
     ['🎒', '#f07a22', '#1b2a4a'], ['🔐', '#0f6f78', '#fff'], ['🧵', '#e37bb0', '#1b2a4a'], ['🤝', '#2167a7', '#fff'],
-    ['🎲', '#f0605f', '#1b2a4a'], ['📊', '#263f6e', '#fff'], ['🌍', '#1f7a4d', '#fff'], ['🎨', '#e37bb0', '#1b2a4a'],
+    ['🎲', '#f47a79', '#1b2a4a'], ['📊', '#263f6e', '#fff'], ['🌍', '#1f7a4d', '#fff'], ['🎨', '#e37bb0', '#1b2a4a'],
     ['🧶', '#6b4fb3', '#fff'], ['🦾', '#f4b223', '#1b2a4a'], ['🚗', '#f07a22', '#1b2a4a'], ['💼', '#0f6f78', '#fff'], ['⚖️', '#2167a7', '#fff'],
   ];
   // Open areas where a small group can stand and talk. Placeholders until the CHI 2027 venue is known.
@@ -1282,8 +1357,8 @@
       ['Pick your trail', 'Save 5 sessions you are curious about.', liked.length >= 5, `${Math.min(liked.length, 5)}/5`, 'Trailblazer', '#b3122b', '#f8dc86'],
       ['Wander off', 'Save one session CHImo surprised you with.', state.luckyLiked >= 1, '', 'Wanderer', '#6b4fb3', '#f8dc86'],
       ['Plan a full day', 'Have at least 3 stops on one day of your plan.', Object.values(perDay).some((n) => n >= 3), '', 'Day planner', '#263f6e', '#f8dc86'],
-      ['Join the herd', 'Go to one herd meetup during a break.', state.went.length >= 1, '', 'Herd member', '#1f7a4d', '#f8dc86'],
-      ['First handshake', 'Swap codes with one person you did not know.', state.met.length >= 1, '', 'First handshake', '#0f6f78', '#f8dc86'],
+      ['Join the herd', 'Go to one herd meetup during a break.', state.went.length >= 1, '', 'Herd member', '#186640', '#f8dc86'],
+      ['First handshake', 'Swap codes with one person you did not know.', state.met.length >= 1, '', 'First handshake', '#0b5c64', '#f8dc86'],
       ['Herd of three', 'Shake hands with three people.', state.met.length >= 3, `${Math.min(state.met.length, 3)}/3`, 'Herd of three', '#7a1f3d', '#f8dc86'],
     ];
   }
@@ -1372,7 +1447,7 @@
   function checkRibbons() {
     if (!data || !state.onboarded) return;
     const fresh = missionList().filter((m) => m[2] && !state.ribbons.includes(m[4]));
-    $('#ribbon-count').textContent = `(${missionList().filter((m) => m[2]).length + 1})`;
+    $('#ribbon-count').innerHTML = `${missionList().filter((m) => m[2]).length + 1}<span class="sr-only"> ribbons</span>`;
     if (!fresh.length) return;
     for (const m of fresh) state.ribbons.push(m[4]);
     save();
@@ -1397,19 +1472,18 @@
   }
 
   function renderBadge() {
-    const n = missionList().filter((m) => m[2]).length + 1;
+    const n = missionList().filter((m) => m[2]).length + 1, all = missionList().length + 1; // + the First-timer ribbon
     const toast = document.querySelector('#toast');
     if (toast) toast.hidden = true;   // the ribbon is right here, no need to announce it on top
     main.innerHTML = `
-      ${chimoSays(`<h2>Your badge</h2><p><span id="mission-count">${n}</span> of 7 ribbons. Wear them with pride.</p>`)}
+      ${chimoSays(`<h2>Your badge</h2><p><span id="mission-count">${n}</span> of ${all} ribbons. Wear them with pride.</p>`)}
       ${badgeHtml(false)}
-      <button class="btn primary" data-view="missions" style="width:100%">Go to missions</button>`;
+      <button class="btn primary" data-view="meet" style="width:100%">Meet people</button>`;
   }
 
-  function renderMissions() {
+  // Meet: your herd, its meetups and the handshake. Ribbons for all of this live on the Badge page.
+  function renderMeet() {
     const h = myHerd();
-    const list = missionList();
-    const done = list.filter((m) => m[2]).length;
     const mine = state.topics.filter((n) => TOPICS.some((t) => t[0] === n));
     const qr = qrSvg(myLink());
 
@@ -1429,7 +1503,7 @@
     }
 
     main.innerHTML = `
-      ${chimoSays(`<h2>Missions</h2><p>${done} of ${list.length} done. Each one earns a ribbon for your badge. Nobody has to be brave alone.</p>`)}
+      ${chimoSays('<h2>Meet people</h2><p>Find your herd, turn up at a break, swap codes. Nobody has to be brave alone.</p>')}
 
       <section class="card herd-card" aria-labelledby="herd-h">
         <h3 id="herd-h">Your herd</h3>
@@ -1453,7 +1527,9 @@
         ${qr ? `<div class="qr-box">${qr}</div>` : ''}
         <button class="btn" data-act="copy-link" style="width:100%">Copy my handshake link</button>
         <p class="small">Your code shares your topics, your herd and the sessions you saved. No name, no contact details, and nothing is sent to a server.</p>
-        <p class="stamps" aria-label="${state.met.length} handshakes so far">${state.met.map((m) => `<span class="stamp-dot" style="background:${herd(m.herd).bg}" aria-hidden="true">${herd(m.herd).symbol}</span>`).join('') || '<span class="small">No handshakes yet.</span>'}</p>
+        <h4 id="met-h">Your handshakes <span class="count">(${state.met.length})</span></h4>
+        ${state.met.length ? `<ul class="stamps" aria-labelledby="met-h">${state.met.map((m) => `<li class="stamp-dot" style="background:${herd(m.herd).bg}"><span aria-hidden="true">${herd(m.herd).symbol}</span><span class="sr-only">Someone from the ${esc(herd(m.herd).name)}</span></li>`).join('')}</ul>`
+          : '<p class="small">No handshakes yet.</p>'}
       </section>`;
   }
 
@@ -1461,10 +1537,10 @@
     const hi = pendingHi || readHi();
     pendingHi = null;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
-    if (!hi) return renderMissions();
+    if (!hi) return renderMeet();
     if (hi.uid === state.uid) {
       main.innerHTML = chimoSays('<h2>That\'s your own code.</h2><p>Show it to someone else. I believe in you.</p>')
-        + '<button class="btn primary" data-view="missions" style="width:100%">Back to missions</button>';
+        + '<button class="btn primary" data-view="meet" style="width:100%">Back to Meet</button>';
       return;
     }
     const isNew = !state.met.some((m) => m.id === hi.uid);
@@ -1493,7 +1569,7 @@
       ${tip ? `<section class="card lucky"><h3>From their trail</h3>
         <p class="meta">${tag(tip.type)}${whenWhere(tip)}</p><p><strong>${esc(tip.name)}</strong></p>
         <button class="btn yes" data-act="take" data-id="${tip.id}" style="width:100%">♥ Add to my plan</button></section>` : ''}
-      <div class="row"><button class="btn primary" data-view="missions">Now show them my code</button></div>`;
+      <div class="row"><button class="btn primary" data-view="meet">Now show them my code</button></div>`;
   }
 
   window.addEventListener('hashchange', () => {
@@ -1632,7 +1708,7 @@
       ${chimoSays(`<h2>Topic time machine</h2><p>I didn't only get lost on the way to Barcelona. I got lost in time. Here's how your interests travelled through four CHIs: ${route}.</p>`)}
       <section aria-labelledby="tm-topics">
         <h3 id="tm-topics" class="day">Your topics</h3>
-        <p class="small">Share of all CHI contributions that mention each topic.</p>
+        <p class="small">Share of all CHI contributions that mention each topic, per year. The latest year is highlighted.</p>
         ${topicCards || '<p>Pick some topics with “Start over” and I\'ll trace them.</p>'}
       </section>
       <section aria-labelledby="tm-words">
@@ -1645,9 +1721,17 @@
         <p class="small">Fastest-growing words since ${esc(since())}, counting only words mentioned at least ${trends.minMentions || 20} times.</p>
         <ul class="tm-rises">${rising}</ul>
       </section>
-      <p class="small tm-note">Based on how many papers and other contributions mention these words in their title or abstract
-        (${trends.years.map((y, i) => `${y}: ${trends.totals[i].toLocaleString('en-GB')}`).join(', ')}). A rough signal, not a census.
-        Programmes from CHI ${trends.years[0]}–${trends.years[trends.years.length - 1]}. ${esc(trends.attribution)}</p>`;
+      <details class="card method">
+        <summary>How is this measured?</summary>
+        <ul class="items">
+          <li>Each percentage is the share of contributions (papers and everything else in the programme) whose title or abstract mentions the word.
+            Shares, not counts, because the conferences differ in size:
+            ${trends.years.map((y, i) => `${y}: ${trends.totals[i].toLocaleString('en-GB')}`).join(', ')}.</li>
+          <li>“Rising” compares the latest year with ${esc(since())}${trends.smooth ? `, after adding ${trends.smooth} to every count, so a word that was almost absent can't look many times bigger` : ''}.</li>
+          <li>Only words mentioned at least ${trends.minMentions || 20} times in all are ranked. A few academic-writing words that rise for reasons of style are left out.</li>
+        </ul>
+        <p class="small">A rough signal, not a census. Programmes from CHI ${trends.years[0]}–${trends.years[trends.years.length - 1]}. ${esc(trends.attribution)}</p>
+      </details>`;
   }
 
   function timePick(term) {
@@ -1726,6 +1810,7 @@
     }
     const el = document.getElementById('demo-now');
     if (el) el.textContent = nowLabel();
+    if (IN_APP.includes(view)) renderSidebar();
   }
 
   function setCatch(cids, on) {
@@ -1759,7 +1844,8 @@
     const t = e.target.closest('button');
     if (!t) return;
     if (t.dataset.view) return show(t.dataset.view);
-    if (t.dataset.herd) { state.herd = t.dataset.herd; save(); return show('missions'); }
+    if (t.id === 'nav-collapse') { state.navCollapsed = !state.navCollapsed; save(); applyNavCollapsed(); return; }
+    if (t.dataset.herd) { state.herd = t.dataset.herd; save(); return show('meet'); }
     if (t.dataset.going || t.dataset.went) {
       // One answer per meetup: "I'll be there" or "I went", never both. Tapping the active one clears it.
       const list = t.dataset.going ? state.going : state.went, other = t.dataset.going ? state.went : state.going;
@@ -1876,9 +1962,12 @@
 
   // ---------- Start ----------
 
-  document.querySelector('.brand-face').innerHTML = CHIMO.replace('role="img"', 'aria-hidden="true"').replace(/aria-label="[^"]*"/, '');
+  const plainChimo = CHIMO.replace('role="img"', 'aria-hidden="true"').replace(/aria-label="[^"]*"/, '');
+  document.querySelector('.brand-face').innerHTML = plainChimo;
+  document.querySelector('.sb-face').innerHTML = plainChimo;
   load().then(() => {
     migrate();
+    applyNavCollapsed();
     initClock();
     demoFromUrl();
     buildProfile();

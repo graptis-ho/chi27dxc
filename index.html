@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>CHImo – your lost-and-found guide to CHI</title>
   <meta name="description" content="CHImo got lost on the way from Barcelona to Pittsburgh. Now he helps you find your sessions and your people at CHI.">
+  <link rel="preload" href="assets/fonts/AtkinsonHyperlegibleNext-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -21,15 +23,30 @@
 
   <div id="break-banner" class="break-banner" role="region" aria-label="Your break" hidden></div>
 
-  <main id="main" tabindex="-1"></main>
+  <!-- One navigation for every screen size: a tab bar at the bottom of phones,
+       a sidebar from 900px up (the .desk parts only show there). -->
+  <aside id="sidebar" class="sidebar" hidden>
+    <div class="sb-head desk">
+      <span class="sb-brand"><span class="sb-face" aria-hidden="true"></span><span class="sb-text">CHImo</span></span>
+      <button id="nav-collapse" class="sb-collapse" type="button" aria-expanded="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>
+        <span class="sr-only">Menu labels</span>
+      </button>
+    </div>
+    <section id="now-card" class="sb-now desk" aria-label="Right now"></section>
+    <nav id="tabs" class="tabs" aria-label="Sections">
+      <ul>
+        <li><button type="button" data-view="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span class="tab-label">Discover</span></button></li>
+        <li><button type="button" data-view="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="tab-label">My plan</span><span id="plan-count" class="count"></span></button></li>
+        <li><button type="button" data-view="meet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M15.8 14.2c2.4-.2 4.2 1.4 4.7 4.8"/></svg><span class="tab-label">Meet</span></button></li>
+        <li><button type="button" data-view="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M8.6 13.4 7 21l5-2.6 5 2.6-1.6-7.6"/></svg><span class="tab-label">Badge</span><span id="ribbon-count" class="count"></span></button></li>
+        <li><button type="button" data-view="trends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 15l4.5-4.5 3.5 3 6-6.5"/><path d="M15 7h4v4"/></svg><span class="tab-label">Trends</span></button></li>
+      </ul>
+    </nav>
+    <div id="sb-foot" class="sb-foot desk"></div>
+  </aside>
 
-  <nav id="tabs" class="tabs" aria-label="Sections" hidden>
-    <button type="button" data-view="feed">Discover</button>
-    <button type="button" data-view="plan">My plan <span id="plan-count" class="count"></span></button>
-    <button type="button" data-view="missions">Missions</button>
-    <button type="button" data-view="badge">Badge <span id="ribbon-count" class="count"></span></button>
-    <button type="button" data-view="trends">Trends</button>
-  </nav>
+  <main id="main" tabindex="-1"></main>
 
   <div id="live" class="sr-only" aria-live="polite"></div>
 
