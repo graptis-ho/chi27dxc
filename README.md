@@ -49,6 +49,10 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
   ("Room 114 is in the left part of the P1 map. Nearby on the map: 113 and 115.").
   Rooms without a known position open on the whole floor. With "reduce motion" on, the map jumps
   instead of flying and the pin doesn't pulse.
+- **Several herds**: you're in one herd for every topic you picked. They all meet at every break, each at its own spot,
+  so Meet shows the herd you're joining next and "Your other herds meet at the same time" (with their spots and a
+  "Join this one" button). The sidebar lists them all: the one you're joining in its colour, the others as chips.
+  The herd sign, your handshake code and Plan B follow the herd you're joining.
 - **Meet**: your herd (people into the same topic, meeting at the same spot every break), the herd sign,
   herd meetups in every break of the paper programme, and the QR handshake. The page opens on what matters at a break:
   your herd's next meetup ("in 25 min · the Entrance Hall"), the sign, "Show my code" and today's mood. All meetups and
