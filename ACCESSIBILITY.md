@@ -51,6 +51,8 @@ Update it in the same commit as any change that adds, changes or removes one of 
 - **🌱 First CHI**, only if you choose it: on the herd sign and badge, so first-timers can find each other. You can turn it off in Meet.
 - **CHI 101**: Myth or Fact explains unwritten rules (leaving between talks is fine, asking questions as a student is fine), and every session type is explained in plain language, so nobody needs to already know the culture.
 - **Icebreakers** give people who are shy or new a first sentence to say, built from what you have in common.
+- **Less to read at once on phones**: a "Right now" strip answers "where do I go?" without scrolling; Meet opens on the next meetup and folds the rest; the demo clock is one line with its explanation behind "What's this?"; onboarding plays 3 quiz cards instead of 8.
+- **Postcard** preview has a full text alternative (sessions, ribbons, donkeys, topics), and saving falls back from Share to a plain download.
 - **Herds** give people who come alone a fixed place and time to find others with the same interests, without having to sign up.
 - **Missions** (shown as ribbons on the Badge page) break networking into small, optional steps ("Nobody has to be brave alone").
 - **Find my way back** makes taking a break normal: pick how long you need, and CHImo tells you where to rejoin and saves the talks you'll miss for later.
