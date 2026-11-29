@@ -776,9 +776,22 @@
     const foot = `<div class="sb-social" role="group" aria-labelledby="sb-social-h">
         <p class="sb-kicker" id="sb-social-h">Today I'm…</p>
         <div class="sb-social-row">${socialChips('sb')}</div></div>
-      <button type="button" class="sb-herd" data-view="meet" style="background:${h.bg};color:${h.fg}">
-      <span class="sb-herd-symbol" aria-hidden="true">${h.symbol}</span><span class="sb-text">${esc(h.name)}${state.firstTimer ? ' · 🌱 First CHI' : ''}</span></button>`;
+      ${sidebarHerds(h)}`;
     if (foot !== footHtml) { footHtml = foot; $('#sb-foot').innerHTML = foot; }
+  }
+
+  // Every herd you're in. The one you're joining at the next break is in its colour; tap another to join that one.
+  function sidebarHerds(h) {
+    const hs = myHerds(), many = hs.length > 1;
+    return `<div class="sb-herds" role="group" aria-labelledby="sb-herds-h">
+      <p class="sb-kicker" id="sb-herds-h">${many ? `My herds (${hs.length})` : 'My herd'}${state.firstTimer ? ' · 🌱 First CHI' : ''}</p>
+      <button type="button" class="sb-herd" data-herd="${esc(topicOf(h))}"${many ? ' aria-pressed="true"' : ''}
+        style="background:${h.bg};color:${h.fg}" title="${esc(h.name)}${many ? ', joining at the next break' : ''}">
+        <span class="sb-herd-symbol" aria-hidden="true">${h.symbol}</span><span class="sb-text">${esc(h.name)}${many ? '<span class="sb-going">Joining next break</span>' : ''}</span></button>
+      ${many ? `<div class="sb-herd-row">${hs.slice(1).map((x) => `<button type="button" class="sb-herd-chip" data-herd="${esc(topicOf(x))}" aria-pressed="false"
+          style="--herd:${x.bg}" title="${esc(x.name)}: join this one at the next break">
+          <span aria-hidden="true">${x.symbol}</span><span class="sb-text"> ${esc(topicOf(x))}</span></button>`).join('')}</div>` : ''}
+    </div>`;
   }
 
   // "Open to chat / Happy to listen / Recharging": one choice, shown as pressed buttons.
@@ -1875,11 +1888,20 @@
     const look = HERD_LOOK[i % HERD_LOOK.length];
     return { i, name: `${TOPICS[i][0]} herd`, symbol: look[0], bg: look[1], fg: look[2], point: MEET_POINTS[i % MEET_POINTS.length] };
   }
+  // The herd you're joining at the next break (your choice, or your first topic).
   function myHerd() {
     let i = TOPICS.findIndex((t) => t[0] === state.herd);
     if (i < 0) i = TOPICS.findIndex((t) => t[0] === state.topics[0]);
     return herd(Math.max(0, i));
   }
+  // All your herds: one for every topic you picked. They all meet at every break, each at its own spot,
+  // so you can be part of several and pick one per break. The one you're joining comes first.
+  function myHerds() {
+    const cur = myHerd();
+    const all = state.topics.map((n) => TOPICS.findIndex((t) => t[0] === n)).filter((i) => i >= 0).map(herd);
+    return [cur, ...all.filter((x) => x.i !== cur.i)];
+  }
+  const topicOf = (h) => TOPICS[h.i][0];
 
   // Breaks in the main paper grid: that is when the herd gathers.
   function meetups() {
@@ -2198,8 +2220,7 @@
 
   // Meet: your herd, its meetups and the handshake. Ribbons for all of this live on the Badge page.
   function renderMeet() {
-    const h = myHerd(), t = now();
-    const mine = state.topics.filter((n) => TOPICS.some((x) => x[0] === n));
+    const h = myHerd(), t = now(), hs = myHerds(), others = hs.slice(1);
     const qr = qrSvg(myLink());
     const next = nextMeetup(t);
 
@@ -2209,7 +2230,8 @@
     for (const [d, ms] of byDay) {
       meet += `<details class="meet-day"${next && day(next.at) === d ? ' open' : ''}><summary>${d}</summary><ul class="meet-list">${ms.map((m) => `
         <li><p class="time">${time(m.at)}<span class="small"> · until ${time(m.until)}</span></p>
-          <p>Meet at <strong>${esc(h.point)}</strong></p>
+          <p><span aria-hidden="true">${h.symbol}</span> ${esc(topicOf(h))}: <strong>${esc(h.point)}</strong></p>
+          ${others.length ? `<p class="small">${others.map((x) => `<span aria-hidden="true">${x.symbol}</span> ${esc(topicOf(x))}: ${esc(x.point)}`).join(' · ')}</p>` : ''}
           <div class="stop-actions">
             <button class="chip" data-going="${m.key}" aria-pressed="${state.going.includes(m.key)}">I'll be there</button>
             <button class="chip" data-went="${m.key}" aria-pressed="${state.went.includes(m.key)}">I went</button>
@@ -2225,11 +2247,19 @@
       ${chimoSays('<h2>Meet people</h2><p>Your herd, your code, a first sentence. Nobody has to be brave alone.</p>')}
 
       <section class="card meet-hero" aria-labelledby="herd-h">
+        ${others.length ? `<p class="kicker">Joining at the next break · ${hs.length} herds</p>` : ''}
         <div class="herd-badge" style="background:${h.bg};color:${h.fg}"><span class="herd-symbol" aria-hidden="true">${h.symbol}</span><span id="herd-h">${esc(h.name)}</span></div>
         ${next ? `<p class="next-meet"><span class="kicker">${next.at <= t ? 'Meeting now' : 'Next meetup'}</span>
             <strong>${next.at <= t ? `until ${time(next.until)}` : esc(relTime(next.at, t))}</strong> · ${esc(h.point)}</p>
           <button class="chip" data-going="${next.key}" aria-pressed="${state.going.includes(next.key)}">I'll be there</button>
           <button class="chip" data-went="${next.key}" aria-pressed="${state.went.includes(next.key)}">I went</button>
+          ${others.length ? `<div class="other-herds">
+            <p class="kicker" id="oh-h">Your other herds meet at the same time</p>
+            <ul aria-labelledby="oh-h">${others.map((x) => `<li>
+              <span class="oh-dot" style="background:${x.bg};color:${x.fg}" aria-hidden="true">${x.symbol}</span>
+              <span class="oh-text"><strong>${esc(topicOf(x))}</strong><span class="small"> · ${esc(x.point)}${x.point === h.point ? ', right next to yours' : ''}</span></span>
+              <button class="btn small-btn" data-herd="${esc(topicOf(x))}">Join this one<span class="sr-only"> instead: ${esc(x.name)}</span></button></li>`).join('')}</ul>
+          </div>` : ''}
           ${planBHtml(next, h)}`
           : '<p class="next-meet">No more herd meetups in this programme.</p>'}
         <div class="row hero-actions">
@@ -2268,11 +2298,11 @@
       </details>
 
       <details class="card fold">
-        <summary>How herds work${mine.length > 1 ? ' · switch herd' : ''}</summary>
+        <summary>How herds work</summary>
         <p>A herd is a handful of people into the same thing, meeting at the same spot every break. No sign-up. Just turn up.
-          Your herd sign fills the screen with your herd's colour and symbol so the others can spot you.</p>
-        ${mine.length > 1 ? `<p class="small">Switch herd:</p><ul class="topics">${mine.map((n) =>
-          `<li><button class="chip" data-herd="${esc(n)}" aria-pressed="${TOPICS[h.i][0] === n}">${esc(n)}</button></li>`).join('')}</ul>` : ''}
+          You're in one herd for every topic you picked${hs.length > 1 ? ` (${hs.length} for you)` : ''}. They all meet at every break,
+          each at its own spot, so pick the one you feel like that day: the sign, your code and Plan B follow the herd you're joining.</p>
+        <p>Your herd sign fills the screen with your herd's colour and symbol so the others can spot you.</p>
       </details>`;
   }
 
@@ -2659,7 +2689,12 @@
     if (!t) return;
     if (t.dataset.view) return show(t.dataset.view);
     if (t.id === 'nav-collapse') { state.navCollapsed = !state.navCollapsed; save(); applyNavCollapsed(); return; }
-    if (t.dataset.herd) { state.herd = t.dataset.herd; save(); return show('meet'); }
+    if (t.dataset.herd) {
+      state.herd = t.dataset.herd; save();
+      show('meet');
+      announce(`Joining the ${t.dataset.herd} herd at the next break. Your sign and code now show it.`);
+      return;
+    }
     if (t.dataset.bingo) return toggleBingo(t);
     if (t.dataset.journey) {
       const go = JOURNEY[Number(t.dataset.journey)].go;
