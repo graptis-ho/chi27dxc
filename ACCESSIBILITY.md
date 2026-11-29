@@ -8,7 +8,9 @@ Update it in the same commit as any change that adds, changes or removes one of 
 ### Works without a mouse
 - Every action is a real `<button>`, link or form control, so it can be reached with Tab and used with Enter or Space.
 - "Skip to content" link at the top of every page.
-- Discover: ← "Not for me" and → "Interested". The shortcut is ignored in form fields and open dialogs, and holding a key down doesn't repeat it.
+- Discover: ← "Not for me" and → "Interested". Myth or Fact: ← myth, → fact. The shortcuts are ignored in form fields and open dialogs, and holding a key down doesn't repeat them.
+- Swiping a card (Discover, Myth or Fact) is only a shortcut: the same buttons are always there, and a vertical drag still scrolls the page.
+- CHImo's face is a real button ("Ask CHImo for a tip"), and session-type labels are buttons that show their explanation (`aria-expanded`).
 - Floor map ("Fly to the room"): arrow keys move the map, + and − zoom, 0 shows the whole floor, Enter goes back to the room. Buttons do the same for anyone who can't pinch or drag.
 - A visible 3px focus ring on everything (`:focus-visible`).
 - Navigation comes before the content in the page, as a single `<nav>`: a tab bar on phones, a sidebar from 900px.
@@ -18,7 +20,8 @@ Update it in the same commit as any change that adds, changes or removes one of 
 - When the view changes, focus moves to the new heading, so screen-reader users hear where they are.
 - When a timer refreshes the page (live clock, break banner), focus stays on the control you were using.
 - Short updates (link copied, break started, ribbon earned) are read out through a polite live region.
-- Handshakes are a real list under a visible heading ("Your handshakes (2)"), and each one is read as "Someone from the … herd".
+- The donkey herd is a real list under a visible heading ("Your donkey herd (2)"); each donkey is read by name, herd and accessory. The empty "?" places are hidden from screen readers, and the text above says how many are left.
+- Tips, glossary explanations, a new icebreaker card and a donkey joining your herd are also read out through the live region. After a Myth or Fact answer, focus moves to the explanation.
 - Tab counters are read with their meaning ("My plan 6 saved", "Badge 3 ribbons"), not as a bare number.
 - With the sidebar collapsed to icons, every item keeps its name for screen readers and shows it as a tooltip.
 - In Discover, the "match" bar is decorative; the same number is written next to it ("In the top 8% of sessions for your interests").
@@ -28,7 +31,7 @@ Update it in the same commit as any change that adds, changes or removes one of 
 - The page language is set (`lang="en"`), and headings and sections are labelled.
 
 ### Motion
-- Every animation (story, CHImo, confetti, map flights) runs only under `prefers-reduced-motion: no-preference`. With reduced motion the app still works and shows the same information.
+- Every animation (story, CHImo, confetti, map flights, card flips, CHImo's moods, donkeys hopping in) runs only under `prefers-reduced-motion: no-preference`. With reduced motion the app still works and shows the same information; CHImo's moods become still poses (ears up or down).
 
 ### Touch and vision
 - Touch targets are at least 44px, and main buttons 48px.
@@ -43,18 +46,17 @@ Update it in the same commit as any change that adds, changes or removes one of 
 - Phone tab labels are always visible under the icons, not hidden behind a menu.
 
 ### Inclusive by design
-- **No account, no personal data.** Everything stays in the visitor's `localStorage`. The handshake code holds topics, herd and saved sessions, never a name or contact details.
+- **No account, no personal data.** Everything stays in the visitor's `localStorage`. The handshake code holds topics, herd, saved sessions, today's mood and the first-CHI marker, never a name or contact details.
+- **Today I'm…** 🟢 Open to chat, 👂 Happy to listen or 🔋 Recharging: on the herd sign, in the sidebar and in the handshake, for people who find small talk tiring. The other person also gets a hint ("keep it short and sweet").
+- **🌱 First CHI**, only if you choose it: on the herd sign and badge, so first-timers can find each other. You can turn it off in Meet.
+- **CHI 101**: Myth or Fact explains unwritten rules (leaving between talks is fine, asking questions as a student is fine), and every session type is explained in plain language, so nobody needs to already know the culture.
+- **Icebreakers** give people who are shy or new a first sentence to say, built from what you have in common.
 - **Herds** give people who come alone a fixed place and time to find others with the same interests, without having to sign up.
 - **Missions** (shown as ribbons on the Badge page) break networking into small, optional steps ("Nobody has to be brave alone").
 - **Find my way back** makes taking a break normal: pick how long you need, and CHImo tells you where to rejoin and saves the talks you'll miss for later.
 - **Surprise me** shows sessions few people saved, so smaller communities get seen too.
 - **Transparent suggestions**: "Why this?" names the matching words, and Trends explains how its numbers are made, so nothing feels like a black box.
 
-## Planned (from the UI plan, before 4 December)
-- "Open to chat / Prefer to listen / Recharging, just say hi" status on the herd sign, for people who find small talk tiring.
-- 🌱 First CHI marker on the sign and badge, so first-timers can find each other, if they choose to show it.
-- CHI 101 "Myth or Fact" for first-timers, playable with buttons or ←/→. The card flip is skipped under reduced motion.
-- Plain-language explanations of session types (Paper, Panel, SRC…) and of "P1 · Room 114".
 
 ## Still to check
 - Full pass with VoiceOver (iOS) and TalkBack (Android) on real phones, and at 200% text zoom.

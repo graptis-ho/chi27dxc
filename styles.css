@@ -132,7 +132,7 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
 /* Headings get focus from the app (so screen readers announce the new view), never from the user:
    no ring there, or Safari draws one around every title after a tap. */
-h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus { outline: none; }
+h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus, p[tabindex="-1"]:focus { outline: none; }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -757,4 +757,120 @@ dialog { background: var(--surface); color: var(--ink); }
   /* Three pulses, then the ring stays still: nothing on the map keeps moving for long. */
   .pin-ring { animation: pin-pulse 1.4s ease-out 1s 3 both; }
   @keyframes pin-pulse { 0% { transform: scale(.5); opacity: 1; } 70% { transform: scale(1.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+}
+
+/* ---------- CHImo reacts ----------
+   His face is a button (tap for a tip). Moods: happy and party perk the ears up, sad droops them, wow widens
+   the eyes. Without motion the mood is a still pose; with motion it also wiggles or hops once. */
+.chimo .face {
+  padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; color: inherit; font: inherit;
+}
+.chimo .face:focus-visible { outline-offset: 4px; }
+.chimo-svg .ear-l { transform-origin: 85% 95%; }
+.chimo-svg .ear-r { transform-origin: 15% 95%; }
+.mood-happy .ear-l, .mood-party .ear-l { transform: rotate(12deg); }
+.mood-happy .ear-r, .mood-party .ear-r { transform: rotate(-12deg); }
+.mood-sad .ear-l { transform: rotate(-34deg); }
+.mood-sad .ear-r { transform: rotate(34deg); }
+.mood-wow .eyes { transform: scale(1.3); }
+.chimo-tip { margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed var(--line-strong); font-size: .92rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chimo .face svg { transition: transform .15s ease-out; }
+  @media (hover: hover) { .chimo .face:hover svg { transform: rotate(-4deg) scale(1.04); } }
+  .mood-happy .ear-l, .mood-party .ear-l { animation: perk-l .7s ease-out both; }
+  .mood-happy .ear-r, .mood-party .ear-r { animation: perk-r .7s ease-out both; }
+  .mood-sad .ear-l { animation: droop-l .6s ease-out both; }
+  .mood-sad .ear-r { animation: droop-r .6s ease-out both; }
+  .mood-wow .eyes { animation: wow .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+  .mood-party .face svg { animation: hop .45s ease-out 2; }
+  @keyframes perk-l { 0% { transform: rotate(0); } 40% { transform: rotate(18deg); } 65% { transform: rotate(6deg); } 100% { transform: rotate(12deg); } }
+  @keyframes perk-r { 0% { transform: rotate(0); } 40% { transform: rotate(-18deg); } 65% { transform: rotate(-6deg); } 100% { transform: rotate(-12deg); } }
+  @keyframes droop-l { from { transform: rotate(0); } to { transform: rotate(-34deg); } }
+  @keyframes droop-r { from { transform: rotate(0); } to { transform: rotate(34deg); } }
+  @keyframes wow { from { transform: scale(1); } to { transform: scale(1.3); } }
+  @keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-12px) rotate(-3deg); } }
+}
+
+/* ---------- First CHI? and Myth or Fact ---------- */
+.first-pick { display: flex; flex-direction: column; gap: 10px; }
+.first-pick .btn { width: 100%; }
+.steps span.done { background: var(--green); opacity: 1; }
+.quiz-card {
+  min-height: 190px; display: flex; flex-direction: column; justify-content: center; text-align: center;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.quiz-kicker { font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: .4em; }
+.quiz-q { font-size: 1.3rem; font-weight: 700; line-height: 1.35; margin: 0; text-wrap: balance; }
+.quiz-card.flipped { user-select: text; -webkit-user-select: text; }
+.quiz-card.flipped .quiz-q { font-size: 1.05rem; color: var(--muted); }
+.quiz-a { text-align: left; margin: 14px 0 0; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.quiz-intro { --tint: var(--notice-bg); --accent: var(--green); background: var(--tint); box-shadow: inset 5px 0 0 var(--accent), var(--shadow-1); padding-left: 22px; }
+
+/* Cards you can swipe: Discover and the quiz. Leaning shows where the card will go. */
+main article.card, .quiz-card { touch-action: pan-y; }
+.card.dragging { cursor: grabbing; }
+.card.lean-r { box-shadow: inset 0 0 0 3px var(--yes), var(--shadow-2); }
+.card.lean-l { box-shadow: inset 0 0 0 3px var(--no), var(--shadow-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .card:not(.dragging) { transition: transform .2s ease-out; }
+  .quiz-card.flipped { animation: flip .45s ease-out; }
+  @keyframes flip { from { transform: perspective(800px) rotateY(80deg); opacity: .4; } to { transform: none; opacity: 1; } }
+}
+
+/* ---------- What does this word mean? ---------- */
+.tag-btn {
+  border: 0; font-family: inherit; line-height: 1.4; cursor: help; min-height: 24px; padding: 3px 10px;
+  text-decoration: underline dotted; text-underline-offset: 3px;
+}
+.explain {
+  display: flex; gap: 10px; align-items: flex-start; margin: 8px 0 10px; padding: 10px 12px;
+  border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); font-size: .9rem;
+}
+.explain p { margin: 0; }
+.explain-face { flex: 0 0 34px; }
+.explain-face svg { width: 34px; height: auto; display: block; }
+.glossary { margin: 8px 0 0; }
+.glossary > div { padding: 10px 0; border-top: 1px solid var(--line); }
+.glossary dt { margin-bottom: 4px; }
+.glossary dd { margin: 0; font-size: .92rem; }
+
+/* ---------- How social do you feel today? ---------- */
+.social-pick { margin: 10px 0 12px; }
+.social-chip[aria-pressed="true"]::before { content: none; }
+.social-chip[aria-pressed="true"] { font-weight: 800; }
+.first-hint { font-size: .9rem; background: var(--notice-bg); border-radius: var(--radius-sm); padding: 8px 12px; }
+.their-status { font-weight: 700; margin: 12px 0 4px; }
+.badge-first, .sign-first { font-weight: 800; margin: 2px 0; }
+.sign-first { font-size: 1.2rem; margin: 0; }
+@media (min-width: 900px) {
+  .sb-social { margin-bottom: 10px; }
+  .sb-social .sb-kicker { margin: 0 0 6px 4px; }
+  .sb-social-row { display: flex; gap: 6px; }
+  .sb-social-row .chip { flex: 1; min-height: 40px; padding: 4px; font-size: 1.1rem; }
+  .nav-collapsed .sb-social { display: none; }
+}
+
+/* ---------- Donkey herd ---------- */
+.herd-grid { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.donkey-card, .donkey-slot {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px;
+  padding: 10px 6px; border-radius: var(--radius-sm); background: var(--surface-2); min-height: 126px;
+}
+.donkey-card svg { width: 64px; height: auto; }
+.donkey-name { font-weight: 800; }
+.donkey-card .small { font-size: .75rem; line-height: 1.25; }
+.donkey-slot { justify-content: center; background: none; border: 2px dashed var(--line-strong); color: var(--muted); font-size: 1.6rem; font-weight: 800; }
+.donkey-join { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.donkey-join svg { width: 92px; height: auto; flex: 0 0 92px; }
+.donkey-join p { margin: 0; }
+
+/* ---------- Icebreakers ---------- */
+.ice { background: var(--surface-2); border-radius: var(--radius-sm); padding: 14px; margin-top: 8px; }
+.ice-q { font-size: 1.15rem; font-weight: 700; line-height: 1.35; margin: 0 0 12px; }
+.ice-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .ice.flip { animation: flip .4s ease-out; }
+  .donkey-join.new svg { animation: hop-in .8s cubic-bezier(.2, 1.5, .4, 1) both; }
+  @keyframes hop-in { 0% { transform: translateX(-60px) translateY(0) rotate(-10deg); opacity: 0; } 50% { transform: translateX(-10px) translateY(-18px); opacity: 1; } 100% { transform: none; } }
 }

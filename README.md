@@ -8,8 +8,14 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
 ## What works today
 
 - **Animated story** of how CHImo ended up in Pittsburgh.
+- **First CHI?** After the story, CHImo asks. First-timers play **Myth or Fact** (8 cards about how CHI works:
+  session hopping, the hallway track, Q&A, ribbons…), earn the Culture-savvy ribbon and get a 🌱 on their herd sign and badge.
+- **CHI 101**: Myth or Fact again, plain-language explanations of every session type and of "P1 · Room 114", and survival tips.
+  Tapping the coloured type label on any session explains it in place.
+- **CHImo reacts**: ears up when you save a session, down when you skip one, a hop when you earn a ribbon or meet someone.
+  Tap his face anywhere for a tip.
 - **Interests**: pick a few topics to start.
-- **Discover**: one session at a time, "Interested" / "Not for me". Rejected sessions never come back and every choice shapes the next suggestion.
+- **Discover**: one session at a time, "Interested" / "Not for me" (buttons, ← / →, or swipe the card). Rejected sessions never come back and every choice shapes the next suggestion.
   "Why this?" shows the words that matched and how the session ranks against all sessions for your interests.
 - **Surprise me**: a session outside your usual trail that few people saved (crowd numbers are simulated for now).
 - **My plan**: saved sessions by day, with a session-hopping suggestion when two overlap.
@@ -32,12 +38,20 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
   instead of flying and the pin doesn't pulse.
 - **Meet**: your herd (people into the same topic, meeting at the same spot every break), the herd sign,
   herd meetups in every break of the paper programme, and the QR handshake.
+  - **Today I'm…** 🟢 Open to chat, 👂 Happy to listen or 🔋 Recharging: shown on your herd sign and in the sidebar,
+    and carried in your handshake code so the other person knows how to approach you.
+  - **Donkey herd**: every handshake brings a plush donkey (fur, accessory and name come from the other person's
+    random code; the shirt is their herd colour).
+  - **Icebreakers**: after a handshake, a deck of questions built from what you share (same sessions, same topics,
+    both first-timers), then general openers. "Standing alone?" deals openers before you've met anyone.
+  - Handshake codes are now `v2~uid~herd~topics~likes~flags` (flags: `f` first CHI, `l` listen, `r` recharging).
+    `v1` links still work.
 - **Badge**: a CHI-style badge with a ribbon for every mission you complete.
 - **Trends (topic time machine)**: how your topics and words grew or faded across CHI 2023–2026
   (Hamburg, Honolulu, Yokohama, Barcelona), the fastest-rising words at CHI, and a session to match.
   Shares are the fraction of contributions whose title or abstract mentions a word: a rough signal, not a census.
-- **Layout**: a tab bar on phones (Discover, My plan, Meet, Badge, Trends); from 900px a sidebar with a "Now" card
-  (current or next stop, or your break), collapsible to icons. Light and dark mode follow the system setting.
+- **Layout**: a tab bar on phones (Discover, My plan, Meet, CHI 101, Badge, Trends); from 900px a sidebar with a "Now" card
+  (current or next stop, or your break) and your "Today I'm…" status, collapsible to icons. Light and dark mode follow the system setting.
 
 Accessibility and inclusion features, done and planned, are listed in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
