@@ -16,6 +16,61 @@
      'I swapped my barretina for a ball cap and learned my way around. I\'ve been waiting in Pittsburgh for you. Tell me what you\'re into.'],
   ];
 
+  // CHI culture for first-timers: Myth or Fact. Kept general on purpose: true at most CHIs, nothing invented about 2027.
+  const CULTURE = [
+    { q: 'You have to sit through a whole session once you are in.', fact: false,
+      a: 'Myth. A paper session is a row of short talks. Slipping in or out between two talks is normal, and nobody will look twice. Just don\'t leave in the middle of one.' },
+    { q: 'Coffee breaks are half the conference.', fact: true,
+      a: 'Fact. People call it the "hallway track". Many collaborations start at the coffee table, not in the talks.' },
+    { q: 'Only senior researchers ask questions after a talk.', fact: false,
+      a: 'Myth. Students ask great questions too. Say your name, keep it short, and it\'s fine to start with "I\'m new to this area, but…".' },
+    { q: 'It\'s rude to walk up to someone you don\'t know.', fact: false,
+      a: 'Myth. Everyone came to meet people. "What are you working on?" is the most normal opener at CHI.' },
+    { q: 'The ribbons under people\'s badges mean something.', fact: true,
+      a: 'Fact. Ribbons say who people are or what they do, like a first-timer, a volunteer or a speaker. A great excuse to start talking.' },
+    { q: 'You need to see as many talks as you can to get your money\'s worth.', fact: false,
+      a: 'Myth. Plan breaks. A rested you remembers more and talks to more people. Most talks have a paper you can read later.' },
+    { q: 'At demos and posters you can talk to the people who built the work.', fact: true,
+      a: 'Fact. It\'s the easiest place to have a real conversation: ask them what surprised them.' },
+    { q: 'Student volunteers are there to help you find your way.', fact: true,
+      a: 'Fact. They keep the conference running and know where things are. Ask them, they\'re usually glad to help.' },
+  ];
+
+  // What a session type means, for people who have never read a conference programme.
+  const GLOSSARY = {
+    Paper: 'Peer-reviewed research. A paper session bundles a few short talks on one theme, with questions after each. Coming in or leaving between talks is normal.',
+    Workshop: 'A small, hands-on meeting on one theme, often a half or full day. Many need you to register or apply beforehand, so check before you go.',
+    Panels: 'A few experts discuss one question on stage and the audience joins in. A quick way to hear several views at once.',
+    'Meet-Ups': 'An informal get-together for a community or topic. No slides, no paper: you come to talk.',
+    Journals: 'Talks about papers already published in a journal (such as ACM TOCHI), presented at CHI.',
+    'Plenary and Keynote': 'A talk for the whole conference, in the biggest room. Usually nothing else runs at the same time.',
+    'SIGCHI Awards': 'Talks by people who won this year\'s SIGCHI awards for their work and impact.',
+    'Interactive Demos': 'Working prototypes you can try yourself, with the people who built them right there.',
+    'Student Research Competition': 'Students present their research, and a jury picks the best. A good place to see new ideas early.',
+  };
+  const ROOM_HINT = 'Codes like P1 or M2 are floors; the room comes after. In My plan, "Show floor map" points to it.';
+
+  // Little things CHImo says when you tap him.
+  const TIPS = [
+    'Bring a water bottle. Conference centres are dry and talks are long.',
+    'It\'s fine to skip a session. Nobody is checking.',
+    'Stuck alone? Look for someone else standing alone. They\'re hoping you\'ll say hi.',
+    'Can\'t decide between two talks? Go to one, read the other paper later.',
+    'Write one sentence after each talk you liked. Future you will thank you.',
+    'Lunch queues are a great place to meet people. Everyone is waiting anyway.',
+    'Questions after a talk: name, one sentence of context, one question. Done.',
+    'Feeling drained? Set your status to "Recharging" in Meet. I\'ll tell people to keep it short.',
+    'Swap handshake codes instead of business cards. Nothing goes to a server.',
+    'The person next to you in a talk picked the same session. That\'s already something in common.',
+  ];
+
+  // How social you feel today: shown on your herd sign and carried in your handshake code.
+  const SOCIAL = {
+    open: { icon: '🟢', label: 'Open to chat', sign: 'Open to chat. Come say hi!', code: '' },
+    listen: { icon: '👂', label: 'Happy to listen', sign: 'Happy to listen. Ask me something easy!', code: 'l' },
+    recharge: { icon: '🔋', label: 'Recharging', sign: 'Recharging. A wave is perfect.', code: 'r' },
+  };
+
   // Topics (name + seed words) live in data/topics.json, shared with scripts/build_trends.py.
   // Seed words must exist in the programme vocabulary. Order matters: herds and handshake codes use the index.
   let TOPICS = [];
@@ -26,6 +81,8 @@
   const blank = () => ({
     onboarded: false, topics: [], liked: [], disliked: [], uid: '', herd: '', going: [], went: [], met: [], luckyLiked: 0, ribbons: [],
     navCollapsed: false, // sidebar on wide screens: icons only
+    // Newcomers and meeting people: first CHI or not (null = not asked), Myth or Fact, how social you feel today.
+    firstTimer: null, quizDone: false, quizBest: 0, social: 'open',
     // Find my way back: remembered break preferences, the active break, saved talks, demo clock anchor.
     prefs: { sameFloor: false, extraMin: 0 }, brk: null, catchUp: [], demo: null,
   });
@@ -41,6 +98,10 @@
     const b = state.brk;
     if (!b || b.v !== 1 || !Number.isFinite(b.from) || !Number.isFinite(b.until) || b.until <= b.from) state.brk = null;
     state.navCollapsed = state.navCollapsed === true;
+    if (state.firstTimer !== true && state.firstTimer !== false) state.firstTimer = null;
+    state.quizDone = state.quizDone === true;
+    state.quizBest = Number.isInteger(state.quizBest) && state.quizBest >= 0 && state.quizBest <= CULTURE.length ? state.quizBest : 0;
+    if (!SOCIAL[state.social]) state.social = 'open';
     const d = state.demo;
     if (!d || !Number.isFinite(d.at) || !Number.isFinite(d.setAt)) state.demo = null;
   }
@@ -50,8 +111,11 @@
   let view = 'intro', step = 0, current = null, said = '', pendingHi = null;
   let groupOf; // content id -> group, for catch-up reading
   let breakOpen = false, demoOpen = false, notice = null, bannerHtml = '';
-  const IN_APP = ['feed', 'plan', 'meet', 'hi', 'trends', 'badge'];
-  const TAB_OF = { hi: 'meet' }; // views without a tab of their own light up their parent tab
+  const IN_APP = ['feed', 'plan', 'meet', 'hi', 'trends', 'badge', 'learn', 'quiz'];
+  const TAB_OF = { hi: 'meet', quiz: 'learn' }; // views without a tab of their own light up their parent tab
+  let saidMood = '';   // CHImo's mood for the next Discover card
+  let quiz = null;     // Myth or Fact in progress: { i, score, answer, from }
+  let iceDeck = [], iceAt = 0; // the icebreaker cards on screen
 
   const $ = (sel) => document.querySelector(sel);
   const main = $('#main');
@@ -261,6 +325,44 @@
 
   const CHIMO = `<svg class="chimo-svg" viewBox="0 0 120 132" role="img" aria-label="CHImo, a small grey plush donkey in a gold baseball cap and a white CHI 2027 shirt">
     ${PART.ears}${PART.jacket}${PART.head}${PART.cap}</svg>`;
+  // The same CHImo, hidden from screen readers, for places where a button or heading already names him.
+  const CHIMO_PLAIN = CHIMO.replace('role="img"', 'aria-hidden="true"').replace(/aria-label="[^"]*"/, '');
+
+  // ---------- Donkey herd: every handshake brings a new plush donkey ----------
+  // Fur, accessory and name come from the other person's random code, so the same person is always the same donkey.
+  // Their shirt has the colour of their herd. Nothing about the person is stored apart from that random code.
+  // Illustration colours only (no text on them), so objects rather than [background, text] pairs for check_contrast.js.
+  const FURS = [{ head: '#b3b5b8', ear: '#a3a5a8' }, { head: '#8a6e57', ear: '#7a5f4a' }, { head: '#d7c7b0', ear: '#c4b39b' },
+    { head: '#6c6c74', ear: '#5b5b63' }, { head: '#c08a5b', ear: '#a9774c' }];
+  const DONKEY_NAMES = ['Pierogi', 'Primanti', 'Incline', 'Bridget', 'Allegheny', 'Mona', 'Duquesne', 'Heinz', 'Yinzer',
+    'Kennywood', 'Fern', 'Polka', 'Rivers', 'Strip', 'Oakland', 'Sprinkles', 'Pickle', 'Waffles'];
+  const ACCESSORY = {
+    glasses: () => '<g fill="none" stroke="#1d1b16" stroke-width="2.5"><circle cx="47" cy="70" r="8.5"/><circle cx="73" cy="70" r="8.5"/><path d="M55.5 70h9"/></g>',
+    bow: (c) => `<path d="M60 36l-13-8v16zM60 36l13-8v16z" fill="${c}" stroke="#1d1b16" stroke-width="1.5" stroke-linejoin="round"/><circle cx="60" cy="36" r="4" fill="${c}" stroke="#1d1b16" stroke-width="1.5"/>`,
+    scarf: (c) => `<path d="M33 104q27 13 54 0v10q-27 13-54 0z" fill="${c}" stroke="#1d1b16" stroke-width="1.5"/><path d="M72 112l7 18-10-2z" fill="${c}" stroke="#1d1b16" stroke-width="1.5"/>`,
+    headphones: (c) => `<path d="M28 72q0-40 32-40t32 40" fill="none" stroke="#1d1b16" stroke-width="4"/><rect x="22" y="64" width="11" height="18" rx="5" fill="${c}" stroke="#1d1b16" stroke-width="1.5"/><rect x="87" y="64" width="11" height="18" rx="5" fill="${c}" stroke="#1d1b16" stroke-width="1.5"/>`,
+    beanie: (c) => `<path d="M31 56c0-23 13-33 29-33s29 10 29 33z" fill="${c}" stroke="#1d1b16" stroke-width="1.5"/><rect x="29" y="51" width="62" height="9" rx="4.5" fill="${c}" stroke="#1d1b16" stroke-width="1.5"/><circle cx="60" cy="22" r="5.5" fill="#fff" stroke="#1d1b16" stroke-width="1.5"/>`,
+    flower: (c) => `<g transform="translate(86 44)">${[0, 72, 144, 216, 288].map((a) => `<circle cx="${(6 * Math.cos(a * Math.PI / 180)).toFixed(1)}" cy="${(6 * Math.sin(a * Math.PI / 180)).toFixed(1)}" r="4.5" fill="${c}" stroke="#1d1b16" stroke-width="1"/>`).join('')}<circle r="3.5" fill="#f4b223" stroke="#1d1b16" stroke-width="1"/></g>`,
+  };
+  const ACC_NAMES = { glasses: 'round glasses', bow: 'a bow', scarf: 'a scarf', headphones: 'headphones', beanie: 'a beanie', flower: 'a flower' };
+
+  const hashOf = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+  function donkeyFor(uid, herdIndex) {
+    const h = hashOf(uid), acc = Object.keys(ACCESSORY);
+    return {
+      fur: FURS[h % FURS.length], accessory: acc[(h >>> 4) % acc.length],
+      name: DONKEY_NAMES[(h >>> 9) % DONKEY_NAMES.length], herd: herd(herdIndex),
+    };
+  }
+
+  function donkeySvg(v) {
+    const c = v.herd.bg;
+    const ears = PART.ears.replace(/#a3a5a8/g, v.fur.ear);
+    const head = PART.head.replace('#b3b5b8', v.fur.head);
+    const shirt = `<path d="M20 132c0-21 17-31 40-31s40 10 40 31z" fill="${c}" stroke="#1d1b16" stroke-width="1.5"/>`;
+    return `<svg class="chimo-svg donkey" viewBox="0 0 120 132" aria-hidden="true">${ears}${shirt}${head}${ACCESSORY[v.accessory](c)}</svg>`;
+  }
 
   // CHImo placed inside a scene: x, y, width and which parts he wears.
   const chimoAt = (x, y, w, parts) =>
@@ -423,8 +525,30 @@
     </svg>`,
   ];
 
-  const chimoSays = (html, big) =>
-    `<div class="chimo${big ? ' big' : ''}"><div class="face">${CHIMO}</div><div class="bubble">${html}</div></div>`;
+  // CHImo with a speech bubble. mood: happy | sad | wow | party (ears, eyes and a hop; a still pose with reduced motion).
+  // His face is a button: tap it for a tip.
+  const chimoSays = (html, big, mood) =>
+    `<div class="chimo${big ? ' big' : ''}${mood ? ` mood-${mood}` : ''}">
+      <button type="button" class="face" data-act="chimo-tip" aria-label="Ask CHImo for a tip">${CHIMO_PLAIN}</button>
+      <div class="bubble">${html}</div></div>`;
+
+  let tipAt = -1;
+  function chimoTip(btn) {
+    tipAt = (tipAt + 1 + Math.floor(Math.random() * (TIPS.length - 1))) % TIPS.length;
+    const box = btn.closest('.chimo'), bubble = box.querySelector('.bubble');
+    let p = bubble.querySelector('.chimo-tip');
+    if (!p) { p = document.createElement('p'); p.className = 'chimo-tip'; bubble.appendChild(p); }
+    p.innerHTML = `<span aria-hidden="true">💡</span> ${esc(TIPS[tipAt])}`;
+    setMood(box, 'wow');
+    announce(`CHImo's tip: ${TIPS[tipAt]}`);
+  }
+  // Restart a mood on an existing CHImo (so the same mood twice still moves).
+  function setMood(box, mood) {
+    if (!box) return;
+    box.classList.remove('mood-happy', 'mood-sad', 'mood-wow', 'mood-party');
+    void box.offsetWidth;
+    box.classList.add(`mood-${mood}`);
+  }
 
   // ---------- Views ----------
 
@@ -443,7 +567,7 @@
     const keep = opts.keepFocus ? focusKey(document.activeElement) : null;
     if (name === 'missions') name = 'meet'; // old name of the Meet page
     view = name;
-    const inApp = IN_APP.includes(name);
+    const inApp = IN_APP.includes(name) && state.onboarded; // the quiz is also part of onboarding, without the menu
     $('#sidebar').hidden = !inApp;
     document.body.classList.toggle('with-nav', inApp);
     $('#reset').hidden = !state.onboarded;
@@ -452,8 +576,11 @@
       if (b.dataset.view === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     $('#plan-count').innerHTML = state.liked.length ? `${state.liked.length}<span class="sr-only"> saved</span>` : '';
+    $('#learn-new').innerHTML = state.quizDone ? '' : 'New<span class="sr-only">: Myth or Fact not played yet</span>';
     checkRibbons();
-    ({ intro: renderIntro, topics: renderTopics, feed: renderFeed, plan: renderPlan, meet: renderMeet, badge: renderBadge, hi: renderHi, trends: renderTrends })[name]();
+    ({ intro: renderIntro, first: renderFirst, topics: renderTopics, feed: renderFeed, plan: renderPlan, meet: renderMeet, badge: renderBadge,
+      hi: renderHi, trends: renderTrends, learn: renderLearn, quiz: renderQuiz })[name]();
+    if (name === 'feed' || name === 'quiz') attachSwipe();
     renderBanner();
     renderDemoBadge();
     if (inApp) renderSidebar();
@@ -537,10 +664,19 @@
     html += '<button type="button" class="link sb-link" data-view="plan">Open my plan</button>';
     if (html !== nowHtml) { nowHtml = html; $('#now-card').innerHTML = html; }
     const h = myHerd();
-    const foot = `<button type="button" class="sb-herd" data-view="meet" style="background:${h.bg};color:${h.fg}">
-      <span class="sb-herd-symbol" aria-hidden="true">${h.symbol}</span><span class="sb-text">${esc(h.name)}</span></button>`;
+    const foot = `<div class="sb-social" role="group" aria-labelledby="sb-social-h">
+        <p class="sb-kicker" id="sb-social-h">Today I'm…</p>
+        <div class="sb-social-row">${socialChips('sb')}</div></div>
+      <button type="button" class="sb-herd" data-view="meet" style="background:${h.bg};color:${h.fg}">
+      <span class="sb-herd-symbol" aria-hidden="true">${h.symbol}</span><span class="sb-text">${esc(h.name)}${state.firstTimer ? ' · 🌱 First CHI' : ''}</span></button>`;
     if (foot !== footHtml) { footHtml = foot; $('#sb-foot').innerHTML = foot; }
   }
+
+  // "Open to chat / Happy to listen / Recharging": one choice, shown as pressed buttons.
+  // where = 'sb' (sidebar: icon only, the name in a tooltip and for screen readers) or 'meet' (icon and name).
+  const socialChips = (where) => Object.entries(SOCIAL).map(([k, s]) =>
+    `<button type="button" class="chip social-chip" data-social="${k}" aria-pressed="${state.social === k}"${where === 'sb' ? ` title="${s.label}"` : ''}>
+      <span aria-hidden="true">${s.icon}</span><span class="${where === 'sb' ? 'sr-only' : ''}"> ${s.label}</span></button>`).join('');
 
   // "Demo time" stays visible in the header on every screen whenever the demo clock is in use.
   function renderDemoBadge() {
@@ -571,6 +707,123 @@
         `<li><button type="button" class="chip" data-topic="${esc(name)}" aria-pressed="${state.topics.includes(name)}">${esc(name)}</button></li>`).join('')}</ul>
       <button class="btn primary" data-act="topics-done" ${state.topics.length ? '' : 'disabled'} style="width:100%">Show me sessions</button>
       <p class="hint">Pick at least one. You can change these later with “Start over”.</p>`;
+  }
+
+  // ---------- First CHI? ----------
+
+  function renderFirst() {
+    main.innerHTML = `
+      ${chimoSays('<h2>Is this your first CHI?</h2><p>No wrong answer. First-timers get a quick game about how CHI works, and a 🌱 on their herd sign so other first-timers can find them.</p>', true)}
+      <div class="first-pick">
+        <button class="btn primary" data-act="first-yes">🌱 Yes, my first CHI</button>
+        <button class="btn" data-act="first-no">I've been before</button>
+      </div>
+      <p class="hint">You can change this later in Meet.</p>`;
+  }
+
+  // ---------- CHI 101: Myth or Fact, and what the programme words mean ----------
+
+  function renderLearn() {
+    const played = state.quizDone;
+    main.innerHTML = `
+      ${chimoSays('<h2>CHI 101</h2><p>Everything I wish someone had told me before my first CHI. Well, before my first <em>attempt</em>.</p>')}
+      <section class="card quiz-intro" aria-labelledby="mof-h">
+        <h3 id="mof-h">Myth or Fact?</h3>
+        <p>${CULTURE.length} things people believe about CHI. Guess, then I'll tell you how it really works. About two minutes.</p>
+        ${played ? `<p class="small">Your best: ${state.quizBest} of ${CULTURE.length}.</p>` : ''}
+        <button class="btn primary block" data-act="quiz-start">${played ? 'Play again' : 'Play Myth or Fact'}</button>
+      </section>
+      <section class="card" aria-labelledby="gl-h">
+        <h3 id="gl-h">Words in the programme</h3>
+        <p class="small">Tap the coloured label on any session to see these again.</p>
+        <dl class="glossary">${Object.entries(GLOSSARY).map(([k, v]) => `<div><dt>${tag(k, true)}</dt><dd>${esc(v)}</dd></div>`).join('')}
+          <div><dt><span class="tag">P1 · Room 114</span></dt><dd>${esc(ROOM_HINT)}</dd></div></dl>
+      </section>
+      <section class="card" aria-labelledby="tips-h">
+        <h3 id="tips-h">Little survival tips</h3>
+        <ul class="items">${TIPS.slice(0, 6).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+        <p class="small">Tap me anywhere in the app for more.</p>
+      </section>`;
+  }
+
+  function startQuiz(from) {
+    quiz = { i: 0, score: 0, answer: null, from };
+    show('quiz');
+  }
+
+  function answerQuiz(saysFact) {
+    if (!quiz || quiz.answer !== null || quiz.i >= CULTURE.length) return;
+    quiz.answer = saysFact;
+    if (saysFact === CULTURE[quiz.i].fact) quiz.score++;
+    show('quiz', { focus: '#quiz-verdict' });
+  }
+
+  function renderQuiz() {
+    if (!quiz) quiz = { i: 0, score: 0, answer: null, from: 'learn' };
+    const n = CULTURE.length;
+    const dots = `<div class="steps quiz-steps" aria-hidden="true">${CULTURE.map((_, i) => `<span class="${i < quiz.i ? 'done' : i === quiz.i ? 'on' : ''}"></span>`).join('')}</div>`;
+
+    if (quiz.i >= n) { // the end
+      const s = quiz.score, great = s >= n - 1;
+      const line = great ? 'You know CHI better than I did after three of them.' : s >= n / 2 ? 'Not bad at all. You\'ll fit right in.' : 'That\'s why we play. Now you know more than most first-timers.';
+      main.innerHTML = `
+        ${chimoSays(`<h2>${s} of ${n}!</h2><p>${line}</p>`, true, 'party')}
+        <section class="card"><p><strong>Culture-savvy</strong> ribbon earned. It's on your badge.</p>
+          <p class="small">Want the short version? CHI 101 in the menu has all the answers, and what the programme words mean.</p></section>
+        <div class="row">
+          ${quiz.from === 'onboarding' ? '<button class="btn primary" data-act="quiz-finish">Now pick my topics</button>'
+            : '<button class="btn" data-act="quiz-start">Play again</button><button class="btn primary" data-view="feed">Find sessions</button>'}
+        </div>`;
+      return;
+    }
+
+    const c = CULTURE[quiz.i], answered = quiz.answer !== null, right = answered && quiz.answer === c.fact;
+    const mood = !answered ? '' : right ? 'happy' : 'wow';
+    const bubble = !answered
+      ? `<h2>Myth or fact?</h2><p>Card ${quiz.i + 1} of ${n}. What do you think?</p>`
+      : `<h2>${right ? 'Yes!' : 'Ooh, not quite.'}</h2><p>Card ${quiz.i + 1} of ${n}. Score: ${quiz.score}.</p>`;
+    main.innerHTML = `
+      ${chimoSays(bubble, false, mood)}
+      ${dots}
+      <article class="card quiz-card${answered ? ' flipped' : ''}" aria-labelledby="quiz-q">
+        <p class="quiz-kicker">${answered ? (c.fact ? 'Fact' : 'Myth') : 'True or not?'}</p>
+        <p class="quiz-q" id="quiz-q">“${esc(c.q)}”</p>
+        ${answered ? `<p class="quiz-a" id="quiz-verdict">${right ? '✅' : '💡'} ${esc(c.a)}</p>` : ''}
+      </article>
+      ${answered
+        ? `<button class="btn primary block" data-act="quiz-next">${quiz.i === n - 1 ? 'See my score' : 'Next card'}</button>`
+        : `<div class="row"><button class="btn no" data-act="quiz-myth">🙅 Myth</button><button class="btn yes" data-act="quiz-fact">✅ Fact</button></div>
+          <p class="hint kbd-hint">Swipe the card, or keyboard: ← myth · → fact</p>`}
+      ${quiz.from === 'onboarding' && !answered ? '<p class="hint"><button class="link" data-act="quiz-skip">Skip the game</button></p>' : ''}`;
+  }
+
+  // Drag a card sideways: left = "not for me" / myth, right = "interested" / fact. The buttons do the same.
+  function attachSwipe() {
+    const card = main.querySelector(view === 'quiz' ? '.quiz-card:not(.flipped)' : 'article.card');
+    if (!card) return;
+    let x0 = null, y0 = 0, dx = 0, id = null;
+    const reset = () => { card.style.transform = ''; card.classList.remove('dragging', 'lean-l', 'lean-r'); x0 = null; };
+    card.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target.closest('a, button, summary, details[open]')) return;
+      x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId;
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (x0 === null || e.pointerId !== id) return;
+      dx = e.clientX - x0;
+      if (Math.abs(e.clientY - y0) > Math.abs(dx) && !card.classList.contains('dragging')) { reset(); return; } // scrolling
+      if (Math.abs(dx) > 8) { card.classList.add('dragging'); try { card.setPointerCapture(id); } catch (err) { /* ignore */ } }
+      card.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`;
+      card.classList.toggle('lean-r', dx > 40); card.classList.toggle('lean-l', dx < -40);
+    });
+    const end = () => {
+      if (x0 === null) return;
+      const d = dx; reset();
+      if (Math.abs(d) < 90) return;
+      if (view === 'quiz') answerQuiz(d > 0); else rate(d > 0);
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', reset);
   }
 
   function pickNext() {
@@ -617,9 +870,10 @@
     const intro = said || (current.lucky
       ? 'I got lost and wandered into this one. Not your usual trail, but hear me out.'
       : 'Here\'s one I think you\'d like.');
-    said = '';
+    const mood = saidMood || (current.lucky ? 'wow' : '');
+    said = ''; saidMood = '';
     main.innerHTML = `
-      ${chimoSays(`<p>${intro}</p>`)}
+      ${chimoSays(`<p>${intro}</p>`, false, mood)}
       <article class="card${current.lucky ? ' lucky' : ''}" aria-labelledby="card-title">
         <div class="meta">${tag(g.type)}${factsHtml(g)}</div>
         <h2 id="card-title">${esc(g.name)}</h2>
@@ -639,7 +893,7 @@
       <div class="row" style="margin-top:10px">
         <button class="btn primary" data-act="lucky">🍀 Surprise me, CHImo</button>
       </div>
-      <p class="hint kbd-hint">Keyboard: ← not for me · → interested</p>
+      <p class="hint kbd-hint">Swipe the card, or keyboard: ← not for me · → interested</p>
       <p class="small source">Source: ${esc(data.conference.name)} programme, ${groups.length} sessions. Suggestions come from the words in titles and abstracts, matched to your topics and to what you rate.</p>`;
   }
 
@@ -663,9 +917,33 @@
     return Math.round((100 * below) / Math.max(1, groups.length - 1));
   }
 
-  // Session type -> coloured tag (colours live in styles.css as .t-*).
-  const tag = (type) =>
-    `<span class="tag t-${(type || 'session').toLowerCase().replace(/[^a-z]+/g, '-')}">${esc(type || 'Session')}</span>`;
+  // Session type -> coloured tag (colours live in styles.css as .t-*). Tapping it explains the word (GLOSSARY);
+  // plain = just the label (for the glossary itself).
+  const tag = (type, plain) => {
+    const cls = `tag t-${(type || 'session').toLowerCase().replace(/[^a-z]+/g, '-')}`, label = esc(type || 'Session');
+    return plain ? `<span class="${cls}">${label}</span>`
+      : `<button type="button" class="${cls} tag-btn" data-act="explain" data-type="${label}" aria-expanded="false" title="What is this?">${label}<span class="sr-only">: what does this mean?</span></button>`;
+  };
+
+  // Show what a session type means right under the line with the tag; tap again to hide it.
+  function explain(btn) {
+    const host = btn.closest('.meta, p, div, li') || btn.parentElement;
+    const next = host.nextElementSibling;
+    if (next && next.classList.contains('explain')) {
+      next.remove(); btn.setAttribute('aria-expanded', 'false'); return;
+    }
+    const type = btn.dataset.type;
+    const text = GLOSSARY[type] || 'A session in the CHI programme.';
+    const box = document.createElement('div');
+    box.className = 'explain';
+    box.id = `explain-${Math.random().toString(36).slice(2, 8)}`;
+    box.innerHTML = `<span class="explain-face" aria-hidden="true">${CHIMO_PLAIN}</span>
+      <p><strong>${esc(type)}:</strong> ${esc(text)}<br><span class="small">${esc(ROOM_HINT)}</span></p>`;
+    host.after(box);
+    btn.setAttribute('aria-expanded', 'true');
+    btn.setAttribute('aria-controls', box.id);
+    announce(`${type}: ${text}`);
+  }
 
   const roomShort = (name) => { const m = /Room\s+(.+)$/.exec(name || ''); return m ? m[1] : (name || '?'); };
   const floorName = (i) => (data.floors && data.floors[i] ? data.floors[i].name : '');
@@ -1354,6 +1632,7 @@
     const perDay = {};
     for (const st of buildStops(liked).stops) perDay[day(st.start)] = (perDay[day(st.start)] || 0) + 1;
     return [
+      ['Learn the ropes', 'Play Myth or Fact in CHI 101 to the end.', state.quizDone, '', 'Culture-savvy', '#4a2f7a', '#f8dc86'],
       ['Pick your trail', 'Save 5 sessions you are curious about.', liked.length >= 5, `${Math.min(liked.length, 5)}/5`, 'Trailblazer', '#b3122b', '#f8dc86'],
       ['Wander off', 'Save one session CHImo surprised you with.', state.luckyLiked >= 1, '', 'Wanderer', '#6b4fb3', '#f8dc86'],
       ['Plan a full day', 'Have at least 3 stops on one day of your plan.', Object.values(perDay).some((n) => n >= 3), '', 'Day planner', '#263f6e', '#f8dc86'],
@@ -1367,16 +1646,22 @@
     if (!state.uid) { state.uid = Math.random().toString(36).slice(2, 8).padEnd(6, '0'); save(); }
     const topics = state.topics.map((n) => TOPICS.findIndex((t) => t[0] === n)).filter((i) => i >= 0).map((i) => i.toString(36)).join('');
     const likes = state.liked.slice(-30).map((id) => id.toString(36)).join('.');
-    return `v1~${state.uid}~${myHerd().i}~${topics}~${likes}`;
+    // v2 adds flags: f = first CHI, l = happy to listen, r = recharging. Still no name and no contact details.
+    const flags = `${state.firstTimer ? 'f' : ''}${SOCIAL[state.social].code}`;
+    return `v2~${state.uid}~${myHerd().i}~${topics}~${likes}~${flags}`;
   }
   const myLink = () => `${location.origin}${location.pathname}#hi=${myCode()}`;
 
   function readHi() {
-    const m = /[#&]hi=(v1~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*)$/.exec(location.hash);
+    // v1 links (before flags) still work.
+    const m = /[#&]hi=(v1~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*|v2~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*~[flr]{0,3})$/.exec(location.hash);
     if (!m) return null;
-    const [, uid, h, topics, likes] = m[1].split('~');
+    const [ver, uid, h, topics, likes, flags = ''] = m[1].split('~');
+    const old = ver === 'v1'; // a v1 code says nothing about first CHI or mood: null = unknown
     return {
       uid, herd: Math.min(Number(h), TOPICS.length - 1),
+      firstTimer: old ? null : flags.includes('f'),
+      social: old ? null : flags.includes('r') ? 'recharge' : flags.includes('l') ? 'listen' : 'open',
       topics: [...topics].map((c) => parseInt(c, 36)).filter((i) => i >= 0 && i < TOPICS.length),
       likes: likes ? likes.split('.').map((x) => parseInt(x, 36)).filter((id) => byId.has(id)) : [],
     };
@@ -1411,19 +1696,23 @@
       <p class="sign-symbol" aria-hidden="true">${h.symbol}</p>
       <h2>${esc(h.name)}</h2>
       <div class="sign-face">${CHIMO}</div>
-      <p class="sign-line">I'm with CHImo. Come say hi!</p>
+      ${state.firstTimer ? '<p class="sign-first"><span aria-hidden="true">🌱</span> My first CHI</p>' : ''}
+      <p class="sign-line"><span aria-hidden="true">${SOCIAL[state.social].icon}</span> ${SOCIAL[state.social].sign}</p>
       <form method="dialog"><button class="btn" style="width:100%">Put the sign down</button></form>
     </div>`;
     if (dlg.showModal) dlg.showModal();
   }
 
   // Ribbons, as worn under the name badge at CHI. Everyone starts with one.
-  const STARTER = ['', 'You showed up. That is the hard part.', true, '', 'First-timer', '#fdeeb8', '#6b4d00'];
+  // Everyone starts with one: First-timer, or Welcome back for people who have been to CHI before.
+  const starter = () => (state.firstTimer === false
+    ? ['', 'You came back. The herd remembers you.', true, '', 'Welcome back', '#fdeeb8', '#6b4d00']
+    : ['', 'You showed up. That is the hard part.', true, '', 'First-timer', '#fdeeb8', '#6b4d00']);
   const ribbon = (m) => `<li class="ribbon" style="background:${m[5]};color:${m[6]}">${esc(m[4])}<span class="sr-only">: ${esc(m[1])}</span></li>`;
 
   function badgeHtml(quiet) {
     const h = myHerd();
-    const all = [STARTER, ...missionList()];
+    const all = [starter(), ...missionList()];
     const earned = all.filter((m) => m[2]), todo = all.filter((m) => !m[2]);
     return `<section class="card badge-card${quiet ? ' quiet' : ''}" id="badge-card" aria-labelledby="badge-h">
       <h3 id="badge-h">Ribbons</h3>
@@ -1434,6 +1723,7 @@
         <img class="badge-logo" src="assets/chi27-logo.png" alt="CHI 2027">
         <p class="badge-name">CHImo's herd-mate</p>
         <p class="badge-aff"><span aria-hidden="true">${h.symbol}</span> ${esc(h.name)}</p>
+        ${state.firstTimer ? '<p class="badge-first"><span aria-hidden="true">🌱</span> First CHI</p>' : ''}
         <p class="badge-city">Pittsburgh, PA</p>
       </div>
       <ul class="ribbons" aria-label="Ribbons you have earned">${earned.map(ribbon).join('')}</ul>
@@ -1454,6 +1744,7 @@
     let toast = document.querySelector('#toast');
     if (!toast) { toast = document.createElement('button'); toast.id = 'toast'; toast.type = 'button'; toast.dataset.view = 'badge'; document.body.appendChild(toast); }
     const m = fresh[fresh.length - 1];
+    setTimeout(() => setMood(main.querySelector('.chimo'), 'party'), 0); // after the new page is drawn
     toast.innerHTML = `<span class="toast-label">${fresh.length > 1 ? `${fresh.length} new ribbons` : 'New ribbon'}</span>
       <span class="ribbon" style="background:${m[5]};color:${m[6]}">${esc(m[4])}</span>`;
     toast.hidden = false;
@@ -1502,8 +1793,18 @@
       first = false;
     }
 
+    iceDeck = icebreakers(null); iceAt = 0;
+    const slots = Math.max(0, 3 - state.met.length); // empty places until a herd of three
+
     main.innerHTML = `
       ${chimoSays('<h2>Meet people</h2><p>Find your herd, turn up at a break, swap codes. Nobody has to be brave alone.</p>')}
+
+      <section class="card" aria-labelledby="mood-h">
+        <h3 id="mood-h">How social do you feel today?</h3>
+        <p class="small">Shown on your herd sign and shared when you swap codes, so people know how to approach you. Change it any time.</p>
+        <div class="topics social-pick" role="group" aria-labelledby="mood-h">${socialChips('meet')}</div>
+        <button class="chip" data-act="first-toggle" aria-pressed="${state.firstTimer === true}"><span aria-hidden="true">🌱</span> This is my first CHI</button>
+      </section>
 
       <section class="card herd-card" aria-labelledby="herd-h">
         <h3 id="herd-h">Your herd</h3>
@@ -1518,7 +1819,14 @@
       <section class="card" aria-labelledby="meet-h">
         <h3 id="meet-h">Herd meetups</h3>
         <p class="small">Every break in the paper programme. Times from the ${esc(data.conference.name)} schedule.</p>
+        <p class="first-hint"><span aria-hidden="true">🌱</span> First time? Look for the 🌱 on herd signs: other first-timers are there too.</p>
         ${meet || '<p>No breaks found in this programme.</p>'}
+      </section>
+
+      <section class="card ice-card" aria-labelledby="ice-h">
+        <h3 id="ice-h">Standing alone?</h3>
+        <p class="small">Everyone at a break is hoping someone says hi first. Find someone standing alone too, and try one of these.</p>
+        ${iceHtml()}
       </section>
 
       <section class="card" aria-labelledby="shake-h">
@@ -1526,11 +1834,72 @@
         <p>Met someone? Let them scan your code. You both see what you have in common and get a question to start with.</p>
         ${qr ? `<div class="qr-box">${qr}</div>` : ''}
         <button class="btn" data-act="copy-link" style="width:100%">Copy my handshake link</button>
-        <p class="small">Your code shares your topics, your herd and the sessions you saved. No name, no contact details, and nothing is sent to a server.</p>
-        <h4 id="met-h">Your handshakes <span class="count">(${state.met.length})</span></h4>
-        ${state.met.length ? `<ul class="stamps" aria-labelledby="met-h">${state.met.map((m) => `<li class="stamp-dot" style="background:${herd(m.herd).bg}"><span aria-hidden="true">${herd(m.herd).symbol}</span><span class="sr-only">Someone from the ${esc(herd(m.herd).name)}</span></li>`).join('')}</ul>`
-          : '<p class="small">No handshakes yet.</p>'}
+        <p class="small">Your code shares your topics, your herd, the sessions you saved, today's mood and whether it's your first CHI. No name, no contact details, and nothing is sent to a server.</p>
+        <h4 id="met-h">Your donkey herd <span class="count">(${state.met.length})</span></h4>
+        <p class="small">Every handshake brings a plush donkey into your herd. ${slots ? `${slots} more for a herd of three.` : 'A proper herd!'}</p>
+        <ul class="herd-grid" aria-labelledby="met-h">${state.met.map((m) => donkeyLi(m)).join('')}${
+          Array.from({ length: slots }, () => '<li class="donkey-slot" aria-hidden="true"><span>?</span></li>').join('')}</ul>
       </section>`;
+  }
+
+  function donkeyLi(m) {
+    const v = donkeyFor(m.id, m.herd);
+    return `<li class="donkey-card">${donkeySvg(v)}<span class="donkey-name">${esc(v.name)}</span>
+      <span class="small">${esc(v.herd.name)}</span><span class="sr-only">, a plush donkey with ${ACC_NAMES[v.accessory]}</span></li>`;
+  }
+
+  // ---------- Icebreakers ----------
+  const OPENERS = [
+    'What\'s the best thing you\'ve seen so far today?',
+    'Which talk would you send a friend to?',
+    'What are you working on right now, in one sentence?',
+    'What brought you to CHI this year?',
+    'Which method do you wish more people used?',
+    'Seen a paper title today that made you smile?',
+    'Where do you go to recharge between sessions?',
+    'What would you build if you had no deadline?',
+    'Where are you from, and what should I eat there?',
+    'What\'s one thing you\'d change about conferences?',
+    'Any session you\'re skipping on purpose?',
+    'Who did you come to CHI hoping to meet?',
+  ];
+
+  // Questions for a conversation: what you share first (sessions, topics, both being new), then general openers.
+  // hi = the other person's handshake, or null for "standing alone" (then your own topics).
+  function icebreakers(hi) {
+    const out = [];
+    if (hi) {
+      const sharedLikes = hi.likes.filter((id) => state.liked.includes(id)).map((id) => byId.get(id));
+      const sharedTopics = hi.topics.map((i) => TOPICS[i][0]).filter((n) => state.topics.includes(n));
+      if (hi.firstTimer && state.firstTimer) out.push('You\'re both at your first CHI. What surprised you most so far?');
+      else if (hi.firstTimer) out.push('It\'s their first CHI. Ask: what are you most curious about here? Then share your best tip.');
+      else if (state.firstTimer && hi.firstTimer === false) out.push('They\'ve been to CHI before. Ask: what\'s your best tip for a first-timer?');
+      for (const g of sharedLikes.slice(0, 2)) out.push(`You both saved “${g.name}”. Ask: what made you pick it?`);
+      for (const t of sharedTopics.slice(0, 2)) out.push(`You're both into ${t}. Ask: what's the most exciting thing in ${t} right now?`);
+      if (!sharedLikes.length && !sharedTopics.length) out.push('Your trails don\'t cross yet. Ask: what is the one session I shouldn\'t miss?');
+    } else {
+      for (const t of state.topics.slice(0, 2)) out.push(`Are you into ${t} too? What's the best ${t} talk you've seen here?`);
+      if (state.firstTimer) out.push('Is this your first CHI too? I\'m still figuring out how it all works.');
+    }
+    // The same person always gets the same order, and a different person a different one.
+    const seed = hashOf(hi ? hi.uid : state.uid || 'me');
+    const rest = OPENERS.map((q, i) => [hashOf(`${seed}:${i}`), q]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    return out.concat(rest);
+  }
+
+  const iceHtml = () => `<div class="ice">
+      <p class="ice-q" id="ice-q">${esc(iceDeck[iceAt])}</p>
+      <div class="ice-foot"><span class="small" id="ice-n">Card ${iceAt + 1} of ${iceDeck.length}</span>
+        <button class="btn small-btn" data-act="ice-next">Another question</button></div></div>`;
+
+  function nextIce() {
+    iceAt = (iceAt + 1) % iceDeck.length;
+    const box = main.querySelector('.ice');
+    if (!box) return;
+    box.querySelector('#ice-q').textContent = iceDeck[iceAt];
+    box.querySelector('#ice-n').textContent = `Card ${iceAt + 1} of ${iceDeck.length}`;
+    box.classList.remove('flip'); void box.offsetWidth; box.classList.add('flip');
+    announce(iceDeck[iceAt]);
   }
 
   function renderHi() {
@@ -1545,26 +1914,35 @@
     }
     const isNew = !state.met.some((m) => m.id === hi.uid);
     if (isNew) { state.met.push({ id: hi.uid, herd: hi.herd, at: Date.now() }); save(); }
+    if (isNew) announce(`${donkeyFor(hi.uid, hi.herd).name} the donkey joined your herd.`);
     const them = herd(hi.herd);
     const sharedTopics = hi.topics.map((i) => TOPICS[i][0]).filter((n) => state.topics.includes(n));
     const sharedLikes = hi.likes.filter((id) => state.liked.includes(id)).map((id) => byId.get(id));
     const seen = new Set([...state.liked, ...state.disliked]);
     const tip = hi.likes.filter((id) => !seen.has(id)).map((id) => byId.get(id)).sort((a, b) => score(b.vec) - score(a.vec))[0];
-
-    let ask;
-    if (sharedLikes.length) ask = `You both saved “${esc(sharedLikes[0].name)}”. Ask: what made you pick it?`;
-    else if (sharedTopics.length) ask = `You're both into ${esc(sharedTopics[0])}. Ask: which session are you most looking forward to?`;
-    else ask = 'Your trails don\'t cross yet. Ask: what is the one session I shouldn\'t miss?';
+    const v = donkeyFor(hi.uid, hi.herd);
+    iceDeck = icebreakers(hi); iceAt = 0;
+    const theirMood = hi.social ? SOCIAL[hi.social] : null;
+    const moodTip = { listen: 'They\'d rather listen today: ask something easy and let them answer at their own pace.',
+      recharge: 'They\'re recharging: keep it short and sweet. A wave and one question is plenty.' }[hi.social];
 
     main.innerHTML = `
-      ${chimoSays(`<h2>${isNew ? 'Handshake!' : 'You two again.'}</h2><p>${isNew ? `That's handshake number ${state.met.length}.` : 'Already in your stamps, but always nice.'}</p>`)}
+      ${chimoSays(`<h2>${isNew ? `${esc(v.name)} joined your herd!` : 'You two again.'}</h2><p>${isNew ? `That's handshake number ${state.met.length}.` : `${esc(v.name)} is already in your herd, but always nice.`}</p>`, false, isNew ? 'party' : 'happy')}
       <section class="card">
+        <div class="donkey-join${isNew ? ' new' : ''}">${donkeySvg(v)}
+          <p><strong>${esc(v.name)}</strong><br><span class="small">A plush donkey with ${ACC_NAMES[v.accessory]}, from the ${esc(them.name)}</span></p></div>
         <div class="herd-badge" style="background:${them.bg};color:${them.fg}"><span class="herd-symbol" aria-hidden="true">${them.symbol}</span><span>They are in the ${esc(them.name)}</span></div>
+        ${theirMood ? `<p class="their-status"><span aria-hidden="true">${theirMood.icon}</span> ${theirMood.label}${hi.firstTimer ? ' · <span aria-hidden="true">🌱</span> First CHI' : ''}</p>` : ''}
+        ${moodTip ? `<p class="small">${moodTip}</p>` : ''}
         <h3>In common</h3>
-        ${sharedTopics.length || sharedLikes.length ? `<ul class="items">
+        ${sharedTopics.length || sharedLikes.length || (hi.firstTimer && state.firstTimer) ? `<ul class="items">
+          ${hi.firstTimer && state.firstTimer ? '<li>You\'re both at your first CHI</li>' : ''}
           ${sharedTopics.map((n) => `<li>Topic: ${esc(n)}</li>`).join('')}
           ${sharedLikes.slice(0, 4).map((g) => `<li>Both saved: ${esc(g.name)}</li>`).join('')}</ul>` : '<p>Nothing yet. That is the interesting kind of person to meet.</p>'}
-        <p class="why"><strong>Start with this:</strong> ${ask}</p>
+      </section>
+      <section class="card ice-card" aria-labelledby="ice-h">
+        <h3 id="ice-h">Start with this</h3>
+        ${iceHtml()}
       </section>
       ${tip ? `<section class="card lucky"><h3>From their trail</h3>
         <p class="meta">${tag(tip.type)}${whenWhere(tip)}</p><p><strong>${esc(tip.name)}</strong></p>
@@ -1752,6 +2130,7 @@
     save();
     buildProfile();
     said = liked ? 'Noted. More like that coming up.' : 'Got it. You won\'t see that one again.';
+    saidMood = liked ? 'happy' : 'sad';
     announce(`${liked ? 'Saved' : 'Hidden'}: ${g.name}`);
     current = null;
     show('feed');
@@ -1846,6 +2225,13 @@
     if (t.dataset.view) return show(t.dataset.view);
     if (t.id === 'nav-collapse') { state.navCollapsed = !state.navCollapsed; save(); applyNavCollapsed(); return; }
     if (t.dataset.herd) { state.herd = t.dataset.herd; save(); return show('meet'); }
+    if (t.dataset.social) {
+      state.social = t.dataset.social; save();
+      document.querySelectorAll('[data-social]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.social === state.social)));
+      if (view === 'meet') { const box = main.querySelector('.qr-box'); if (box) box.innerHTML = qrSvg(myLink()); } // the code carries it
+      announce(`Today you're: ${SOCIAL[state.social].label}`);
+      return;
+    }
     if (t.dataset.going || t.dataset.went) {
       // One answer per meetup: "I'll be there" or "I went", never both. Tapping the active one clears it.
       const list = t.dataset.going ? state.going : state.went, other = t.dataset.going ? state.went : state.going;
@@ -1885,8 +2271,31 @@
       return show('intro');
     }
     switch (t.dataset.act) {
-      case 'next-story': if (step < STORY.length - 1) { step++; show('intro'); } else show('topics'); break;
-      case 'skip-story': show('topics'); break;
+      case 'next-story': if (step < STORY.length - 1) { step++; show('intro'); } else show('first'); break;
+      case 'skip-story': show('first'); break;
+      case 'first-yes': state.firstTimer = true; save(); startQuiz('onboarding'); break;
+      case 'first-no': state.firstTimer = false; save(); show('topics'); break;
+      case 'first-toggle': {
+        state.firstTimer = !state.firstTimer; save();
+        t.setAttribute('aria-pressed', String(state.firstTimer));
+        const box = main.querySelector('.qr-box'); if (box) box.innerHTML = qrSvg(myLink());
+        renderSidebar();
+        announce(state.firstTimer ? 'Marked as your first CHI' : 'Not your first CHI');
+        break;
+      }
+      case 'chimo-tip': chimoTip(t); break;
+      case 'explain': explain(t); break;
+      case 'quiz-start': startQuiz(state.onboarded ? 'learn' : 'onboarding'); break;
+      case 'quiz-myth': answerQuiz(false); break;
+      case 'quiz-fact': answerQuiz(true); break;
+      case 'quiz-next': {
+        quiz.i++; quiz.answer = null;
+        if (quiz.i >= CULTURE.length) { state.quizDone = true; state.quizBest = Math.max(state.quizBest, quiz.score); save(); }
+        show('quiz');
+        break;
+      }
+      case 'quiz-skip': case 'quiz-finish': quiz = null; show('topics'); break;
+      case 'ice-next': nextIce(); break;
       case 'topics-done': state.onboarded = true; save(); buildProfile(); current = null; show(pendingHi ? 'hi' : 'feed'); break;
       case 'sign': showSign(); break;
       case 'copy-link': copyLink(t); break;
@@ -1952,19 +2361,19 @@
   });
 
   document.addEventListener('keydown', (e) => {
-    if (view !== 'feed' || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    if ((view !== 'feed' && view !== 'quiz') || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     // Arrows belong to form fields and open dialogs, never to "rate this session".
     if (document.querySelector('dialog[open]')) return;
     if (e.target instanceof Element && e.target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"]), dialog')) return;
-    if (e.key === 'ArrowRight') rate(true);
-    if (e.key === 'ArrowLeft') rate(false);
+    if (view === 'quiz') { if (quiz && quiz.answer === null) answerQuiz(e.key === 'ArrowRight'); return; }
+    rate(e.key === 'ArrowRight');
   });
 
   // ---------- Start ----------
 
-  const plainChimo = CHIMO.replace('role="img"', 'aria-hidden="true"').replace(/aria-label="[^"]*"/, '');
-  document.querySelector('.brand-face').innerHTML = plainChimo;
-  document.querySelector('.sb-face').innerHTML = plainChimo;
+  document.querySelector('.brand-face').innerHTML = CHIMO_PLAIN;
+  document.querySelector('.sb-face').innerHTML = CHIMO_PLAIN;
   load().then(() => {
     migrate();
     applyNavCollapsed();
