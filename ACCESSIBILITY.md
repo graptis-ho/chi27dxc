@@ -22,7 +22,10 @@ Update it in the same commit as any change that adds, changes or removes one of 
 - Short updates (link copied, break started, ribbon earned) are read out through a polite live region.
 - The donkey herd is a real list under a visible heading ("Your donkey herd (2)"); each donkey is read by name, herd and accessory. The empty "?" places are hidden from screen readers, and the text above says how many are left.
 - Tips, glossary explanations, a new icebreaker card and a donkey joining your herd are also read out through the live region. After a Myth or Fact answer, focus moves to the explanation.
-- Tab counters are read with their meaning ("My plan 6 saved", "Badge 3 ribbons"), not as a bare number.
+- Tab counters are read with their meaning ("My plan 6 saved", "Badge 2 new ribbons", "CHI 101, new"), not as a bare number.
+  Badge and CHI 101 only count what's new: the counter clears once you open the page, like a notification.
+- Emoji in buttons and answers (🌱, ✅, 🍀, ♥…) are hidden from screen readers, so a button is read as "Myth", not "person gesturing no, Myth".
+  A Myth or Fact answer starts with "Right." or "Not quite." in words.
 - With the sidebar collapsed to icons, every item keeps its name for screen readers and shows it as a tooltip.
 - In Discover, the "match" bar is decorative; the same number is written next to it ("In the top 8% of sessions for your interests").
 - Tabs mark the current page with `aria-current`. Toggles (topics, "I'll be there", herd) use `aria-pressed`, and expandable parts use `aria-expanded`.
@@ -34,7 +37,12 @@ Update it in the same commit as any change that adds, changes or removes one of 
 - Every animation (story, CHImo, confetti, map flights, card flips, CHImo's moods, donkeys hopping in) runs only under `prefers-reduced-motion: no-preference`. With reduced motion the app still works and shows the same information; CHImo's moods become still poses (ears up or down).
 
 ### Touch and vision
-- Touch targets are at least 44px, and main buttons 48px.
+- Touch targets are at least 44px, and main buttons 48px. Small session-type labels keep their size but have a 44px tap area.
+- Pinch-zoom always works, also on cards you can swipe (`touch-action: pan-y pinch-zoom`); a second finger cancels the swipe.
+- **Large text and zoom**: checked at 200% (page zoom on a 375px phone = 188px wide) on every page, with no sideways scrolling.
+  Layout breakpoints that matter for this are in `em`, so they also follow the browser's text-size setting: the tab bar then shows icons only
+  (each tab keeps its name for screen readers), CHImo moves above his speech bubble, and long words wrap.
+- CHI Bingo squares on narrow phones show whole words instead of hyphenating every line.
 - Colour is never the only signal: herds have a symbol as well as a colour, and saved/done states also show text or a tick.
 - Contrast meets WCAG AA and is checked by `node scripts/check_contrast.js`: text ≥ 4.5:1, control borders and focus rings ≥ 3:1. That covers the theme colours, all 17 herd colours, every ribbon and every session-type tag. The focus ring is blue on light surfaces, gold on navy ones, and takes the text colour on a herd sign.
 - Unselected chips have a visible border (≥ 3:1), so you can see they are buttons.
@@ -43,10 +51,22 @@ Update it in the same commit as any change that adds, changes or removes one of 
   The QR code, floor maps and paper badge stay light so they read and scan the same.
 - Text is set in Atkinson Hyperlegible Next, designed by the Braille Institute so similar characters (I l 1, O 0) are easy to tell apart.
   It is self-hosted (no request to a font service) and falls back to the system font.
-- Phone tab labels are always visible under the icons, not hidden behind a menu.
+- Phone tab labels are always visible under the icons, not hidden behind a menu (except with very large text, see above).
+  "New" on the CHI 101 tab is a dot on phones, so it never covers the next tab.
+- The tab bar and header respect the phone's safe areas (`viewport-fit=cover` + `env(safe-area-inset-*)`): the bar sits above
+  the home indicator and its first and last labels stay clear of rounded screen corners, also as a Home Screen app.
+  On phones the tab bar is a floating card with a gap around it, so it's never mistaken for part of the browser's own toolbar.
+  It is lightly frosted (88% colour + blur): its labels still meet AA (≥ 4.75:1) over any content, white or black, in light and
+  dark. With "Reduce Transparency" or "Increase Contrast" turned on (`prefers-reduced-transparency`, `prefers-contrast: more`),
+  or in browsers without blur, the bar is solid.
 
 ### Inclusive by design
 - **No account, no personal data.** Everything stays in the visitor's `localStorage`. The handshake code holds topics, herd, saved sessions, today's mood and the first-CHI marker, never a name or contact details.
+  A Content Security Policy only lets the page load files from its own site, and links send no referrer.
+- **Works offline and installs like an app.** After the first visit everything (programme, floor maps, font) is saved on the phone,
+  so CHImo keeps working when the conference Wi-Fi doesn't. "Add to Home Screen" gives it its own icon and full screen.
+  On iPhone the Home Screen app can't see Safari's data, so "Copy my progress" / "Bring my progress" carry it over
+  with a code through the clipboard (a "Paste" button, or paste by hand into a labelled field). Nothing leaves the phone.
 - **Today I'm…** 🟢 Open to chat, 👂 Happy to listen or 🔋 Recharging: on the herd sign, in the sidebar and in the handshake, for people who find small talk tiring. The other person also gets a hint ("keep it short and sweet").
 - **🌱 First CHI**, only if you choose it: on the herd sign and badge, so first-timers can find each other. You can turn it off in Meet.
 - **CHI 101**: Myth or Fact explains unwritten rules (leaving between talks is fine, asking questions as a student is fine), and every session type is explained in plain language, so nobody needs to already know the culture.
@@ -65,5 +85,10 @@ Update it in the same commit as any change that adds, changes or removes one of 
 - **Transparent suggestions**: "Why this?" names the matching words, and Trends explains how its numbers are made, so nothing feels like a black box.
 
 
+## Checked
+- 200% zoom and large text on every page (see "Touch and vision").
+- Every page's accessibility tree: every button and control has a name, no images without a text alternative,
+  no duplicate ids, every `aria-labelledby` / `aria-controls` points to something that exists, headings in order, no buttons inside buttons.
+
 ## Still to check
-- Full pass with VoiceOver (iOS) and TalkBack (Android) on real phones, and at 200% text zoom.
+- Full pass with VoiceOver (iOS) and TalkBack (Android) on real phones. The iOS Simulator has no VoiceOver, so this needs a real phone.

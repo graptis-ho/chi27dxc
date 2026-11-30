@@ -1,0 +1,16 @@
+{
+  "name": "CHImo – your lost-and-found guide to CHI",
+  "short_name": "CHImo",
+  "description": "CHImo got lost on the way from Barcelona to Pittsburgh. Now he helps you find your sessions and your people at CHI.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f7fb",
+  "theme_color": "#f7f7fb",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

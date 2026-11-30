@@ -125,6 +125,8 @@
   const blank = () => ({
     onboarded: false, topics: [], liked: [], disliked: [], uid: '', herd: '', going: [], went: [], met: [], luckyLiked: 0, ribbons: [],
     navCollapsed: false, // sidebar on wide screens: icons only
+    // Tab badges count what's new: ribbons not yet seen on the Badge page, CHI 101 until you first open it.
+    ribbonsSeen: [], learnSeen: false,
     // Newcomers and meeting people: first CHI or not (null = not asked), Myth or Fact, how social you feel today.
     firstTimer: null, quizDone: false, quizBest: 0, social: 'open',
     // Small things you did once (for CHImo's journey), and the Bingo squares you ticked yourself.
@@ -149,6 +151,8 @@
     state.navCollapsed = state.navCollapsed === true;
     if (state.firstTimer !== true && state.firstTimer !== false) state.firstTimer = null;
     state.quizDone = state.quizDone === true;
+    state.ribbonsSeen = (Array.isArray(state.ribbonsSeen) ? state.ribbonsSeen : []).filter((n, i, a) => typeof n === 'string' && a.indexOf(n) === i);
+    state.learnSeen = state.learnSeen === true || state.quizDone; // played Myth or Fact = has been to CHI 101
     state.quizBest = Number.isInteger(state.quizBest) && state.quizBest >= 0 && state.quizBest <= CULTURE.length ? state.quizBest : 0;
     state.journeyAt = Number.isInteger(state.journeyAt) && state.journeyAt >= 0 && state.journeyAt <= JOURNEY.length ? state.journeyAt : 0;
     if (!SOCIAL[state.social]) state.social = 'open';
@@ -161,8 +165,8 @@
   let view = 'intro', step = 0, current = null, said = '', pendingHi = null;
   let groupOf; // content id -> group, for catch-up reading
   let breakOpen = false, demoOpen = false, notice = null, bannerHtml = '';
-  const IN_APP = ['feed', 'plan', 'meet', 'hi', 'trends', 'badge', 'learn', 'quiz', 'journey'];
-  const TAB_OF = { hi: 'meet', quiz: 'learn', journey: 'learn' }; // views without a tab of their own light up their parent tab
+  const IN_APP = ['feed', 'plan', 'meet', 'hi', 'trends', 'badge', 'learn', 'quiz', 'journey', 'move'];
+  const TAB_OF = { hi: 'meet', quiz: 'learn', journey: 'learn', move: 'badge' }; // views without a tab of their own light up their parent tab
   let saidMood = '';   // CHImo's mood for the next Discover card
   let quiz = null;     // Myth or Fact in progress: { i, score, answer, from }
   let iceDeck = [], iceAt = 0; // the icebreaker cards on screen
@@ -626,11 +630,13 @@
       if (b.dataset.view === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     $('#plan-count').innerHTML = state.liked.length ? `${state.liked.length}<span class="sr-only"> saved</span>` : '';
-    $('#learn-new').innerHTML = state.quizDone ? '' : 'New<span class="sr-only">: Myth or Fact not played yet</span>';
+    if (name === 'learn' && !state.learnSeen) { state.learnSeen = true; save(); } // the onboarding quiz doesn't count: Bingo and the glossary are still new
+    // A word in the sidebar, a dot on the phone tab bar; screen readers hear the same either way.
+    $('#learn-new').innerHTML = state.learnSeen ? '' : '<span class="new-word" aria-hidden="true">New</span><span class="sr-only">, new</span>';
     checkJourney();
     checkRibbons(); // a ribbon, if any, wins the toast
     ({ intro: renderIntro, first: renderFirst, topics: renderTopics, feed: renderFeed, plan: renderPlan, meet: renderMeet, badge: renderBadge,
-      hi: renderHi, trends: renderTrends, learn: renderLearn, quiz: renderQuiz, journey: renderJourney })[name]();
+      hi: renderHi, trends: renderTrends, learn: renderLearn, quiz: renderQuiz, journey: renderJourney, move: renderMove })[name]();
     if (name === 'feed' || name === 'quiz') attachSwipe();
     renderBanner();
     renderDemoBadge();
@@ -819,7 +825,8 @@
       <div class="row">
         ${last ? '' : '<button class="btn" data-act="skip-story">Skip the story</button>'}
         <button class="btn primary" data-act="next-story">${last ? 'Let\'s go' : 'Then what?'}</button>
-      </div>`;
+      </div>
+      ${IN_HOME_APP ? '<p class="hint"><button class="link" data-view="move">Started in Safari? Bring your progress</button></p>' : ''}`;
   }
 
   function renderTopics() {
@@ -837,7 +844,7 @@
     main.innerHTML = `
       ${chimoSays('<h2>Is this your first CHI?</h2><p>No wrong answer. First-timers get a quick game about how CHI works, and a 🌱 on their herd sign so other first-timers can find them.</p>', true)}
       <div class="first-pick">
-        <button class="btn primary" data-act="first-yes">🌱 Yes, my first CHI</button>
+        <button class="btn primary" data-act="first-yes"><span aria-hidden="true">🌱</span> Yes, my first CHI</button>
         <button class="btn" data-act="first-no">I've been before</button>
       </div>
       <p class="hint">You can change this later in Meet.</p>`;
@@ -1015,11 +1022,11 @@
       <article class="card quiz-card${answered ? ' flipped' : ''}" aria-labelledby="quiz-q">
         <p class="quiz-kicker">${answered ? (c.fact ? 'Fact' : 'Myth') : 'True or not?'}</p>
         <p class="quiz-q" id="quiz-q">“${esc(c.q)}”</p>
-        ${answered ? `<p class="quiz-a" id="quiz-verdict">${right ? '✅' : '💡'} ${esc(c.a)}</p>` : ''}
+        ${answered ? `<p class="quiz-a" id="quiz-verdict"><span aria-hidden="true">${right ? '✅' : '💡'}</span> ${right ? '<span class="sr-only">Right. </span>' : '<span class="sr-only">Not quite. </span>'}${esc(c.a)}</p>` : ''}
       </article>
       ${answered
         ? `<button class="btn primary block" data-act="quiz-next">${quiz.i === n - 1 ? 'See my score' : 'Next card'}</button>`
-        : `<div class="row"><button class="btn no" data-act="quiz-myth">🙅 Myth</button><button class="btn yes" data-act="quiz-fact">✅ Fact</button></div>
+        : `<div class="row"><button class="btn no" data-act="quiz-myth"><span aria-hidden="true">🙅</span> Myth</button><button class="btn yes" data-act="quiz-fact"><span aria-hidden="true">✅</span> Fact</button></div>
           <p class="hint kbd-hint">Swipe the card, or keyboard: ← myth · → fact</p>`}
       ${quiz.from === 'onboarding' && !answered ? '<p class="hint"><button class="link" data-act="quiz-skip">Skip the game</button></p>' : ''}`;
   }
@@ -1031,6 +1038,7 @@
     let x0 = null, y0 = 0, dx = 0, id = null;
     const reset = () => { card.style.transform = ''; card.classList.remove('dragging', 'lean-l', 'lean-r'); x0 = null; };
     card.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary) { reset(); return; } // a second finger means pinch-zoom, not a swipe
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (e.target.closest('a, button, summary, details[open]')) return;
       x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId;
@@ -1120,7 +1128,7 @@
         <button class="btn yes" data-act="like">♥ Interested</button>
       </div>
       <div class="row" style="margin-top:10px">
-        <button class="btn primary" data-act="lucky">🍀 Surprise me, CHImo</button>
+        <button class="btn primary" data-act="lucky"><span aria-hidden="true">🍀</span> Surprise me, CHImo</button>
       </div>
       <p class="hint kbd-hint">Swipe the card, or keyboard: ← not for me · → interested</p>
       <p class="small source">Source: ${esc(data.conference.name)} programme, ${groups.length} sessions. Suggestions come from the words in titles and abstracts, matched to your topics and to what you rate.</p>`;
@@ -1390,7 +1398,7 @@
           <p class="what">${tag(s.type)} ${esc(s.name)}</p>
           ${r.unplanned ? '<p class="unplanned">Not in your plan, but I think you\'d like it</p>' : ''}
           <p class="small">${entryLine(r)}</p>
-          ${r.unplanned ? `<button type="button" class="btn small-btn yes" data-act="take" data-id="${s.gid}">♥ Add to my plan<span class="sr-only">: ${esc(s.name)}</span></button>` : ''}
+          ${r.unplanned ? `<button type="button" class="btn small-btn yes" data-act="take" data-id="${s.gid}"><span aria-hidden="true">♥</span> Add to my plan<span class="sr-only">: ${esc(s.name)}</span></button>` : ''}
         </div>
       </div>`;
   }
@@ -1972,6 +1980,105 @@
     return `<svg class="qr" viewBox="0 0 ${n + 4} ${n + 4}" role="img" aria-label="QR code with your handshake link"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
   }
 
+  // ---------- Move your progress (Safari → Home Screen app, or another phone) ----------
+  // On iPhone a Home Screen app keeps its own storage, apart from Safari, so it starts empty.
+  // With no server, the progress travels as a code you copy and paste: everything in `state`, nothing else.
+  const IN_HOME_APP = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const MOVE_PREFIX = 'CHIMO-MOVE-1:';
+
+  function moveCode() {
+    const bytes = new TextEncoder().encode(JSON.stringify(state));
+    let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
+    return MOVE_PREFIX + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  // Returns a clean state, or null. Only fields the app knows, with the right types; migrate() then checks the rest.
+  function readMoveCode(text) {
+    const m = /CHIMO-MOVE-1:([A-Za-z0-9_-]{8,200000})/.exec(String(text || '').replace(/\s+/g, ''));
+    if (!m) return null;
+    let o;
+    try {
+      const bin = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
+      o = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+    } catch (e) { return null; }
+    if (!o || typeof o !== 'object' || Array.isArray(o) || typeof o.onboarded !== 'boolean') return null;
+    const b = blank(), out = {};
+    for (const k of Object.keys(b)) {
+      if (!(k in o)) continue;
+      const v = o[k], d = b[k];
+      if (Array.isArray(d)) { if (Array.isArray(v)) out[k] = v.slice(0, 2000); } else if (d === null || typeof d === 'object') out[k] = v;
+      else if (typeof v === typeof d && (typeof v !== 'string' || v.length <= 200)) out[k] = v;
+    }
+    const prim = (x) => typeof x === 'string' ? x.length <= 200 : Number.isFinite(x);
+    for (const k of ['liked', 'disliked', 'going', 'went', 'ribbons', 'ribbonsSeen', 'bingo', 'catchUp']) if (out[k]) out[k] = out[k].filter(prim);
+    if (out.topics) out.topics = out.topics.filter((n) => TOPICS.some((t) => t[0] === n));
+    if (out.liked) out.liked = out.liked.filter((id) => byId.has(id));
+    if (out.met) out.met = out.met.filter((x) => x && typeof x.id === 'string' && /^[a-z0-9]{4,10}$/.test(x.id) && Number.isInteger(x.herd))
+      .map((x) => ({ id: x.id, herd: x.herd, at: Number.isFinite(x.at) ? x.at : Date.now(), ...(x.f === true ? { f: true } : {}) }));
+    if (out.uid && !/^[a-z0-9]{4,10}$/.test(out.uid)) delete out.uid;
+    return Object.assign(blank(), out);
+  }
+
+  function copyProgress(btn) {
+    const code = moveCode();
+    const done = () => { btn.textContent = 'Copied. Now open the app'; announce('Progress code copied. Open CHImo from your Home Screen and paste it there.'); };
+    const show = () => { // no clipboard: show the code to copy by hand
+      const box = main.querySelector('#move-code');
+      if (box) { box.hidden = false; box.value = code; box.focus(); box.select(); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, show); else show();
+  }
+
+  // "Use CHImo as an app" (Safari on iPhone) or "Bring your progress" (in the Home Screen app).
+  function moveCardHtml() {
+    if (IN_HOME_APP) {
+      return `<section class="card move-card" aria-labelledby="move-h">
+        <h3 id="move-h">Started in Safari?</h3>
+        <p class="small">The Home Screen app keeps its own copy, so it doesn't see what you did in Safari. Bring it over in a few seconds.</p>
+        <button class="btn block" data-view="move">Bring my progress</button></section>`;
+    }
+    if (!IS_IOS) return '';
+    return `<section class="card move-card" aria-labelledby="move-h">
+      <h3 id="move-h">Use CHImo as an app</h3>
+      <ol class="items">
+        <li>Tap <strong>Copy my progress</strong> below.</li>
+        <li>Tap Share <span aria-hidden="true">(□↑)</span>, then <strong>Add to Home Screen</strong>.</li>
+        <li>Open CHImo from your Home Screen and tap <strong>Bring my progress</strong>.</li>
+      </ol>
+      <p class="small">iPhone keeps the app's data apart from Safari, so this is how your plan, herd and ribbons come along. The code stays on your phone.</p>
+      <button class="btn primary block" data-act="copy-progress">Copy my progress</button>
+      <label class="sr-only" for="move-code">Your progress code</label>
+      <textarea id="move-code" class="move-code" rows="3" readonly hidden></textarea></section>`;
+  }
+
+  function renderMove() {
+    main.innerHTML = `
+      ${chimoSays('<h2>Bring your progress</h2><p>In Safari, open CHImo, go to Badge and tap “Copy my progress”. Then come back here and paste it.</p>')}
+      <section class="card" aria-labelledby="paste-h">
+        <h3 id="paste-h"><label for="move-in">Your progress code</label></h3>
+        <textarea id="move-in" class="move-code" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="CHIMO-MOVE-1:…"></textarea>
+        <p class="small" id="move-msg" role="status"></p>
+        <div class="row">
+          ${navigator.clipboard && navigator.clipboard.readText ? '<button class="btn" data-act="paste-progress">Paste</button>' : ''}
+          <button class="btn primary" data-act="load-progress">Bring it over</button>
+        </div>
+        ${state.onboarded ? '<p class="small">This replaces what you have in the app now.</p>' : ''}
+      </section>
+      <p class="hint"><button class="link" data-view="${state.onboarded ? 'badge' : 'intro'}">Back</button></p>`;
+  }
+
+  function loadProgress() {
+    const msg = main.querySelector('#move-msg'), field = main.querySelector('#move-in');
+    const next = readMoveCode(field && field.value);
+    if (!next) { msg.textContent = 'That doesn\'t look like a CHImo progress code. Copy it again in Safari and paste the whole thing.'; field.focus(); return; }
+    state = next;
+    migrate(); save(); buildProfile();
+    current = null; step = 0;
+    showToast('<span class="toast-label">Welcome back</span><span>Your progress is here</span>', state.onboarded ? 'badge' : 'intro', 'Your progress is here.');
+    show(state.onboarded ? 'feed' : 'intro');
+  }
+
   function copyLink(btn) {
     const link = myLink();
     const done = () => { btn.textContent = 'Link copied'; announce('Handshake link copied'); setTimeout(() => { btn.textContent = 'Copy my handshake link'; }, 2500); };
@@ -2031,8 +2138,15 @@
   // Notice ribbons earned since last time, remember them, and say so once.
   function checkRibbons() {
     if (!data || !state.onboarded) return;
-    const fresh = missionList().filter((m) => m[2] && !state.ribbons.includes(m[4]));
-    $('#ribbon-count').innerHTML = `${missionList().filter((m) => m[2]).length + 1}<span class="sr-only"> ribbons</span>`;
+    const earned = missionList().filter((m) => m[2]);
+    const fresh = earned.filter((m) => !state.ribbons.includes(m[4]));
+    // The tab counts ribbons you haven't seen yet. Opening the Badge page (or earning one while on it) clears it.
+    if (view === 'badge') {
+      const add = earned.map((m) => m[4]).filter((n) => !state.ribbonsSeen.includes(n));
+      if (add.length) { state.ribbonsSeen.push(...add); save(); }
+    }
+    const unseen = earned.filter((m) => !state.ribbonsSeen.includes(m[4])).length;
+    $('#ribbon-count').innerHTML = unseen ? `${unseen}<span class="sr-only"> new ${unseen === 1 ? 'ribbon' : 'ribbons'}</span>` : '';
     if (!fresh.length) return;
     for (const m of fresh) state.ribbons.push(m[4]);
     save();
@@ -2200,6 +2314,7 @@
       ${chimoSays(`<h2>Your badge</h2><p><span id="mission-count">${n}</span> of ${all} ribbons. Wear them with pride.</p>`)}
       ${badgeHtml(false)}
       ${postcardHtml()}
+      ${moveCardHtml()}
       <button class="btn" data-view="meet" style="width:100%">Meet people</button>`;
   }
 
@@ -2214,7 +2329,7 @@
           It's the closest session to ${esc(TOPICS[h.i][0])} after this break, so your herd's people will be in that room.
           Sit next to someone and ask what brought them.
           ${state.liked.includes(b.g.id) ? '<span class="small">Already in your plan.</span>'
-            : `<button class="btn small-btn yes" data-act="take" data-id="${b.g.id}">♥ Add to my plan<span class="sr-only">: ${esc(b.g.name)}</span></button>`}</li>` : ''}
+            : `<button class="btn small-btn yes" data-act="take" data-id="${b.g.id}"><span aria-hidden="true">♥</span> Add to my plan<span class="sr-only">: ${esc(b.g.name)}</span></button>`}</li>` : ''}
       </ol></details>`;
   }
 
@@ -2411,7 +2526,7 @@
       </section>
       ${tip ? `<section class="card lucky"><h3>From their trail</h3>
         <p class="meta">${tag(tip.type)}${whenWhere(tip)}</p><p><strong>${esc(tip.name)}</strong></p>
-        <button class="btn yes" data-act="take" data-id="${tip.id}" style="width:100%">♥ Add to my plan</button></section>` : ''}
+        <button class="btn yes" data-act="take" data-id="${tip.id}" style="width:100%"><span aria-hidden="true">♥</span> Add to my plan</button></section>` : ''}
       <div class="row"><button class="btn primary" data-view="meet">Now show them my code</button></div>`;
   }
 
@@ -2799,6 +2914,12 @@
       case 'topics-done': state.onboarded = true; save(); buildProfile(); current = null; show(pendingHi ? 'hi' : 'feed'); break;
       case 'sign': showSign(); break;
       case 'copy-link': copyLink(t); break;
+      case 'copy-progress': copyProgress(t); break;
+      case 'load-progress': loadProgress(); break;
+      case 'paste-progress':
+        navigator.clipboard.readText().then((text) => { const f = main.querySelector('#move-in'); if (f) { f.value = text; loadProgress(); } },
+          () => { const f = main.querySelector('#move-in'); if (f) f.focus(); });
+        break;
       case 'time-pick': timePick(t.dataset.term); break;
       case 'take': if (!state.liked.includes(Number(t.dataset.id))) { state.liked.push(Number(t.dataset.id)); save(); buildProfile(); } t.disabled = true; t.textContent = 'Saved to your plan'; announce('Saved to your plan'); break;
       case 'like': rate(true); break;
@@ -2877,6 +2998,11 @@
   });
 
   // ---------- Start ----------
+
+  // Works offline after the first visit (sw.js), and can be added to the home screen (manifest.webmanifest).
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* still works online */ }));
+  }
 
   document.querySelector('.brand-face').innerHTML = CHIMO_PLAIN;
   document.querySelector('.sb-face').innerHTML = CHIMO_PLAIN;

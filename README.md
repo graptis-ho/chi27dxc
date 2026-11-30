@@ -76,6 +76,14 @@ their sessions (and, soon, their people) at CHI 2027 in Pittsburgh.
   Shares are the fraction of contributions whose title or abstract mentions a word: a rough signal, not a census.
 - **Layout**: a tab bar on phones (Discover, My plan, Meet, CHI 101, Badge, Trends); from 900px a sidebar with a "Now" card
   (current or next stop, or your break) and your "Today I'm…" status, collapsible to icons. Light and dark mode follow the system setting.
+  The Badge and CHI 101 tabs show only what's new, and clear once you open them.
+- **Works offline, installs like an app**: after the first visit, `sw.js` keeps a copy of everything (programme, floor maps,
+  font, logos) on the device. It asks the network first, so updates show up straight away, and falls back to the saved copy
+  when the network fails or takes more than 3 seconds. `manifest.webmanifest` lets people add CHImo to their home screen.
+- **Move your progress**: on iPhone a Home Screen app keeps its own storage, apart from Safari, so it would start empty.
+  In Safari, Badge shows "Use CHImo as an app" with a **Copy my progress** button; in the Home Screen app, the story and
+  Badge offer **Bring my progress** (paste). The code (`CHIMO-MOVE-1:…`) is the saved state, checked field by field
+  when it's read back. It only goes through the clipboard: no server. Android shares storage with Chrome, so it isn't needed there.
 
 Accessibility and inclusion features, done and planned, are listed in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
@@ -109,9 +117,19 @@ Then open http://localhost:8765. Refresh the page to see your changes.
 | `scripts/serve.js` | Tiny local web server (`--dev` lets the marking tool save) |
 | `scripts/check_contrast.js` | Checks WCAG AA contrast of the theme tokens (light and dark), herd, ribbon and session-type colours |
 | `assets/fonts/` | Atkinson Hyperlegible Next (variable WOFF2) and its OFL licence |
+| `sw.js` | Service worker: offline copy of the app, network first |
+| `manifest.webmanifest` | Name, colours and icons for "Add to Home Screen" |
+| `assets/icon.svg` | App icon (CHImo); `icon-512.png`, `icon-192.png` and `apple-touch-icon.png` are made from it |
+| `scripts/build_icons.js` | Rebuilds the PNG icons from `assets/icon.svg` with headless Chrome |
 | `ACCESSIBILITY.md` | Accessibility and inclusion features, implemented and planned |
 
 After changing any colour, run `node scripts/check_contrast.js`; it exits with an error if a pair fails WCAG AA.
+
+When you add a file the app needs offline (a new data file, image or font), add it to `CORE` in `sw.js` and bump `CACHE`
+(`chimo-v1` → `chimo-v2`). Floor maps listed in the programme are picked up on their own.
+
+`index.html` has a Content Security Policy: the page may only load scripts, styles, images and data from its own site.
+Keep all code in `.js` files (no inline `<script>` or `onclick=`); anything from another site has to be copied into the repo.
 
 To rebuild the data from the official feed:
 

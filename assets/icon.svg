@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" role="img" aria-label="CHImo">
+  <!-- App icon: CHImo (the same drawing as in app.js) on a soft river-blue tile. Rendered to icon-*.png by scripts/build_icons.js. -->
+  <rect width="512" height="512" fill="#dcebf8"/>
+  <circle cx="256" cy="268" r="200" fill="#eef4fb"/>
+  <g transform="translate(64 34) scale(3.2)">
+    <g><ellipse cx="26" cy="38" rx="11" ry="27" transform="rotate(-38 26 38)" fill="#a3a5a8"/>
+      <ellipse cx="27" cy="40" rx="6" ry="19" transform="rotate(-38 27 40)" fill="#f0dcb4"/></g>
+    <g><ellipse cx="94" cy="38" rx="11" ry="27" transform="rotate(38 94 38)" fill="#a3a5a8"/>
+      <ellipse cx="93" cy="40" rx="6" ry="19" transform="rotate(38 93 40)" fill="#f0dcb4"/></g>
+    <path d="M20 132c0-21 17-31 40-31s40 10 40 31z" fill="#fff" stroke="#263f6e" stroke-width="2"/>
+    <image href="chi27-logo.png" xlink:href="chi27-logo.png" x="33" y="110.5" width="54" height="18.3"/>
+    <ellipse cx="60" cy="72" rx="31" ry="35" fill="#b3b5b8"/>
+    <ellipse cx="60" cy="94" rx="23" ry="16" fill="#f5e6c8"/>
+    <ellipse cx="52" cy="94" rx="2.6" ry="3.6" fill="#1d1b16"/>
+    <ellipse cx="68" cy="94" rx="2.6" ry="3.6" fill="#1d1b16"/>
+    <path d="M52 102q8 5 16 0" fill="none" stroke="#1d1b16" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="47" cy="70" r="5" fill="#1d1b16"/><circle cx="73" cy="70" r="5" fill="#1d1b16"/>
+    <circle cx="48.6" cy="68.4" r="1.6" fill="#fff"/><circle cx="74.6" cy="68.4" r="1.6" fill="#fff"/>
+    <path d="M30 58c0-20 13-30 30-30s30 10 30 30c-18-6-42-6-60 0z" fill="#f4b223" stroke="#263f6e" stroke-width="2"/>
+    <path d="M28 58c20-7 44-7 64 0 6 2 12 6 14 10-24-8-62-9-80-4z" fill="#263f6e"/>
+    <circle cx="60" cy="29" r="3" fill="#263f6e"/>
+  </g>
+</svg>
