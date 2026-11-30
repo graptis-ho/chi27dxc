@@ -145,6 +145,9 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus, p[tab
 .top {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px;
   padding: 10px 16px; background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line);
+  /* Clear the status bar / Dynamic Island when the Home Screen app draws under it, and the notch in landscape. */
+  padding-top: max(10px, env(safe-area-inset-top));
+  padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right));
 }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: .01em; }
 .brand-face { width: 30px; height: 30px; display: inline-block; }
@@ -154,7 +157,7 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus, p[tab
 .top #reset { order: 1; margin-left: auto; }
 .top .demo-badge { order: 2; }
 
-main { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: 16px 16px 40px; }
+main { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
 main:focus { outline: none; }
 
 .foot { max-width: 560px; margin: 0 auto; padding: 8px 16px 24px; color: var(--muted); font-size: .8rem; }
@@ -185,6 +188,16 @@ main:focus { outline: none; }
 .chimo.big { flex-direction: column; align-items: center; }
 .chimo.big .face { flex-basis: auto; }
 .chimo.big .face svg { width: 170px; }
+/* Very narrow, or zoomed / large text: CHImo above his bubble instead of beside it (320px phones keep the normal layout). */
+@media (max-width: 19.5em) {
+  .chimo { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .chimo .face { flex-basis: auto; }
+  .chimo .face svg, .chimo.big .face svg { width: 64px; }
+  .bubble { width: 100%; box-sizing: border-box; }
+  /* Rows give way and long words break, so nothing pushes the page sideways. */
+  main * { min-width: 0; }
+  main { overflow-wrap: anywhere; }
+}
 .bubble {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   box-shadow: var(--shadow-1); padding: 12px 14px; position: relative; flex: 1;
@@ -272,27 +285,66 @@ details .abs { color: var(--muted); font-size: .92rem; }
 .desk { display: none; }
 
 @media (max-width: 899.98px) {
+  /* A floating card, not a strip glued to the bottom edge: a little page shows around it, so it reads as CHImo's own bar
+     and never merges with the browser's toolbar underneath. It stays above the home indicator and clear of rounded corners. */
   .sidebar {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
-    background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(27, 42, 74, .06);
-    padding: 4px max(4px, env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-right));
+    position: fixed; z-index: 15;
+    left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right));
+    /* Safari reports a safe area a bit taller than its own toolbar: tuck the bar into that extra space,
+       leaving a small gap above the toolbar. Browsers without a safe area get 8px. */
+    bottom: max(8px, calc(env(safe-area-inset-bottom) - 6px));
+    background: var(--surface); border: 1px solid var(--line); border-radius: 22px;
+    box-shadow: var(--shadow-2); /* light and dark versions live with the tokens */
+    padding: 2px 4px;
   }
   .tabs ul { display: flex; }
   .tabs li { flex: 1 1 0; min-width: 0; }
   .tabs button {
-    width: 100%; min-height: 58px; padding: 6px 2px 4px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: .78rem;
+    width: 100%; min-height: 54px; padding: 6px 2px 5px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: .75rem;
   }
   /* The pill behind the icon of the current tab. */
-  .tabs button svg { padding: 3px 14px; width: 54px; height: 30px; border-radius: 999px; box-sizing: border-box; }
+  .tabs button svg { padding: 2px 14px; width: 54px; height: 28px; border-radius: 999px; box-sizing: border-box; }
   .tabs button[aria-current="page"] svg { background: var(--selected-bg); color: var(--selected-ink); }
-  .tabs .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabs .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
   .tabs .count { position: absolute; top: 2px; left: calc(50% + 10px); }
-  body.with-nav main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-  body.with-nav .foot { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-  body.with-nav #toast { bottom: calc(82px + env(safe-area-inset-bottom)); }
+  /* "New" is a dot here: the word doesn't fit in a sixth of a phone. */
+  .tabs .count.new { min-width: 0; width: 10px; height: 10px; padding: 0; top: 5px; left: calc(50% + 14px); }
+  .tabs .count.new .new-word { display: none; }
+  body.with-nav main { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+  body.with-nav .foot { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+  body.with-nav #toast { bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
-@media (max-width: 359.98px) { .tabs button { font-size: .7rem; } }
+/* Frosted glass on phones: 88% of the bar's colour plus a strong blur, so labels keep AA contrast (≥ 4.5:1) even over
+   white content. Solid again for anyone who asks for less transparency or more contrast, and where blur isn't supported. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (background: color-mix(in srgb, red 50%, transparent)) {
+  @media (max-width: 899.98px) {
+    .sidebar {
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+    }
+  }
+  @media (max-width: 899.98px) and (prefers-reduced-transparency: reduce), (max-width: 899.98px) and (prefers-contrast: more) {
+    .sidebar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+}
+/* Home Screen app: no browser toolbar below, only the home indicator, which needs about 20pt, not the full 34. */
+@media (max-width: 899.98px) and (display-mode: standalone) {
+  .sidebar { bottom: max(8px, calc(env(safe-area-inset-bottom) - 14px)); }
+}
+@media (max-width: 359.98px) {
+  .tabs button { font-size: .7rem; }
+  .tabs button svg { width: 44px; padding: 3px 10px; } /* six tabs of 52px each */
+  /* Phones this narrow have square corners: keep the room for the labels. */
+  .sidebar { left: 4px; right: 4px; padding: 2px; border-radius: 18px; }
+}
+/* Six labels stop fitting below about 19.5em. In em, this also fires for people who set a larger text size
+   or zoom the page: then the bar shows icons only, and every tab keeps its name for screen readers. */
+@media (max-width: 19.5em) {
+  .tabs .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .tabs button { min-height: 52px; }
+  .tabs button svg { width: 100%; max-width: 54px; padding: 3px 6px; }
+}
 
 @media (min-width: 900px) {
   body.with-nav {
@@ -354,6 +406,8 @@ details .abs { color: var(--muted); font-size: .92rem; }
   }
   .nav-collapsed .tabs button, .nav-collapsed .sb-herd { justify-content: center; padding: 8px; width: 56px; }
   .nav-collapsed .tabs .count { position: absolute; top: 2px; right: 2px; }
+  .nav-collapsed .tabs .count.new { min-width: 0; width: 10px; height: 10px; padding: 0; top: 8px; right: 8px; }
+  .nav-collapsed .tabs .count.new .new-word { display: none; }
 }
 @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
   body.with-nav { transition: grid-template-columns .2s ease-out; }
@@ -674,7 +728,9 @@ dialog { background: var(--surface); color: var(--ink); }
 }
 
 /* ---------- Find my way back ---------- */
-.demo-badge { font-size: .78rem; font-weight: 800; background: var(--gold); color: var(--gold-ink); border-radius: 999px; padding: 2px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.demo-badge { font-size: .78rem; font-weight: 800; background: var(--gold); color: var(--gold-ink); border-radius: 999px; padding: 2px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; max-width: 100%; }
+/* With very large text it wraps instead of pushing the page sideways. */
+@media (max-width: 30em) { .demo-badge { white-space: normal; border-radius: 12px; } }
 
 /* The break banner stays navy in both themes: it must stand out from everything else. */
 .break-banner { background: var(--banner-bg); color: var(--on-banner); border-bottom: 4px solid var(--gold); padding: 10px 16px; }
@@ -798,7 +854,7 @@ dialog { background: var(--surface); color: var(--ink); }
 .steps span.done { background: var(--green); opacity: 1; }
 .quiz-card {
   min-height: 190px; display: flex; flex-direction: column; justify-content: center; text-align: center;
-  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none;
 }
 .quiz-kicker { font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: .4em; }
 .quiz-q { font-size: 1.3rem; font-weight: 700; line-height: 1.35; margin: 0; text-wrap: balance; }
@@ -807,8 +863,9 @@ dialog { background: var(--surface); color: var(--ink); }
 .quiz-a { text-align: left; margin: 14px 0 0; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
 .quiz-intro { --tint: var(--notice-bg); --accent: var(--green); background: var(--tint); box-shadow: inset 5px 0 0 var(--accent), var(--shadow-1); padding-left: 22px; }
 
-/* Cards you can swipe: Discover and the quiz. Leaning shows where the card will go. */
-main article.card, .quiz-card { touch-action: pan-y; }
+/* Cards you can swipe: Discover and the quiz. Leaning shows where the card will go.
+   Pinch-zoom must keep working on them (WCAG 1.4.4), so only sideways panning is handed to the swipe. */
+main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
 .card.dragging { cursor: grabbing; }
 .card.lean-r { box-shadow: inset 0 0 0 3px var(--yes), var(--shadow-2); }
 .card.lean-l { box-shadow: inset 0 0 0 3px var(--no), var(--shadow-2); }
@@ -821,8 +878,10 @@ main article.card, .quiz-card { touch-action: pan-y; }
 /* ---------- What does this word mean? ---------- */
 .tag-btn {
   border: 0; font-family: inherit; line-height: 1.4; cursor: help; min-height: 24px; padding: 3px 10px;
-  text-decoration: underline dotted; text-underline-offset: 3px;
+  text-decoration: underline dotted; text-underline-offset: 3px; position: relative;
 }
+/* The label stays small, but the place you can tap is 44px tall. */
+.tag-btn::after { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
 .explain {
   display: flex; gap: 10px; align-items: flex-start; margin: 8px 0 10px; padding: 10px 12px;
   border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); font-size: .9rem;
@@ -965,6 +1024,11 @@ main article.card, .quiz-card { touch-action: pan-y; }
 .bingo-sq.on { background: var(--selected-bg); border-color: var(--selected-bg); color: var(--selected-ink); font-weight: 700; }
 .bingo-hit { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: #8a2f00; color: #f8dc86; font-size: .85rem; }
 @media (min-width: 420px) { .bingo-sq { font-size: .8rem; } }
+/* Narrow phones: whole words instead of a hyphen on every line (easier for slow readers and dyslexia). */
+@media (max-width: 419.98px) {
+  .bingo-grid { gap: 4px; }
+  .bingo-sq { font-size: .72rem; padding: 6px 2px; hyphens: manual; }
+}
 
 /* ---------- Gentle route ---------- */
 .gentle-card { padding: 12px 16px; }
@@ -1021,3 +1085,14 @@ main article.card, .quiz-card { touch-action: pan-y; }
   .sb-social-row .chip { min-height: 36px; }
   .sb-herd { min-height: 44px; padding: 6px 12px; }
 }
+
+/* ---------- Move your progress (Safari → Home Screen app) ---------- */
+.move-card ol { margin-bottom: 8px; }
+.move-code {
+  display: block; width: 100%; box-sizing: border-box; margin: 8px 0; padding: 10px 12px; min-height: 48px;
+  font: .85rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm); resize: vertical; overflow-wrap: anywhere;
+}
+.move-code[hidden] { display: none; }
+#move-msg:empty { display: none; }
+#move-msg { color: var(--no); font-weight: 700; }
