@@ -1,7 +1,7 @@
 # Accessibility and inclusion in CHImo
 
-A running list for the team and for the submission form's "Accessibility features (implemented and planned)" field.
-Update it in the same commit as any change that adds, changes or removes one of these features.
+What CHImo does for accessibility and inclusion, what we checked, and what is still to check.
+Contributors: update it in the same change as any feature it describes.
 
 ## Implemented
 
@@ -9,14 +9,17 @@ Update it in the same commit as any change that adds, changes or removes one of 
 - Every action is a real `<button>`, link or form control, so it can be reached with Tab and used with Enter or Space.
 - "Skip to content" link at the top of every page.
 - Discover: ← "Not for me" and → "Interested". Myth or Fact: ← myth, → fact. The shortcuts are ignored in form fields and open dialogs, and holding a key down doesn't repeat them.
-  They also stay out of the way on links, the menu and other buttons (where arrows may be scrolling a zoomed page): they only work
-  on the card, its two buttons, CHImo's bubble or the page itself.
-- **Undo**: right after "Interested" or "Not for me", an "Undo" button next to CHImo (or Z) brings the session back, so a slip of the finger or key costs nothing.
+  They only work with focus on the card, its two buttons or CHImo's bubble above it (where focus goes after each choice),
+  so on the page itself, links, the menu and other buttons the arrows keep their usual job, like scrolling a zoomed page.
+- **Undo**: right after "Interested" or "Not for me", an "Undo" button next to CHImo (or Ctrl/⌘+Z) brings the session back,
+  so a slip of the finger or key costs nothing. There are no single-letter shortcuts (WCAG 2.1.4).
 - Swiping a card (Discover, Myth or Fact) is only a shortcut: the same buttons are always there, and a vertical drag still scrolls the page.
 - CHImo's face is a real button ("Ask CHImo for a tip"), and session-type labels are buttons that show their explanation (`aria-expanded`).
-- Floor map ("Fly to the room"): arrow keys move the map, + and − zoom, 0 shows the whole floor, Enter goes back to the room. Buttons do the same for anyone who can't pinch or drag.
-- A visible 3px focus ring on everything (`:focus-visible`), and on phones the floating tab bar never covers it:
-  `scroll-padding-bottom` keeps a focused control above the bar (WCAG 2.4.11).
+- Floor map ("Fly to the room"): arrow keys move the map, + and − zoom, 0 shows the whole floor, Enter goes back to the room.
+  Buttons do all of it (zoom, whole floor, back to the room, and ← ↑ ↓ → to move) for anyone who can't pinch or drag (WCAG 2.5.7).
+- A visible 3px focus ring on everything (`:focus-visible`), and on phones `scroll-padding-bottom` keeps a focused control
+  above the floating tab bar (WCAG 2.4.11). A short pop-up (a new ribbon, CHImo's journey) can sit over the bottom of the
+  page for a few seconds; Escape or a tap puts it away.
 - Navigation comes before the content in the page, as a single `<nav>` landmark (no extra landmark around it): a tab bar on phones, a sidebar from 900px.
   The sidebar's collapse button says whether the labels are shown (`aria-expanded`), and the choice is remembered.
 
@@ -28,20 +31,29 @@ Update it in the same commit as any change that adds, changes or removes one of 
   focus stays on the control you were using. Closing the floor map returns focus to the button that opened it.
 - Short updates (link copied, break started, ribbon earned) are read out through a polite live region. Updates that happen
   at the same moment ("Saved", then "New ribbon") are read together, so one never cuts off the other.
-- The donkey herd is a real list under a visible heading ("Your donkey herd (2)"); each donkey is read by name, herd and accessory. The empty "?" places are hidden from screen readers, and the text above says how many are left.
+- Lists are real lists, also in Safari and VoiceOver (which otherwise drop list semantics when the bullets are hidden): `role="list"`
+  on the topics, ribbons, timeline, meetups, Bingo card, journey steps and donkey herd.
+- The donkey herd is a list under a visible heading ("Your donkey herd (2)"); each donkey is read by name, herd and accessory. The empty "?" places are hidden from screen readers, and the text above says how many are left.
 - Tips, glossary explanations, a new icebreaker card and a donkey joining your herd are also read out through the live region. After a Myth or Fact answer, focus moves to the explanation.
 - Tab counters are read with their meaning ("My plan, 6 saved", "Badge, 2 new ribbons", "CHI 101, new"), not as a bare number.
   Badge and CHI 101 only count what's new: the counter clears once you open the page, like a notification.
-- Emoji and symbols in buttons, answers and pop-ups (🌱, ✅, 🍀, ♥, ✕, 🎉, ⛵…) are hidden from screen readers, so a button is read as "Myth", not "person gesturing no, Myth".
+- Emoji and symbols in buttons, answers and pop-ups (🌱, ✅, 🍀, ♥, ✕, 🎉, ⛵, the ✓ on selected chips and the arrows on
+  expandable parts) are hidden from screen readers, so a button is read as "Myth", not "person gesturing no, Myth".
   A Myth or Fact answer starts with "Right." or "Not quite." in words.
 - With the sidebar collapsed to icons, every item keeps its name for screen readers, shows it next to the icon on keyboard focus,
-  and as a tooltip on hover. The sidebar still scrolls when it doesn't fit (short laptop screens, large zoom).
+  and as a tooltip on hover; Escape hides it. The sidebar still scrolls when it doesn't fit (short laptop screens, large zoom).
 - In Discover, the "match" bar is decorative; the same number is written next to it ("In the top 8% of sessions for your interests").
-- Repeated buttons have names that tell them apart: "I'll be there" and "I went" say which meetup (day and time) to screen readers.
+- Repeated buttons have names that tell them apart: "I'll be there" and "I went" say which meetup (day and time), and
+  "Show floor map" says which room.
+- Buttons that are busy or done ("Saved to your plan", saving the postcard) stay focusable (`aria-disabled`), so keyboard
+  focus doesn't jump to the top of the page.
+- Pasting a progress code or handshake link that doesn't work: the message is tied to the field (`aria-describedby`),
+  the field is marked invalid, the message is read out and focus goes back to the field.
 - Tabs mark the current page with `aria-current`. Toggles (topics, "I'll be there", mood) use `aria-pressed`, switches use `role="switch"`, and expandable parts use `aria-expanded`.
 - Dialogs have a name: the floor map is named by its floor, and the full-screen herd sign by the herd.
 - The story illustrations are decorative and hidden. The story is told in the text next to them.
-- The floor map's alt text names the floor and says where the room is in words ("Look for Room 114…"), so the map isn't needed to find it.
+- The floor map's alt text names the floor, and for rooms whose position on the map is known it says where the room is in words
+  ("Room 114 is in the left part of the P1 map. Nearby on the map: 113 and 115."), so the map isn't needed to find it.
 - The page language is set (`lang="en"`), and headings and sections are labelled.
 
 ### Motion
@@ -74,8 +86,11 @@ Update it in the same commit as any change that adds, changes or removes one of 
   the home indicator and its first and last labels stay clear of rounded screen corners, also as a Home Screen app.
   On phones the tab bar is a floating card with a gap around it, so it's never mistaken for part of the browser's own toolbar.
   It is lightly frosted (88% colour + blur): its labels still meet AA (≥ 4.75:1) over any content, white or black, in light and
-  dark. With "Reduce Transparency" or "Increase Contrast" turned on (`prefers-reduced-transparency`, `prefers-contrast: more`),
-  or in browsers without blur, the bar is solid.
+  dark. With "Increase Contrast" turned on (`prefers-contrast: more`), or in browsers without blur, the bar is solid.
+  It also asks for "Reduce Transparency" (`prefers-reduced-transparency`), which Chrome supports; Safari may not report it yet.
+- **Windows High Contrast** (forced colours): switches, the current tab, selected chips and ticked Bingo squares get a system
+  outline or colour, since their usual fill disappears there.
+- Expandable parts ("Read more", "Plan B", meetups by day) show an arrow that turns when they open, in every browser.
 
 ### Inclusive by design
 - **No account, no personal data.** Everything stays in the visitor's `localStorage`. The handshake code holds topics, herd, saved sessions, today's mood and the first-CHI marker, never a name or contact details.
@@ -93,7 +108,7 @@ Update it in the same commit as any change that adds, changes or removes one of 
 - **Less to read at once on phones**: a "Right now" strip answers "where do I go?" without scrolling; Meet opens on the next meetup and folds the rest; the demo clock is one line with its explanation behind "What's this?"; onboarding plays 3 quiz cards instead of 8.
 - **Gentle route**: for people with low energy, chronic illness or who find moving between floors hard. One room per time slot, fewer floor changes, a rest every two hours, no "slip out between talks". It's a real switch (`role="switch"`, `aria-checked`), and CHImo suggests it when you set "Recharging".
 - **All your herds are visible**, not only the first: in the sidebar the herd you're joining comes first ("Joining next break") and the others are buttons named "Join … herd at the next break" (their name also shows on focus and hover when the sidebar is collapsed to icons). Meet lists them with their meeting spots. On shorter laptop screens the sidebar tightens so they fit without scrolling.
-- **Plan B for an empty meetup**, so nobody is left waiting alone: an opener for someone else standing alone, or the nearest session on the herd's topic.
+- **Plan B for an empty meetup**, so nobody is left waiting alone: an opener for someone else standing alone, or the nearest session on the herd's topic (never one you said "Not for me" to).
 - **CHImo's journey** is not timed and can be done in any order. Its map has a text alternative that says where CHImo is ("near the Azores, step 2 of 7"), and the same steps are a plain list with a "Go" button each.
 - **CHI Bingo** squares are toggle buttons (`aria-pressed`). Squares that tick themselves are plain list items that say "done" or "ticks itself" to screen readers. Focus stays on the square you pressed.
 - **Postcard** preview has a full text alternative (sessions, ribbons, donkeys, topics, herd, Bingo sticker), and saving falls back from Share to a plain download.
@@ -111,3 +126,5 @@ Update it in the same commit as any change that adds, changes or removes one of 
 
 ## Still to check
 - Full pass with VoiceOver (iOS) and TalkBack (Android) on real phones. The iOS Simulator has no VoiceOver, so this needs a real phone.
+- Windows High Contrast on a real Windows machine (the forced-colours styles were written from the spec, not seen).
+- Safari on a Mac, and an app added with Safari's "Add to Dock".

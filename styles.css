@@ -175,12 +175,12 @@ main:focus { outline: none; }
 .btn.primary { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
 .btn.yes { background: var(--yes); border-color: var(--yes); color: var(--on-yes); }
 .btn.no { background: var(--surface); border: 2px solid var(--no); color: var(--no); }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .btn.block { width: 100%; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; }
 .row > .btn { flex: 1 1 0; }
 @media (hover: hover) {
-  .btn:not(:disabled):hover { filter: brightness(.96); }
+  .btn:not(:disabled):not([aria-disabled="true"]):hover { filter: brightness(.96); }
   .chip:hover { border-color: var(--ink); }
 }
 
@@ -217,7 +217,7 @@ main:focus { outline: none; }
   border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
 }
 .chip[aria-pressed="true"] { background: var(--selected-bg); border-color: var(--selected-bg); color: var(--selected-ink); }
-.chip[aria-pressed="true"]::before { content: "✓ "; }
+.chip[aria-pressed="true"]::before { content: "✓ "; content: "✓ " / ""; } /* seen, not read: the button already says "pressed" */
 
 /* ---------- Cards ---------- */
 .card {
@@ -254,6 +254,11 @@ main:focus { outline: none; }
 .items .au { color: var(--muted); font-size: .88rem; display: block; }
 details { margin-top: 8px; }
 summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+/* display:flex removes the browser's own open/closed arrow in Chrome and Firefox, so draw one (decorative: the
+   summary already says "collapsed" / "expanded"). Safari keeps its own marker otherwise, so that one is hidden. */
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "▸"; content: "▸" / ""; flex: 0 0 auto; width: 1.1em; color: var(--muted); }
+details[open] > summary::before { content: "▾"; content: "▾" / ""; }
 details .abs { color: var(--muted); font-size: .92rem; }
 .hint { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 10px; }
 .small { font-size: .85rem; color: var(--muted); }
@@ -570,7 +575,7 @@ details .abs { color: var(--muted); font-size: .92rem; }
 }
 .door::after { content: ""; position: absolute; right: 6px; bottom: 30%; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .7; }
 .door-room { font-size: 1.35rem; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.door-room.long { font-size: .82rem; line-height: 1.15; overflow-wrap: normal; hyphens: auto; }
+.door-room.long { font-size: .82rem; line-height: 1.15; overflow-wrap: normal; -webkit-hyphens: auto; hyphens: auto; }
 .door-room:only-child, .door-floor:empty { display: block; }
 .door-floor { font-size: .78rem; font-weight: 700; opacity: .9; margin-top: 4px; }
 .stop-body { flex: 1; min-width: 0; }
@@ -588,10 +593,10 @@ details .abs { color: var(--muted); font-size: .92rem; }
 /* ---------- Dialogs ---------- */
 dialog { background: var(--surface); color: var(--ink); }
 #map-dialog {
-  width: min(96vw, 720px); max-height: 92vh; overflow-y: auto; border: 1px solid var(--line);
+  width: min(96vw, 720px); max-height: 92vh; max-height: 92dvh; overflow-y: auto; border: 1px solid var(--line);
   border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow-2);
 }
-#map-dialog::backdrop { background: var(--backdrop); }
+#map-dialog::backdrop { background: var(--backdrop, rgba(27, 42, 74, .6)); } /* older browsers: no variables in ::backdrop */
 #map-dialog h2 { margin-top: 0; }
 
 /* ---------- Herd, meetups, handshake ---------- */
@@ -778,6 +783,8 @@ dialog { background: var(--surface); color: var(--ink); }
 .map-view.failed { aspect-ratio: auto; min-height: 140px; }
 .map-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
 .map-controls .btn { min-height: 44px; flex: 1 1 auto; }
+.map-pan { display: flex; gap: 8px; flex: 1 1 100%; }
+.map-pan .btn { flex: 1 1 0; font-size: 1.2rem; min-width: 44px; }
 
 /* The pin keeps the same size on screen at any zoom (app.js scales it by 1 / zoom). */
 .map-pin { position: absolute; width: 0; height: 0; pointer-events: none; }
@@ -992,7 +999,7 @@ main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
 .bingo-grid > li { display: flex; }
 .bingo-sq {
   flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 84px; padding: 6px 4px;
-  flex-direction: column; gap: 2px; font: inherit; font-size: .74rem; line-height: 1.25; color: var(--ink); cursor: pointer; hyphens: auto;
+  flex-direction: column; gap: 2px; font: inherit; font-size: .74rem; line-height: 1.25; color: var(--ink); cursor: pointer; -webkit-hyphens: auto; hyphens: auto;
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; overflow-wrap: break-word;
 }
 .bingo-sq.auto { cursor: default; border-style: dashed; color: var(--muted); }
@@ -1015,6 +1022,16 @@ main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
   font-size: .88rem; font-weight: 700; box-shadow: var(--shadow-1);
 }
 #nav-tip[hidden] { display: none; }
+
+/* ---------- Windows High Contrast (forced colours) ---------- */
+/* Backgrounds disappear there, so states shown only by a fill get an outline or a system colour instead. */
+@media (forced-colors: active) {
+  .switch > span { background: CanvasText; }
+  .switch[aria-checked="true"] { border-color: Highlight; }
+  .switch[aria-checked="true"] > span { background: Highlight; }
+  .tabs button[aria-current="page"], .tabs button[aria-current="page"] svg { outline: 2px solid Highlight; outline-offset: -2px; }
+  .chip[aria-pressed="true"], .bingo-sq.on { outline: 2px solid Highlight; outline-offset: 1px; }
+}
 
 /* ---------- Calm mode ---------- */
 /* The same result as the system's "reduce motion": no animation or transition anywhere, things just appear. */
@@ -1090,12 +1107,12 @@ html.calm { scroll-behavior: auto !important; }
   border: 1px solid var(--line-strong); border-radius: var(--radius-sm); resize: vertical; overflow-wrap: anywhere;
 }
 .move-code[hidden] { display: none; }
-#move-msg:empty { display: none; }
+#move-msg:empty { margin: 0; } /* stays in the page, so screen readers hear it when text arrives */
 #move-msg { color: var(--no); font-weight: 700; }
 /* Paste a handshake link (Meet) */
 .paste-hi { margin: 12px 0 14px; }
 main > .row + .card { margin-top: 16px; } /* e.g. the handshake page's "Copy this link for the app" card */
 .paste-hi summary { font-weight: 800; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .paste-hi label { display: block; font-weight: 700; margin: 8px 0 4px; }
-#hi-msg:empty { display: none; }
+#hi-msg:empty { margin: 0; } /* stays in the page, so screen readers hear it when text arrives */
 #hi-msg { color: var(--no); font-weight: 700; }

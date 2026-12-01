@@ -96,12 +96,16 @@ function savePositions(req, res) {
 // ---------- Static files ----------
 
 http.createServer((req, res) => {
+  // Only for pages opened on this machine by this address: another website can't read files through a renamed host
+  // (DNS rebinding). Files and folders starting with a dot (.git, .claude) are never served.
+  if (!LOCAL_HOSTS.has(req.headers.host || '')) { res.writeHead(403); return res.end('Wrong host'); }
   let rel;
   try { rel = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end('Bad request'); }
   if (rel === '/dev/room-positions') {
     if (!dev) { res.writeHead(404); return res.end('Not found (start the server with --dev)'); }
     return savePositions(req, res);
   }
+  if (rel.split('/').some((part) => part.startsWith('.'))) { res.writeHead(404); return res.end('Not found'); }
   const file = path.resolve(root, '.' + (rel.endsWith('/') ? rel + 'index.html' : rel));
   if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, body) => {

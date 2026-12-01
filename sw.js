@@ -1,10 +1,11 @@
 // Service worker: keeps CHImo working when the conference Wi-Fi doesn't.
 //
-// Network first, so a new version (or a teammate's local change) shows up straight away when you're online.
+// Network first, so a new version shows up on the next visit when you're online (files are revalidated, not taken
+// from the browser's HTTP cache).
 // If the network fails or takes longer than NETWORK_WAIT, the copy saved on this device is used instead.
 // Everything the app needs, floor maps included, is saved when the app is first opened.
 // Only files from this site are handled; nothing is sent anywhere.
-const CACHE = 'chimo-v3'; // bump on every deploy that changes a file below, so the old copy is replaced as a whole
+const CACHE = 'chimo-v4'; // bump on every deploy that changes a file below, so the old copy is replaced as a whole
 const NETWORK_WAIT = 3000; // ms
 
 const CORE = [
@@ -42,13 +43,18 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  const fromNetwork = fetch(req);
+  if (req.cache === 'only-if-cached' && req.mode !== 'same-origin') return; // a DevTools quirk that fetch() rejects
+  const page = req.mode === 'navigate';
+  // Files ask the server again (a cheap 304 when nothing changed) instead of trusting GitHub Pages' 10-minute
+  // HTTP cache, so a new app.js never runs with an old styles.css. A page load can't take options; it stays as is.
+  const fromNetwork = page ? fetch(req) : fetch(req, { cache: 'no-cache' });
   // Save what the network sends. waitUntil is called right away, so the save also finishes when the answer comes in
   // after the saved copy was already used.
   event.waitUntil(fromNetwork.then(async (res) => {
     if (!(res.ok && res.status === 200 && res.type === 'basic')) return;
     const copy = res.clone(); // before the page starts reading the body
-    await (await caches.open(CACHE)).put(req, copy);
+    // Every page load of the app (./, ./?demo=…) is the same index.html: one saved copy, not one per address.
+    await (await caches.open(CACHE)).put(page ? 'index.html' : req, copy);
   }).catch(() => {}));
   event.respondWith(networkFirst(req, fromNetwork));
 });
@@ -58,9 +64,10 @@ async function networkFirst(req, fromNetwork) {
   let res = null;
   try { res = await Promise.race([fromNetwork, timeout]); } catch (e) { /* offline: fall through to the saved copy */ }
   if (res && (res.ok || res.type === 'opaqueredirect')) return res; // a redirect is followed by the browser, not replaced
-  // Any page of the app is index.html (handshake links only differ after the #).
   const cache = await caches.open(CACHE);
-  const saved = await cache.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' && await cache.match('index.html'));
-  if (saved) return saved; // also when the network answered with an error page
+  // Any page of the app is index.html (handshake links only differ after the #), but only when offline:
+  // a real 404 online stays a 404.
+  const saved = req.mode === 'navigate' ? (!res && await cache.match('index.html')) : await cache.match(req, { ignoreSearch: true });
+  if (saved) return saved; // also when the network answered with an error for a file we have
   return res || fromNetwork; // nothing saved: the network's answer, even an error, or wait for it after all
 }

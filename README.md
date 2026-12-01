@@ -5,13 +5,13 @@ Prototype for the [CHI 2027 Digital Experience Competition](https://chidigitalex
 CHImo, the plush donkey who never made it to CHI 2026 in Barcelona, helps newcomers find
 their sessions and their people at CHI 2027 in Pittsburgh.
 
-**Live demo:** _the GitHub Pages link goes here once Pages is switched on_ (open it on a phone, or in a narrow window).
+**Live demo:** https://graptis-ho.github.io/chi27dxc/ (open it on a phone, or in a narrow window).
 
 ## Try it in 2 minutes
 
 1. Watch the short story (or "Skip the story"), say whether it's your first CHI, and play 3 cards of **Myth or Fact**.
 2. Pick two or three topics. **Discover** shows one session at a time: "Interested", "Not for me" (or swipe, or ← / →).
-   Tap "Why this?" to see why it was picked. Changed your mind? "Undo" (or Z).
+   Tap "Why this?" to see why it was picked. Changed your mind? "Undo" (or Ctrl/⌘+Z).
 3. **My plan**: tap "Show floor map" on a session to fly to its room. Try "I need a break" and see where to rejoin.
 4. **Meet**: hold up your herd sign, and look at the QR handshake code. On a second phone, scan it to see what you
    have in common (or copy the link and paste it in "Got someone's link instead?").
@@ -29,7 +29,7 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
 ## What's simulated
 
 - The programme is CHI 2026's (CHI 2027's isn't out yet), and the clock is frozen inside it outside the conference dates.
-- "Few people saved this" on Surprise me uses made-up crowd numbers.
+- "Few people have saved this one" on Surprise me uses made-up crowd numbers.
 - Herd meetup spots are invented; at a real CHI they would come from the organisers.
 - Handshakes are real, but there are no other users yet: try it with two phones or two browsers.
 
@@ -54,7 +54,7 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
   Tap his face anywhere for a tip.
 - **Interests**: pick a few topics to start.
 - **Discover**: one session at a time, "Interested" / "Not for me" (buttons, ← / →, or swipe the card). Rejected sessions never come back and every choice shapes the next suggestion.
-  "Undo" (or Z) right after a choice brings the session back.
+  "Undo" next to CHImo (or Ctrl/⌘+Z) right after a choice brings the session back.
   "Why this?" shows the words that matched and how the session ranks against all sessions for your interests.
 - **Surprise me**: a session outside your usual trail that few people saved (crowd numbers are simulated for now).
 - **My plan**: saved sessions by day, with a session-hopping suggestion when two overlap.
@@ -109,7 +109,7 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
   (current or next stop, or your break) and your "Today I'm…" status, collapsible to icons. Light and dark mode follow the system setting.
   The Badge and CHI 101 tabs show only what's new, and clear once you open them.
 - **Works offline, installs like an app**: after the first visit, `sw.js` keeps a copy of everything (programme, floor maps,
-  font, logos) on the device. It asks the network first, so updates show up straight away, and falls back to the saved copy
+  font, logos) on the device. It asks the network first, so a new version shows up on the next visit, and falls back to the saved copy
   when the network fails or takes more than 3 seconds. `manifest.webmanifest` lets people add CHImo to their home screen.
 - **Move your progress**: on iPhone a Home Screen app keeps its own storage, apart from Safari, so it would start empty.
   In Safari, Badge shows "Use CHImo as an app" with a **Copy my progress** button; in the Home Screen app, the story and
@@ -127,7 +127,8 @@ The prototype uses the CHI 2026 programme as a stand-in until the CHI 2027 feed 
 node scripts/serve.js
 ```
 
-Then open http://localhost:8765. Refresh the page to see your changes.
+Then open http://localhost:8765. Refresh the page to see your changes. The local server serves the app from `/`;
+the live site is in a subfolder (`/chi27dxc/`), so check the GitHub Pages link once after publishing.
 
 ## Files
 
@@ -152,13 +153,16 @@ Then open http://localhost:8765. Refresh the page to see your changes.
 | `manifest.webmanifest` | Name, colours and icons for "Add to Home Screen" |
 | `assets/icon.svg` | App icon (CHImo); `icon-512.png`, `icon-192.png`, `icon-512-maskable.png` (Android) and `apple-touch-icon.png` are made from it |
 | `scripts/build_icons.js` | Rebuilds the PNG icons from `assets/icon.svg` with headless Chrome |
+| `assets/chi27-logo.png`, `assets/chi26-logo.webp` | CHI 2027 and CHI 2026 logos (CHImo's shirt, the story's parcel) |
+| `vendor/qrcode.js` | QR code drawing, vendored (licence in `vendor/LICENSE-qrcode.txt`) |
 | `ACCESSIBILITY.md` | Accessibility and inclusion features, implemented and planned |
+| `LICENSE` | MIT licence for the code |
 | `NOTICE.md` | Which licence covers which files (code, programme data, font, QR library, logos) |
 | `.nojekyll` | Tells GitHub Pages to publish the files as they are |
 
 After changing any colour, run `node scripts/check_contrast.js`; it exits with an error if a pair fails WCAG AA.
 
-**Every deploy:** bump `CACHE` in `sw.js` (`chimo-v3` → `chimo-v4`), so phones swap the whole saved copy at once
+**Every deploy:** bump `CACHE` in `sw.js` (`chimo-v4` → `chimo-v5`), so phones swap the whole saved copy at once
 instead of mixing old and new files. When you add a file the app needs offline (a new data file, image or font),
 also add it to `CORE`. Floor maps listed in the programme are picked up on their own. Only caches named `chimo-…` are
 ever deleted, so other apps on the same GitHub Pages domain keep theirs.
@@ -169,14 +173,14 @@ Keep all code in `.js` files (no inline `<script>` or `onclick=`); anything from
 To rebuild the data from the official feed:
 
 ```
-python scripts/build_data.py https://chidigitalexperience.org/data/chi2026/latest.json
+python3 scripts/build_data.py https://chidigitalexperience.org/data/chi2026/latest.json
 ```
 
 To rebuild the trends (run it after `build_data.py`, because it only keeps words in the programme's vocabulary).
 With no arguments it downloads the four official feeds; you can also pass local copies:
 
 ```
-python scripts/build_trends.py
+python3 scripts/build_trends.py
 ```
 
 It prints a sanity summary: contributions per year, each topic's share per year, and the top rising and falling words.
@@ -246,5 +250,5 @@ Small text fixes can also be made directly on github.com with the pencil icon on
   licensed under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`). Self-hosted, so no visitor data goes to a font service.
 - QR codes are drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT), vendored in `vendor/qrcode.js` (licence in `vendor/LICENSE-qrcode.txt`).
 - CHImo is the CHI 2026 mascot; it is used here as part of a competition entry.
-- Code © 2026 HXI group, UoP, released under the [MIT licence](LICENSE). The programme data in `data/` keeps its own licence (CC BY-NC-SA 4.0).
+- Code © 2026 HXI group, UoP, released under the [MIT licence](LICENSE). The programme data in `data/` keeps its own licence (CC BY-NC-SA 4.0); `data/topics.json` is ours, under MIT.
   [NOTICE.md](NOTICE.md) lists which licence covers which files.

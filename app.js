@@ -261,6 +261,7 @@
     if (!res.ok) throw new Error('Programme data not found. Run scripts/build_data.py first.');
     if (!tres.ok) throw new Error('Topic list (data/topics.json) not found.');
     [data, TOPICS] = await Promise.all([res.json(), tres.json()]);
+    if (!Array.isArray(TOPICS) || !TOPICS.length) throw new Error('The topic list (data/topics.json) is empty.');
     vocabIndex = new Map(data.vocab.map((t, i) => [t, i]));
 
     for (const id in data.contents) {
@@ -774,6 +775,13 @@
     navTip.hidden = false;
   });
   $('#sidebar').addEventListener('focusout', hideNavTip);
+  // Escape puts away what pops up over the page without being asked for: the name tip and the toast (WCAG 1.4.13).
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+    hideNavTip();
+    const toast = $('#toast');
+    if (toast && !toast.hidden) { if (document.activeElement === toast) main.focus(); clearTimeout(showToast.timer); toast.hidden = true; }
+  });
   $('#sidebar').addEventListener('scroll', hideNavTip, { passive: true });
 
   // "in 12 min" for soon, a clock time later today, a weekday and time on another day.
@@ -796,6 +804,7 @@
     let best = null, bestV = 0;
     for (const g of groups) for (const s of g.sessions) {
       if (s.start < m.until - 10 * 60000 || s.start > m.until + 90 * 60000 || ymdOf(s.start) !== ymdOf(m.at)) continue;
+      if (state.disliked.includes(g.id)) continue; // you said "Not for me": CHImo keeps his word
       const v = dot(tv, g.vec);
       if (v > bestV) { best = { g, s }; bestV = v; }
     }
@@ -913,7 +922,7 @@
   function renderTopics() {
     main.innerHTML = `
       ${chimoSays('<h2>What are you into?</h2><p>Pick a few. I\'ll learn the rest as we go.</p>')}
-      <ul class="topics">${TOPICS.map(([name]) =>
+      <ul role="list" class="topics">${TOPICS.map(([name]) =>
         `<li><button type="button" class="chip" data-topic="${esc(name)}" aria-pressed="${state.topics.includes(name)}">${esc(name)}</button></li>`).join('')}</ul>
       <button class="btn primary" data-act="topics-done" ${state.topics.length ? '' : 'disabled'} style="width:100%">Show me sessions</button>
       <p class="hint">Pick at least one. You can change these later with “Start over”.</p>`;
@@ -984,7 +993,7 @@
         : `<h2>Help me get to Pittsburgh</h2><p>Every small step you take before CHI sails me one stop closer. ${esc(countdown())}</p>`, false, done ? 'party' : '')}
       <div class="journey-box">${journeyMap(n)}</div>
       <p class="journey-count"><strong>${n} of ${all}</strong> stops${done ? '. Voyager ribbon earned!' : ''}</p>
-      <ol class="journey-steps">${JOURNEY.map((j, i) => {
+      <ol role="list" class="journey-steps">${JOURNEY.map((j, i) => {
         const ok = j.done(), cur = i === next;
         return `<li class="${ok ? 'ok' : cur ? 'cur' : ''}">
           <span class="j-icon" aria-hidden="true">${ok ? '✓' : cur ? '⛵' : '·'}</span>
@@ -1011,7 +1020,7 @@
     return `<section class="card bingo-card" id="bingo" aria-labelledby="bingo-h">
       <h3 id="bingo-h">CHI Bingo${lines ? ` <span class="bingo-hit">Bingo${lines > 1 ? ` ×${lines}` : ''}!</span>` : ''}</h3>
       <p class="small">Tick the moments as they happen at CHI. The ones with a ✨ tick themselves when you do them in the app. A full row, column or diagonal earns a ribbon.</p>
-      <ul class="bingo-grid" aria-label="Bingo card, 4 by 4">${BINGO.map((b) => {
+      <ul role="list" class="bingo-grid" aria-label="Bingo card, 4 by 4">${BINGO.map((b) => {
         const on = bingoOn(b);
         return b.auto
           ? `<li class="bingo-sq auto${on ? ' on' : ''}"><span aria-hidden="true">✨</span> ${esc(b.text)}<span class="sr-only">${on ? ': done' : ': not yet, ticks itself'}</span></li>`
@@ -1198,7 +1207,7 @@
     // Undo, right after a choice only (not when you come back to Discover later).
     const undo = lastRate && lastRate.fresh && byId.has(lastRate.id)
       ? ` <button type="button" class="link undo" data-act="undo-rate">Undo<span class="sr-only">: bring back ${esc(byId.get(lastRate.id).name)}</span></button>` : '';
-    if (lastRate) lastRate.fresh = false;
+    if (lastRate && lastRate.fresh) { lastRate.fresh = false; lastRate.next = current.id; } // Undo lasts while this card is shown
     main.innerHTML = `
       ${nowStripHtml()}
       ${journeyLineHtml()}
@@ -1222,7 +1231,7 @@
       <div class="row" style="margin-top:10px">
         <button class="btn primary" data-act="lucky"><span aria-hidden="true">🍀</span> Surprise me, CHImo</button>
       </div>
-      <p class="hint kbd-hint">Swipe the card, or keyboard: ← not for me · → interested · Z undo</p>
+      <p class="hint kbd-hint">Swipe the card, or keyboard on the card: ← not for me · → interested · Ctrl/⌘+Z undo</p>
       <p class="small source">Source: ${esc(data.conference.name)} programme, ${groups.length} sessions. Suggestions come from the words in titles and abstracts, matched to your topics and to what you rate.</p>`;
   }
 
@@ -1235,7 +1244,7 @@
       s.room || 'Room to be announced',
       `${g.items.length} ${g.items.length === 1 ? 'talk' : 'talks'}`,
     ];
-    return `<ul class="facts">${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`;
+    return `<ul role="list" class="facts">${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`;
   }
 
   // How close a session is to your profile, as a rank among all sessions: easier to read than a cosine.
@@ -1259,7 +1268,7 @@
     const host = btn.closest('.meta, p, div, li') || btn.parentElement;
     const next = host.nextElementSibling;
     if (next && next.classList.contains('explain')) {
-      next.remove(); btn.setAttribute('aria-expanded', 'false'); return;
+      next.remove(); btn.setAttribute('aria-expanded', 'false'); btn.removeAttribute('aria-controls'); return; // nothing left to point at
     }
     const type = btn.dataset.type;
     const text = GLOSSARY[type] || 'A session in the CHI programme.';
@@ -1476,7 +1485,7 @@
   const safeLink = (u) => typeof u === 'string' && /^https:\/\//i.test(u); // DOIs and other links from the data: https only
   const floorText = (f) => esc(floorName(f) || 'floor not announced yet');
   const mapBtn = (s) => (s.floor >= 0 && data.floors && data.floors[s.floor] && data.floors[s.floor].map
-    ? `<button type="button" class="btn small-btn" data-map="${s.floor}" data-room="${esc(s.room)}">Show floor map</button>` : '');
+    ? `<button type="button" class="btn small-btn" data-map="${s.floor}" data-room="${esc(s.room)}">Show floor map<span class="sr-only"> for ${roomText(s)}</span></button>` : '');
   const entryLine = (r) => (r.at === r.slot.stop.s.start || r.at === r.slot.stop.start
     ? 'The session starts then.'
     : `You slip in between talks, just before “${esc(r.slot.c.t)}”.`);
@@ -1521,7 +1530,7 @@
       : `<h3 id="break-h">No need to rush back today</h3>
         <p>Your break ends at ${time(b.until)}, and nothing else on your plan today starts after that.${nextDay}</p>`;
     const list = missed.length
-      ? `<ul class="missed-list">${missed.map((x) => `
+      ? `<ul role="list" class="missed-list">${missed.map((x) => `
           <li><p><span class="when">${time(x.start)}</span> ${esc(x.c.t)}</p>
             <p class="small">${esc(x.stop.s.name)}</p>
             <button type="button" class="chip" data-act="catch-toggle" data-cid="${x.cid}" aria-pressed="${state.catchUp.includes(x.cid)}">Catch up later<span class="sr-only">: ${esc(x.c.t)}</span></button></li>`).join('')}</ul>
@@ -1549,7 +1558,9 @@
   function breakSectionHtml(stops, t) {
     if (state.brk) return rejoinCardHtml(stops);
     let html = '';
-    if (notice) { html = noticeHtml(notice); notice = null; }
+    // Only a fresh notice (a break that just ended): not hours later, and not one whose rejoin time has passed.
+    if (notice && t - notice.at < 2 * 60000 && (!notice.r.slot || notice.r.at >= t)) html = noticeHtml(notice);
+    notice = null;
     const today = day(t);
     const left = talkSlots(stops).filter((x) => day(x.start) === today && x.end > t);
     if (!left.length) {
@@ -1616,7 +1627,7 @@
     return `<section id="catchup" aria-labelledby="catchup-h">
       <h3 id="catchup-h" class="day">Catch-up reading</h3>
       <p class="small">Talks you stepped out of. Read them when you have a quiet moment.</p>
-      <ul class="catchup-list">${items.map(([cid, c]) => {
+      <ul role="list" class="catchup-list">${items.map(([cid, c]) => {
         const g = groupOf.get(cid);
         return `<li><strong>${esc(c.t)}</strong>${c.au ? `<span class="au">${esc(c.au)}</span>` : ''}${g ? `<span class="small">From: ${esc(g.name)}</span>` : ''}
           <div class="stop-actions">
@@ -1632,7 +1643,7 @@
     const cls = typeCls(s.type);
     const talks = stop.talks
       ? `<details><summary>${stop.talks.length} ${stop.talks.length === 1 ? 'talk' : 'talks'} here</summary>
-          <ul class="talks">${stop.talks.map((x) => `<li><span class="when">${time(x.start)}</span> ${esc(x.c.t)}</li>`).join('')}</ul>
+          <ul role="list" class="talks">${stop.talks.map((x) => `<li><span class="when">${time(x.start)}</span> ${esc(x.c.t)}</li>`).join('')}</ul>
           <p class="small">Talk times are estimated from the order within the session.</p></details>`
       : '';
     const others = stop.others.length
@@ -1706,7 +1717,7 @@
       const rooms = list.map((st) => roomShort(st.s.room)).filter((r, i, a) => i === 0 || r !== a[i - 1]);
       html += `<h3 class="day">${d}</h3>
         <p class="route-strip"><span class="sr-only">Rooms in order: </span>${rooms.map((r) => `<span class="room-chip">${esc(r)}</span>`).join('<span class="arrow" aria-hidden="true">→</span><span class="sr-only">, then </span>')}</p>
-        <ol class="timeline">`;
+        <ol role="list" class="timeline">`;
       const rests = state.prefs.gentle ? restAfter(list) : new Set();
       list.forEach((st, i) => {
         if (i > 0) {
@@ -1799,6 +1810,7 @@
       document.body.appendChild(dlg);
     }
     if (!dlg.showModal) { window.open(localMap(f), '_blank', 'noopener'); return; }
+    if (dlg.open) return; // a second tap while the first one was still loading
     if (dlg.ctl) dlg.ctl.abort();
     const ctl = new AbortController(), on = { signal: ctl.signal };
     dlg.ctl = ctl;
@@ -1820,8 +1832,14 @@
         <button type="button" class="btn small-btn" data-z="out">Zoom out</button>
         <button type="button" class="btn small-btn" data-z="fit">Whole floor</button>
         ${pos ? `<button type="button" class="btn small-btn" data-z="room">Back to ${esc(short)}</button>` : ''}
+        <span class="map-pan" role="group" aria-label="Move the map">
+          <button type="button" class="btn small-btn" data-z="left" aria-label="Move left"><span aria-hidden="true">←</span></button>
+          <button type="button" class="btn small-btn" data-z="up" aria-label="Move up"><span aria-hidden="true">↑</span></button>
+          <button type="button" class="btn small-btn" data-z="down" aria-label="Move down"><span aria-hidden="true">↓</span></button>
+          <button type="button" class="btn small-btn" data-z="right" aria-label="Move right"><span aria-hidden="true">→</span></button>
+        </span>
       </div>
-      <p id="map-keys" class="small">Drag to move. Pinch, scroll or use the buttons to zoom. Keyboard: arrows move, + and − zoom, 0 shows the whole floor${pos ? `, Enter goes back to ${esc(short)}` : ''}.</p>
+      <p id="map-keys" class="small">Drag or use the arrow buttons to move. Pinch, scroll or use the buttons to zoom. Keyboard: arrows move, + and − zoom, 0 shows the whole floor${pos ? `, Enter goes back to ${esc(short)}` : ''}.</p>
       <p class="small">Floor map © ACM CHI, from the ${esc(data.conference.name)} programme (CC BY-NC-SA 4.0).${pos ? ' Pin positions are read from the map and may be a little off.' : ''}</p>
       <form method="dialog"><button class="btn primary" style="width:100%">Close map</button></form>`;
 
@@ -1886,10 +1904,11 @@
     // Image: the self-hosted copy, or an honest error with a link to the original (opened only if the user taps it).
     const fail = () => {
       stat.hidden = false;
-      stat.innerHTML = `The map didn't load. ${where ? esc(where) + ' ' : ''}<a href="${esc(f.map)}" target="_blank" rel="noopener">Open the map image<span class="sr-only"> (new tab)</span></a>`;
+      stat.innerHTML = `The map didn't load. ${where ? esc(where) + ' ' : ''}${safeLink(f.map) ? `<a href="${esc(f.map)}" target="_blank" rel="noopener">Open the map image<span class="sr-only"> (new tab)</span></a>` : ''}`;
       view.classList.add('failed');
     };
     const timer = setTimeout(() => { if (!ready) fail(); }, 15000);
+    ctl.signal.addEventListener('abort', () => clearTimeout(timer));
     img.addEventListener('error', () => { clearTimeout(timer); fail(); }, on);
     img.addEventListener('load', () => {
       clearTimeout(timer);
@@ -1948,8 +1967,7 @@
       const [cx, cy] = local(e);
       zoomAt(s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), cx, cy);
     }, { signal: ctl.signal, passive: false });
-    // Safari's own pinch would zoom the whole page instead of the map.
-    // Only on the map: the dialog's text can still be pinch-zoomed.
+    // On the map, Safari's own pinch would zoom the whole page instead; the dialog's text can still be pinch-zoomed.
     view.addEventListener('gesturestart', (e) => e.preventDefault(), on);
 
     view.addEventListener('keydown', (e) => {
@@ -1971,6 +1989,9 @@
       if (z.dataset.z === 'out') zoomAt(s / 1.5, W / 2, H / 2);
       if (z.dataset.z === 'fit') toFit(false);
       if (z.dataset.z === 'room') toRoom(false);
+      // Moving without dragging (WCAG 2.5.7): the same steps as the arrow keys, a bit bigger.
+      const pan = { left: [80, 0], right: [-80, 0], up: [0, 80], down: [0, -80] }[z.dataset.z];
+      if (pan) { stop(); tx += pan[0]; ty += pan[1]; apply(); }
     }, on);
 
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => measure()); ro.observe(view); ctl.signal.addEventListener('abort', () => ro.disconnect()); }
@@ -2065,13 +2086,13 @@
   function readHi(text) {
     const src = text === undefined ? location.hash : String(text).trim();
     // v1 links (before flags) still work.
-    const m = /[#&]hi=(v1~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*|v2~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*~[flr]{0,3})$/.exec(src);
+    const m = /[#&]hi=(v1~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*|v2~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*~[flr]{0,3})(?=\s|$)/.exec(src); // a pasted link may have more text after it
     if (!m) return null;
     const [ver, uid, h, topics, likes, flags = ''] = m[1].split('~');
     const old = ver === 'v1'; // a v1 code says nothing about first CHI or mood: null = unknown
     return {
       code: m[1], // the checked code itself, to hand on to the Home Screen app (renderHi)
-      uid, herd: Math.min(Number(h), TOPICS.length - 1),
+      uid, herd: Number(h) < TOPICS.length ? Number(h) : 0, // same fallback as herd()
       firstTimer: old ? null : flags.includes('f'),
       social: old ? null : flags.includes('r') ? 'recharge' : flags.includes('l') ? 'listen' : 'open',
       topics: [...topics].map((c) => parseInt(c, 36)).filter((i) => i >= 0 && i < TOPICS.length),
@@ -2168,7 +2189,7 @@
       ${chimoSays('<h2>Bring your progress</h2><p>In Safari, open CHImo, go to Badge and tap “Copy my progress”. Then come back here and paste it.</p>')}
       <section class="card" aria-labelledby="paste-h">
         <h3 id="paste-h"><label for="move-in">Your progress code</label></h3>
-        <textarea id="move-in" class="move-code" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="CHIMO-MOVE-1:…"></textarea>
+        <textarea id="move-in" class="move-code" aria-describedby="move-msg" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="CHIMO-MOVE-1:…"></textarea>
         <p class="small" id="move-msg" role="status"></p>
         <div class="row">
           ${navigator.clipboard && navigator.clipboard.readText ? '<button class="btn" data-act="paste-progress">Paste</button>' : ''}
@@ -2182,22 +2203,48 @@
   function loadProgress() {
     const msg = main.querySelector('#move-msg'), field = main.querySelector('#move-in');
     const next = readMoveCode(field && field.value);
-    if (!next) { msg.textContent = 'That doesn\'t look like a CHImo progress code. Copy it again in Safari and paste the whole thing.'; field.focus(); return; }
+    if (!next) return fieldError(field, msg, 'That doesn\'t look like a CHImo progress code. Copy it again in Safari and paste the whole thing.');
     state = next;
     migrate(); save(); buildProfile();
-    applyCalm(); applyNavCollapsed(); lastRate = null; // the imported settings, and nothing to undo from before
+    // The imported settings, and nothing left over from before (same reset as "Start over").
+    applyCalm(); applyNavCollapsed(); lastRate = null; quiz = null; notice = null; pendingHi = null; breakOpen = false; demoOpen = false;
     current = null; step = 0;
     showToast('<span class="toast-label">Welcome back</span><span>Your progress is here</span>', state.onboarded ? 'badge' : 'intro', 'Your progress is here.');
     show(state.onboarded ? 'feed' : 'intro');
+  }
+
+  // A pasted code that doesn't check out: the message is tied to the field (aria-describedby), marked invalid,
+  // said out loud, and focus goes back to the field to try again.
+  function fieldError(field, msg, text) {
+    msg.textContent = text;
+    field.setAttribute('aria-invalid', 'true');
+    field.addEventListener('input', () => { field.removeAttribute('aria-invalid'); msg.textContent = ''; }, { once: true });
+    announce(text);
+    field.focus();
   }
 
   // A handshake link pasted in Meet: the same page as scanning the code.
   function openHi() {
     const field = main.querySelector('#hi-in'), msg = main.querySelector('#hi-msg');
     const hi = readHi(field && field.value);
-    if (!hi) { msg.textContent = 'That doesn\'t look like a CHImo handshake link. Ask them to tap “Copy my handshake link” and send it again.'; field.focus(); return; }
+    if (!hi) return fieldError(field, msg, 'That doesn\'t look like a CHImo handshake link. Ask them to tap “Copy my handshake link” and send it again.');
     pendingHi = hi;
     show('hi');
+  }
+
+  // "Add to my plan" outside Discover (Plan B, a handshake's tip, a free slot). It also un-hides the session if you
+  // had said "Not for me", and everything that counts saved sessions updates at once.
+  function takeSession(btn) {
+    const id = Number(btn.dataset.id);
+    if (!byId.has(id)) return;
+    if (!state.liked.includes(id)) state.liked.push(id);
+    state.disliked = state.disliked.filter((x) => x !== id);
+    save(); buildProfile();
+    busy(btn, true); btn.textContent = 'Saved to your plan';
+    $('#plan-count').innerHTML = `<span class="sr-only">, </span>${state.liked.length}<span class="sr-only"> saved</span>`;
+    announce(`Saved to your plan: ${byId.get(id).name}`);
+    checkJourney(); checkRibbons();
+    if (view === 'plan') show('plan', { keepFocus: true });
   }
 
   function copyLink(btn) {
@@ -2223,7 +2270,7 @@
       <form method="dialog"><button class="btn" style="width:100%">Put the sign down</button></form>
     </div>`;
     if (dlg.showModal) dlg.showModal();
-    if (!state.seen.sign) { state.seen.sign = true; save(); }
+    if (!state.seen.sign) { state.seen.sign = true; save(); checkJourney(); } // a journey step
   }
 
   // Ribbons, as worn under the name badge at CHI. Everyone starts with one.
@@ -2249,9 +2296,9 @@
         ${state.firstTimer ? '<p class="badge-first"><span aria-hidden="true">🌱</span> First CHI</p>' : ''}
         <p class="badge-city">Pittsburgh, PA</p>
       </div>
-      <ul class="ribbons" aria-label="Ribbons you have earned">${earned.map(ribbon).join('')}</ul>
+      <ul role="list" class="ribbons" aria-label="Ribbons you have earned">${earned.map(ribbon).join('')}</ul>
       ${todo.length ? `<h4>Still to earn</h4>
-      <ul class="ribbons-todo">${todo.map((m) => `<li><span class="ghost">${esc(m[4])}</span>
+      <ul role="list" class="ribbons-todo">${todo.map((m) => `<li><span class="ghost">${esc(m[4])}</span>
         <span><strong>${esc(m[0])}</strong>${m[3] ? `<span class="small"> ${m[3]}</span>` : ''}<br><span class="small">${esc(m[1])}</span></span></li>`).join('')}</ul>` : '<p><strong>Full set.</strong> You are officially not lost.</p>'}
     </section>`;
   }
@@ -2306,15 +2353,6 @@
     showToast(`<span class="toast-label"><span aria-hidden="true">${done ? '🎉' : '⛵'}</span> ${done ? 'CHImo made it!' : 'CHImo sailed on'}</span>
       <span>${done ? 'He\'s in Pittsburgh, waiting for you.' : `Now near ${esc(place)}. ${n} of ${JOURNEY.length}.`}</span>`, 'journey',
       done ? 'CHImo made it to Pittsburgh!' : `CHImo sailed to ${place}. Step ${n} of ${JOURNEY.length}.`);
-  }
-
-  // Update the badge in place, without redrawing the whole Missions page.
-  function refreshBadge() {
-    checkRibbons();
-    const card = document.querySelector('#badge-card');
-    if (card) card.outerHTML = badgeHtml(true);
-    const count = document.querySelector('#mission-count');
-    if (count) count.textContent = missionList().filter((m) => m[2]).length + 1;
   }
 
   // ---------- Your CHI postcard ----------
@@ -2401,8 +2439,10 @@
     });
   }
 
+  // Busy or done buttons use aria-disabled, not disabled: a disabled button drops keyboard focus to the page.
+  const busy = (btn, on) => { if (on) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled'); };
   async function savePostcard(btn) {
-    btn.disabled = true;
+    busy(btn, true);
     try {
       const url = URL.createObjectURL(await postcardBlob());
       const a = document.createElement('a'); a.href = url; a.download = 'my-chi-postcard.png';
@@ -2410,18 +2450,18 @@
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       announce('Postcard saved as my-chi-postcard.png');
     } catch (e) { announce('Sorry, I could not make the image on this device.'); }
-    btn.disabled = false;
+    busy(btn, false);
   }
 
   async function sharePostcard(btn) {
-    btn.disabled = true;
+    busy(btn, true);
     try {
       const file = new File([await postcardBlob()], 'my-chi-postcard.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: 'My CHI postcard', text: 'Greetings from CHI, with CHImo' });
-      } else { btn.disabled = false; return savePostcard(btn); }
+      } else { busy(btn, false); return savePostcard(btn); }
     } catch (e) { /* closed the share sheet */ }
-    btn.disabled = false;
+    busy(btn, false);
   }
 
   const postcardHtml = () => `<section class="card postcard-card" aria-labelledby="pc-h">
@@ -2472,7 +2512,7 @@
     for (const m of meetups()) { const d = day(m.at); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(m); }
     let meet = '';
     for (const [d, ms] of byDay) {
-      meet += `<details class="meet-day"${next && day(next.at) === d ? ' open' : ''}><summary>${d}</summary><ul class="meet-list">${ms.map((m) => `
+      meet += `<details class="meet-day"${next && day(next.at) === d ? ' open' : ''}><summary>${d}</summary><ul role="list" class="meet-list">${ms.map((m) => `
         <li><p class="time">${time(m.at)}<span class="small"> · until ${time(m.until)}</span></p>
           <p><span aria-hidden="true">${h.symbol}</span> ${esc(topicOf(h))}: <strong>${esc(h.point)}</strong></p>
           ${others.length ? `<p class="small">${others.map((x) => `<span aria-hidden="true">${x.symbol}</span> ${esc(topicOf(x))}: ${esc(x.point)}`).join(' · ')}</p>` : ''}
@@ -2499,7 +2539,7 @@
           <button class="chip" data-went="${next.key}" aria-pressed="${state.went.includes(next.key)}">I went<span class="sr-only">: next meetup, ${time(next.at)}</span></button>
           ${others.length ? `<div class="other-herds">
             <p class="kicker" id="oh-h">Your other herds meet at the same time</p>
-            <ul aria-labelledby="oh-h">${others.map((x) => `<li>
+            <ul role="list" aria-labelledby="oh-h">${others.map((x) => `<li>
               <span class="oh-dot" style="background:${x.bg};color:${x.fg}" aria-hidden="true">${x.symbol}</span>
               <span class="oh-text"><strong>${esc(topicOf(x))}</strong><span class="small"> · ${esc(x.point)}${x.point === h.point ? ', right next to yours' : ''}</span></span>
               <button class="btn small-btn" data-herd="${esc(topicOf(x))}">Join this one<span class="sr-only"> instead: ${esc(x.name)}</span></button></li>`).join('')}</ul>
@@ -2531,7 +2571,7 @@
           <summary>Got someone's link instead? Paste it</summary>
           ${IN_HOME_APP ? '<p class="small">Scanned a code and it opened in Safari? Tap “Copy this link for the app” there and paste it here, so the donkey joins this app\'s herd.</p>' : ''}
           <label for="hi-in">Their handshake link</label>
-          <textarea id="hi-in" class="move-code" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#hi=v2~…"></textarea>
+          <textarea id="hi-in" class="move-code" aria-describedby="hi-msg" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#hi=v2~…"></textarea>
           <p class="small" id="hi-msg" role="status"></p>
           <div class="row">
             ${navigator.clipboard && navigator.clipboard.readText ? '<button class="btn" data-act="paste-hi">Paste</button>' : ''}
@@ -2541,7 +2581,7 @@
         <p class="small">Your code shares your topics, your herd, the sessions you saved, today's mood and whether it's your first CHI. No name, no contact details, and nothing is sent to a server.</p>
         <h4 id="met-h">Your donkey herd <span class="count">(${state.met.length})</span></h4>
         <p class="small">Every handshake brings a plush donkey into your herd. ${slots ? `${slots} more for a herd of three.` : 'A proper herd!'}</p>
-        <ul class="herd-grid" aria-labelledby="met-h">${state.met.map((m) => donkeyLi(m)).join('')}${
+        <ul role="list" class="herd-grid" aria-labelledby="met-h">${state.met.map((m) => donkeyLi(m)).join('')}${
           Array.from({ length: slots }, () => '<li class="donkey-slot" aria-hidden="true"><span>?</span></li>').join('')}</ul>
       </section>
 
@@ -2691,7 +2731,11 @@
     if (!trendsLoading) {
       trendsLoading = fetch('data/trends.json')
         .then((res) => { if (!res.ok) throw new Error('Trend data not found. Run scripts/build_trends.py first.'); return res.json(); })
-        .then((t) => { trends = t; return t; })
+        .then((t) => {
+          // Numbers that go into the page as text: make sure they are numbers.
+          t.years = (t.years || []).map(Number); t.totals = (t.totals || []).map(Number); t.smooth = Number(t.smooth) || 0; t.minMentions = Number(t.minMentions) || 20;
+          trends = t; return t;
+        })
         .catch((err) => { trendsLoading = null; throw err; }); // let the next visit try again
     }
     return trendsLoading;
@@ -2776,7 +2820,7 @@
     if (!trends) {
       main.innerHTML = chimoSays('<h2>Topic time machine</h2><p>Hold on, I\'m dusting off four years of programmes…</p>');
       loadTrends().then(() => { if (view === 'trends') show('trends'); }, (err) => {
-        if (view === 'trends') main.innerHTML = chimoSays(`<h2>I'm lost in time.</h2><p>${esc(err.message)}</p>`);
+        if (view === 'trends') main.innerHTML = `<h1 class="sr-only">Trends</h1>` + chimoSays(`<h2>I'm lost in time.</h2><p>${esc(err.message)}</p>`);
       });
       return;
     }
@@ -2819,13 +2863,13 @@
       </section>
       <details class="card fold" id="tm-words-box">
         <summary id="tm-words">Your words, year by year</summary>
-        ${wordRows ? `<p class="small">The words I've picked up from what you liked.</p><ul class="tm-words">${wordRows}</ul>`
+        ${wordRows ? `<p class="small">The words I've picked up from what you liked.</p><ul role="list" class="tm-words">${wordRows}</ul>`
           : '<p class="small">Rate a few sessions in Discover and I\'ll trace your words too.</p>'}
       </details>
       <section aria-labelledby="tm-rising">
         <h3 id="tm-rising" class="day">Rising at CHI</h3>
         <p class="small">Fastest-growing words since ${esc(since())}, counting only words mentioned at least ${trends.minMentions || 20} times.</p>
-        <ul class="tm-rises">${rising}</ul>
+        <ul role="list" class="tm-rises">${rising}</ul>
       </section>
       <details class="card method">
         <summary>How is this measured?</summary>
@@ -2866,10 +2910,13 @@
     show('feed');
   }
 
+  // Undo is for the choice you just made: only while the card that came after it is still on screen
+  // (not after "Surprise me" or another choice).
+  const canUndo = () => !!(lastRate && current && lastRate.next === current.id && byId.has(lastRate.id));
   // Put the last rated session back on the card, as if it had never been rated.
   function undoRate() {
     const r = lastRate;
-    if (!r || !byId.has(r.id)) return;
+    if (!canUndo()) return;
     lastRate = null;
     const list = r.liked ? state.liked : state.disliked, i = list.lastIndexOf(r.id);
     if (i < 0) return; // already removed some other way
@@ -2904,7 +2951,7 @@
     save();
     if (back) {
       const r = findRejoin({ stops: planStops().stops, t, until: t, prefs: state.prefs });
-      notice = { title: 'Welcome back', r };
+      notice = { title: 'Welcome back', r, at: t };
       show('plan', { focus: '#back-h' });
       announce(r.slot ? `Welcome back. Next: ${time(r.at)} in ${r.slot.stop.s.room || 'your next room'}.` : 'Welcome back. Nothing else on your plan today.');
     } else {
@@ -2921,7 +2968,7 @@
     if (t >= b.until) {
       const r = breakRejoin(b, planStops().stops);
       state.brk = null; save();
-      notice = { title: 'Break\'s over', r, ended: true };
+      notice = { title: 'Break\'s over', r, ended: true, at: t };
       return r.slot ? `Break's over. Head to ${r.slot.stop.s.room || 'your next room'} for ${time(r.at)}.` : 'Break\'s over. Nothing else on your plan today.';
     }
     if (t < b.from) { state.brk = null; save(); return 'Your break was cleared because the clock changed.'; }
@@ -2970,6 +3017,7 @@
   document.addEventListener('click', (e) => {
     const t = e.target.closest('button');
     if (!t) return;
+    if (t.getAttribute('aria-disabled') === 'true') return; // busy, or already done (see busy())
     if (t.id === 'toast') { clearTimeout(showToast.timer); t.hidden = true; } // it did its job: opens its page below
     if (t.dataset.view) return show(t.dataset.view);
     if (t.id === 'nav-collapse') { state.navCollapsed = !state.navCollapsed; save(); applyNavCollapsed(); return; }
@@ -3004,7 +3052,7 @@
       // The next meetup has its buttons twice (top card and the full list): keep every copy in step.
       main.querySelectorAll(`[data-going="${key}"]`).forEach((b) => b.setAttribute('aria-pressed', state.going.includes(key)));
       main.querySelectorAll(`[data-went="${key}"]`).forEach((b) => b.setAttribute('aria-pressed', state.went.includes(key)));
-      refreshBadge();
+      checkRibbons(); // "I went" can earn a ribbon
       return;
     }
     if (t.dataset.topic) {
@@ -3112,7 +3160,7 @@
           () => { const f = main.querySelector('#move-in'); if (f) f.focus(); });
         break;
       case 'time-pick': timePick(t.dataset.term); break;
-      case 'take': if (!state.liked.includes(Number(t.dataset.id))) { state.liked.push(Number(t.dataset.id)); save(); buildProfile(); } t.disabled = true; t.textContent = 'Saved to your plan'; announce('Saved to your plan'); break;
+      case 'take': takeSession(t); break;
       case 'like': rate(true); break;
       case 'dislike': rate(false); break;
       case 'undo-rate': undoRate(); break;
@@ -3180,17 +3228,22 @@
   }, true);
 
   document.addEventListener('keydown', (e) => {
-    if ((view !== 'feed' && view !== 'quiz') || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
-    const undoKey = view === 'feed' && (e.key === 'z' || e.key === 'Z');
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && !undoKey) return;
-    // Arrows belong to form fields and open dialogs, never to "rate this session".
+    if ((view !== 'feed' && view !== 'quiz') || e.altKey || e.repeat) return;
+    // Keys belong to form fields and open dialogs, never to "rate this session".
     if (document.querySelector('dialog[open]')) return;
-    if (e.target instanceof Element && e.target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"]), dialog')) return;
-    // Nor to links, the menu or other buttons (arrows also scroll a zoomed page): only the page itself, the card,
-    // CHImo's bubble or the rating buttons.
-    if (e.target instanceof Element && e.target !== document.body && (e.target.closest('a, summary, #sidebar, .top, .foot, #break-banner')
-      || (e.target.closest('button') && !e.target.closest('[data-act="like"], [data-act="dislike"], [data-act="quiz-myth"], [data-act="quiz-fact"]')))) return;
-    if (undoKey) { if (lastRate) undoRate(); return; }
+    const t = e.target instanceof Element ? e.target : null;
+    if (t && t.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])')) return;
+    // Undo needs Ctrl or ⌘ (Ctrl+Z / ⌘Z), so a stray key or a voice command can't trigger it (WCAG 2.1.4).
+    if (view === 'feed' && (e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) {
+      if (canUndo()) { e.preventDefault(); undoRate(); }
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    // ← / → only where they can't mean "scroll sideways" or something else: on the card, CHImo's bubble above it
+    // or the rating buttons. Not on the page itself (a zoomed-in page scrolls with them), links, menus or other buttons.
+    if (!t || !t.closest('main article.card, main .chimo .bubble, [data-act="like"], [data-act="dislike"], [data-act="quiz-myth"], [data-act="quiz-fact"]')
+      || t.closest('a, summary, button:not([data-act="like"]):not([data-act="dislike"]):not([data-act="quiz-myth"]):not([data-act="quiz-fact"])')) return;
+    e.preventDefault();
     if (view === 'quiz') { if (quiz && quiz.answer === null) answerQuiz(e.key === 'ArrowRight'); return; }
     rate(e.key === 'ArrowRight');
   });
@@ -3211,11 +3264,11 @@
     demoFromUrl();
     buildProfile();
     pendingHi = readHi();
-    checkBreak(); // a break that ran out while the page was closed ends quietly
+    checkBreak(); notice = null; // a break that ran out while the page was closed ends quietly
     show(!state.onboarded ? 'intro' : pendingHi ? 'hi' : 'feed');
     setInterval(tick, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   }).catch((err) => {
-    main.innerHTML = chimoSays(`<h2>I'm lost again.</h2><p>${esc(err.message)}</p>`);
+    main.innerHTML = `<h1 class="sr-only">CHImo</h1>` + chimoSays(`<h2>I'm lost again.</h2><p>${esc(err.message)}</p>`);
   });
 })();
