@@ -128,7 +128,7 @@ def ocr_lines(img):
             v.save(path)
             out = subprocess.run(
                 ["tesseract", path, "stdout", "--psm", "11", "-c", "tessedit_char_whitelist=0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-/+| ", "tsv"],
-                capture_output=True, text=True, check=True).stdout
+                capture_output=True, text=True, check=True, timeout=120).stdout
             groups = {}
             for row in out.splitlines()[1:]:
                 f = row.split("\t")
@@ -160,6 +160,8 @@ def fetch(url, mid):
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, mid + ".png")
     if not os.path.exists(path):
+        if not url.startswith("https://"):  # map URLs come from the programme feed: only plain https downloads
+            raise SystemExit(f"refusing to download a map that is not https: {url[:80]}")
         print(f"  downloading {url}")
         req = urllib.request.Request(url, headers={"User-Agent": "chimo-build/1"})
         with urllib.request.urlopen(req, timeout=60) as r, open(path, "wb") as f:

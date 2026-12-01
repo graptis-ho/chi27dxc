@@ -167,7 +167,7 @@
   ]).then(([p, s]) => {
     prog = p; store = s && s.maps ? s : { version: 1, maps: {} };
     const used = new Set(prog.sessions.map((x) => x.floor));
-    $('#floor').innerHTML = prog.floors.map((f, i) => `<option value="${i}">${f.name}${used.has(i) ? '' : ' (no sessions)'}</option>`).join('');
+    $('#floor').innerHTML = prog.floors.map((f, i) => `<option value="${i}">${String(f.name).replace(/&/g, '&amp;').replace(/</g, '&lt;')}${used.has(i) ? '' : ' (no sessions)'}</option>`).join('');
     const first = prog.floors.findIndex((_, i) => used.has(i));
     $('#floor').value = String(first);
     setFloor(first);

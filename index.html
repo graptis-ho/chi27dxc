@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <noscript><p style="padding:16px">CHImo needs JavaScript to run. Everything stays on your device; nothing is sent anywhere.</p></noscript>
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="top">
@@ -45,7 +46,7 @@
     </div>
     <section id="now-card" class="sb-now desk" aria-label="Right now"></section>
     <nav id="tabs" class="tabs" aria-label="Sections">
-      <ul>
+      <ul role="list">
         <li><button type="button" data-view="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span class="tab-label">Discover</span></button></li>
         <li><button type="button" data-view="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="tab-label">My plan</span><span id="plan-count" class="count"></span></button></li>
         <li><button type="button" data-view="meet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M15.8 14.2c2.4-.2 4.2 1.4 4.7 4.8"/></svg><span class="tab-label">Meet</span></button></li>
