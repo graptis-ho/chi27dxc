@@ -9,41 +9,54 @@ Update it in the same commit as any change that adds, changes or removes one of 
 - Every action is a real `<button>`, link or form control, so it can be reached with Tab and used with Enter or Space.
 - "Skip to content" link at the top of every page.
 - Discover: ← "Not for me" and → "Interested". Myth or Fact: ← myth, → fact. The shortcuts are ignored in form fields and open dialogs, and holding a key down doesn't repeat them.
+  They also stay out of the way on links, the menu and other buttons (where arrows may be scrolling a zoomed page): they only work
+  on the card, its two buttons, CHImo's bubble or the page itself.
+- **Undo**: right after "Interested" or "Not for me", an "Undo" button next to CHImo (or Z) brings the session back, so a slip of the finger or key costs nothing.
 - Swiping a card (Discover, Myth or Fact) is only a shortcut: the same buttons are always there, and a vertical drag still scrolls the page.
 - CHImo's face is a real button ("Ask CHImo for a tip"), and session-type labels are buttons that show their explanation (`aria-expanded`).
 - Floor map ("Fly to the room"): arrow keys move the map, + and − zoom, 0 shows the whole floor, Enter goes back to the room. Buttons do the same for anyone who can't pinch or drag.
-- A visible 3px focus ring on everything (`:focus-visible`).
+- A visible 3px focus ring on everything (`:focus-visible`), and on phones the floating tab bar never covers it:
+  `scroll-padding-bottom` keeps a focused control above the bar (WCAG 2.4.11).
 - Navigation comes before the content in the page, as a single `<nav>`: a tab bar on phones, a sidebar from 900px.
   The sidebar's collapse button says whether the labels are shown (`aria-expanded`), and the choice is remembered.
 
 ### Screen readers
-- When the view changes, focus moves to the new heading, so screen-reader users hear where they are.
-- When a timer refreshes the page (live clock, break banner), focus stays on the control you were using.
-- Short updates (link copied, break started, ribbon earned) are read out through a polite live region.
+- When the view changes, focus moves to the new heading, and the browser tab's title names the page ("My plan · CHImo"),
+  so screen-reader users hear where they are.
+- When a timer refreshes the page (live clock, break banner, the sidebar's "Now" card and herds, the "Right now" strip),
+  focus stays on the control you were using. Closing the floor map returns focus to the button that opened it.
+- Short updates (link copied, break started, ribbon earned) are read out through a polite live region. Updates that happen
+  at the same moment ("Saved", then "New ribbon") are read together, so one never cuts off the other.
 - The donkey herd is a real list under a visible heading ("Your donkey herd (2)"); each donkey is read by name, herd and accessory. The empty "?" places are hidden from screen readers, and the text above says how many are left.
 - Tips, glossary explanations, a new icebreaker card and a donkey joining your herd are also read out through the live region. After a Myth or Fact answer, focus moves to the explanation.
-- Tab counters are read with their meaning ("My plan 6 saved", "Badge 2 new ribbons", "CHI 101, new"), not as a bare number.
+- Tab counters are read with their meaning ("My plan, 6 saved", "Badge, 2 new ribbons", "CHI 101, new"), not as a bare number.
   Badge and CHI 101 only count what's new: the counter clears once you open the page, like a notification.
-- Emoji in buttons and answers (🌱, ✅, 🍀, ♥…) are hidden from screen readers, so a button is read as "Myth", not "person gesturing no, Myth".
+- Emoji and symbols in buttons, answers and pop-ups (🌱, ✅, 🍀, ♥, ✕, 🎉, ⛵…) are hidden from screen readers, so a button is read as "Myth", not "person gesturing no, Myth".
   A Myth or Fact answer starts with "Right." or "Not quite." in words.
-- With the sidebar collapsed to icons, every item keeps its name for screen readers and shows it as a tooltip.
+- With the sidebar collapsed to icons, every item keeps its name for screen readers and shows it next to the icon on keyboard focus and on hover.
 - In Discover, the "match" bar is decorative; the same number is written next to it ("In the top 8% of sessions for your interests").
-- Tabs mark the current page with `aria-current`. Toggles (topics, "I'll be there", herd) use `aria-pressed`, and expandable parts use `aria-expanded`.
+- Tabs mark the current page with `aria-current`. Toggles (topics, "I'll be there", mood) use `aria-pressed`, switches use `role="switch"`, and expandable parts use `aria-expanded`.
+- Dialogs have a name: the floor map is named by its floor, and the full-screen herd sign by the herd.
 - The story illustrations are decorative and hidden. The story is told in the text next to them.
 - The floor map's alt text names the floor and says where the room is in words ("Look for Room 114…"), so the map isn't needed to find it.
 - The page language is set (`lang="en"`), and headings and sections are labelled.
 
 ### Motion
 - Every animation (story, CHImo, confetti, map flights, card flips, CHImo's moods, donkeys hopping in) runs only under `prefers-reduced-motion: no-preference`. With reduced motion the app still works and shows the same information; CHImo's moods become still poses (ears up or down).
+- **Calm mode** (a switch on the story's first screen and on the Badge page) pauses every animation from inside the app,
+  for people who don't know about, or don't want to change, the system setting (WCAG 2.2.2). It is remembered.
 
 ### Touch and vision
-- Touch targets are at least 44px, and main buttons 48px. Small session-type labels keep their size but have a 44px tap area.
+- Touch targets are at least 24px (WCAG 2.5.8) and most are 40–54px: main buttons 48px, phone tabs 54px.
+  Small session-type labels keep their size but have a 44px tap area.
 - Pinch-zoom always works, also on cards you can swipe (`touch-action: pan-y pinch-zoom`); a second finger cancels the swipe.
+  With the floor map open, only the map itself takes the pinch; the dialog's text can still be zoomed.
+- Body text is set in `rem`, so it follows the browser's text-size setting, not only page zoom.
 - **Large text and zoom**: checked at 200% (page zoom on a 375px phone = 188px wide) on every page, with no sideways scrolling.
   Layout breakpoints that matter for this are in `em`, so they also follow the browser's text-size setting: the tab bar then shows icons only
   (each tab keeps its name for screen readers), CHImo moves above his speech bubble, and long words wrap.
 - CHI Bingo squares on narrow phones show whole words instead of hyphenating every line.
-- Colour is never the only signal: herds have a symbol as well as a colour, and saved/done states also show text or a tick.
+- Colour is never the only signal: herds have a symbol as well as a colour, saved/done states also show text, and ticked Bingo squares show a ✓.
 - Contrast meets WCAG AA and is checked by `node scripts/check_contrast.js`: text ≥ 4.5:1, control borders and focus rings ≥ 3:1. That covers the theme colours, all 17 herd colours, every ribbon and every session-type tag. The focus ring is blue on light surfaces, gold on navy ones, and takes the text colour on a herd sign.
 - Unselected chips have a visible border (≥ 3:1), so you can see they are buttons.
 - The page background is plain, so no text sits on a pattern.
@@ -67,17 +80,18 @@ Update it in the same commit as any change that adds, changes or removes one of 
   so CHImo keeps working when the conference Wi-Fi doesn't. "Add to Home Screen" gives it its own icon and full screen.
   On iPhone the Home Screen app can't see Safari's data, so "Copy my progress" / "Bring my progress" carry it over
   with a code through the clipboard (a "Paste" button, or paste by hand into a labelled field). Nothing leaves the phone.
+  The same goes for a handshake: if a scanned code opens in Safari, its link can be pasted in Meet ("Got someone's link instead?").
 - **Today I'm…** 🟢 Open to chat, 👂 Happy to listen or 🔋 Recharging: on the herd sign, in the sidebar and in the handshake, for people who find small talk tiring. The other person also gets a hint ("keep it short and sweet").
 - **🌱 First CHI**, only if you choose it: on the herd sign and badge, so first-timers can find each other. You can turn it off in Meet.
 - **CHI 101**: Myth or Fact explains unwritten rules (leaving between talks is fine, asking questions as a student is fine), and every session type is explained in plain language, so nobody needs to already know the culture.
 - **Icebreakers** give people who are shy or new a first sentence to say, built from what you have in common.
 - **Less to read at once on phones**: a "Right now" strip answers "where do I go?" without scrolling; Meet opens on the next meetup and folds the rest; the demo clock is one line with its explanation behind "What's this?"; onboarding plays 3 quiz cards instead of 8.
 - **Gentle route**: for people with low energy, chronic illness or who find moving between floors hard. One room per time slot, fewer floor changes, a rest every two hours, no "slip out between talks". It's a real switch (`role="switch"`, `aria-checked`), and CHImo suggests it when you set "Recharging".
-- **All your herds are visible**, not only the first: in the sidebar the herd you're joining is a pressed button (`aria-pressed`) and the others are chips that say "join this one at the next break" (also as a tooltip when the sidebar is collapsed to icons). Meet lists them with their meeting spots. On shorter laptop screens the sidebar tightens so they fit without scrolling.
+- **All your herds are visible**, not only the first: in the sidebar the herd you're joining comes first ("Joining next break") and the others are buttons named "Join … herd at the next break" (their name also shows on focus and hover when the sidebar is collapsed to icons). Meet lists them with their meeting spots. On shorter laptop screens the sidebar tightens so they fit without scrolling.
 - **Plan B for an empty meetup**, so nobody is left waiting alone: an opener for someone else standing alone, or the nearest session on the herd's topic.
 - **CHImo's journey** is not timed and can be done in any order. Its map has a text alternative that says where CHImo is ("near the Azores, step 2 of 7"), and the same steps are a plain list with a "Go" button each.
 - **CHI Bingo** squares are toggle buttons (`aria-pressed`). Squares that tick themselves are plain list items that say "done" or "ticks itself" to screen readers. Focus stays on the square you pressed.
-- **Postcard** preview has a full text alternative (sessions, ribbons, donkeys, topics), and saving falls back from Share to a plain download.
+- **Postcard** preview has a full text alternative (sessions, ribbons, donkeys, topics, herd, Bingo sticker), and saving falls back from Share to a plain download.
 - **Herds** give people who come alone a fixed place and time to find others with the same interests, without having to sign up.
 - **Missions** (shown as ribbons on the Badge page) break networking into small, optional steps ("Nobody has to be brave alone").
 - **Find my way back** makes taking a break normal: pick how long you need, and CHImo tells you where to rejoin and saves the talks you'll miss for later.

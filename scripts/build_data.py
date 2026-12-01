@@ -61,7 +61,7 @@ def tokens(text):
 
 def load(src):
     if re.match(r"https?://", src):
-        with urllib.request.urlopen(src) as r:
+        with urllib.request.urlopen(src, timeout=60) as r:
             return json.load(r)
     return json.loads(Path(src).read_text(encoding="utf-8"))
 

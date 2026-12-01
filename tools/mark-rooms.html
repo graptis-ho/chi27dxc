@@ -104,7 +104,6 @@
   function setFloor(i) {
     floor = i; room = null;
     const f = prog.floors[i], img = $('#img');
-    img.onerror = () => { img.onerror = null; img.src = f.map; }; // self-hosted copy first, original as fallback
     img.onload = () => { entry(); renderRooms(); renderPins(); };
     img.src = `../data/maps/${mapId(f.map)}.webp`;
     img.alt = `Floor map of ${f.name}`;

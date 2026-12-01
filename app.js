@@ -132,16 +132,35 @@
     // Small things you did once (for CHImo's journey), and the Bingo squares you ticked yourself.
     seen: { abstract: false, words: 0, sign: false, ice: false }, bingo: [], journeyAt: 0,
     // Find my way back: remembered break preferences, the active break, saved talks, demo clock anchor.
-    prefs: { sameFloor: false, extraMin: 0 }, brk: null, catchUp: [], demo: null,
+    prefs: { sameFloor: false, extraMin: 0, gentle: false, calm: false }, brk: null, catchUp: [], demo: null,
   });
   let state = blank();
   try { state = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } };
+  // Calm mode: CHImo's animations stop, as with the system's "reduce motion" (set before anything is drawn).
+  const applyCalm = () => document.documentElement.classList.toggle('calm', !!(state.prefs && state.prefs.calm === true));
+  applyCalm();
+  const lessMotion = () => (state.prefs && state.prefs.calm === true) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Handshakes you've received, as saved: a known code shape and a herd that exists (topics.json may have shrunk).
+  const cleanMet = (list) => (Array.isArray(list) ? list : [])
+    .filter((x, i, a) => x && typeof x.id === 'string' && /^[a-z0-9]{4,10}$/.test(x.id) && Number.isInteger(x.herd)
+      && x.herd >= 0 && x.herd < TOPICS.length && a.findIndex((y) => y && y.id === x.id) === i)
+    .map((x) => ({ id: x.id, herd: x.herd, at: Number.isFinite(x.at) ? x.at : Date.now(), ...(x.f === true ? { f: true } : {}) }));
 
   // Saved data from older versions (or hand-edited) may lack or mangle the newer fields.
   function migrate() {
+    const list = (v) => (Array.isArray(v) ? v : []), once = (x, i, a) => a.indexOf(x) === i;
+    const prim = (x) => (typeof x === 'string' ? x.length <= 200 : Number.isFinite(x));
+    state.onboarded = state.onboarded === true;
+    state.topics = list(state.topics).filter((n, i, a) => TOPICS.some((t) => t[0] === n) && once(n, i, a));
+    for (const k of ['liked', 'disliked', 'going', 'went', 'ribbons']) state[k] = list(state[k]).filter((x, i, a) => prim(x) && once(x, i, a));
+    state.met = cleanMet(state.met);
+    if (typeof state.uid !== 'string' || !/^[a-z0-9]{4,10}$/.test(state.uid)) state.uid = '';
+    if (typeof state.herd !== 'string' || !TOPICS.some((t) => t[0] === state.herd)) state.herd = '';
+    state.luckyLiked = Number.isInteger(state.luckyLiked) && state.luckyLiked >= 0 ? state.luckyLiked : 0;
     const p = state.prefs && typeof state.prefs === 'object' ? state.prefs : {};
-    state.prefs = { sameFloor: p.sameFloor === true, extraMin: [0, 5, 10].includes(p.extraMin) ? p.extraMin : 0, gentle: p.gentle === true };
+    state.prefs = { sameFloor: p.sameFloor === true, extraMin: [0, 5, 10].includes(p.extraMin) ? p.extraMin : 0, gentle: p.gentle === true, calm: p.calm === true };
     const s = state.seen && typeof state.seen === 'object' ? state.seen : {};
     state.seen = { abstract: s.abstract === true, words: Number.isInteger(s.words) && s.words > 0 ? Math.min(s.words, 99) : 0, sign: s.sign === true, ice: s.ice === true };
     state.bingo = (Array.isArray(state.bingo) ? state.bingo : []).filter((k, i, a) => BINGO.some((b) => b.id === k && !b.auto) && a.indexOf(k) === i);
@@ -155,7 +174,7 @@
     state.learnSeen = state.learnSeen === true || state.quizDone; // played Myth or Fact = has been to CHI 101
     state.quizBest = Number.isInteger(state.quizBest) && state.quizBest >= 0 && state.quizBest <= CULTURE.length ? state.quizBest : 0;
     state.journeyAt = Number.isInteger(state.journeyAt) && state.journeyAt >= 0 && state.journeyAt <= JOURNEY.length ? state.journeyAt : 0;
-    if (!SOCIAL[state.social]) state.social = 'open';
+    if (!Object.hasOwn(SOCIAL, state.social)) state.social = 'open';
     const d = state.demo;
     if (!d || !Number.isFinite(d.at) || !Number.isFinite(d.setAt)) state.demo = null;
   }
@@ -166,6 +185,9 @@
   let groupOf; // content id -> group, for catch-up reading
   let breakOpen = false, demoOpen = false, notice = null, bannerHtml = '';
   const IN_APP = ['feed', 'plan', 'meet', 'hi', 'trends', 'badge', 'learn', 'quiz', 'journey', 'move'];
+  const BASE_TITLE = document.title;
+  const VIEW_TITLE = { feed: 'Discover', plan: 'My plan', meet: 'Meet', hi: 'Handshake', trends: 'Trends', badge: 'Badge', learn: 'CHI 101',
+    quiz: 'Myth or Fact', journey: 'CHImo\'s journey', move: 'Bring your progress', first: 'First CHI?', topics: 'Pick your topics' };
   const TAB_OF = { hi: 'meet', quiz: 'learn', journey: 'learn', move: 'badge' }; // views without a tab of their own light up their parent tab
   let saidMood = '';   // CHImo's mood for the next Discover card
   let quiz = null;     // Myth or Fact in progress: { i, score, answer, from }
@@ -258,7 +280,8 @@
     byId = new Map(groups.map((g) => [g.id, g]));
     groupOf = new Map();
     for (const g of groups) for (const i of g.items) if (!groupOf.has(i)) groupOf.set(i, g);
-    $('#attribution').textContent = `${data.conference.name} programme, shown as a stand-in for CHI 2027. ${data.attribution}`;
+    $('#attribution').innerHTML = `${esc(data.conference.name)} programme, shown as a stand-in for CHI 2027. ${esc(data.attribution)}
+      <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">About the licence<span class="sr-only"> (CC BY-NC-SA 4.0, new tab)</span></a>`;
   }
 
   // ---------- Formatting ----------
@@ -429,9 +452,6 @@
     <rect x="${x}" y="${y}" width="60" height="38" rx="2" fill="#d9a45f" stroke="#1d1b16" stroke-width="2"/>
     <rect x="${x + 7}" y="${y + 8}" width="46" height="22" fill="#fff"/>
     <image href="assets/chi26-logo.webp" x="${x + 10}" y="${y + 10}" width="40" height="18"/>`;
-
-  const stars = [[24, 30], [70, 18], [118, 44], [150, 22], [205, 36], [248, 16], [296, 40], [180, 64], [52, 62]]
-    .map(([x, y], i) => `<circle class="twinkle" style="animation-delay:${(i * 0.37).toFixed(2)}s" cx="${x}" cy="${y}" r="${i % 3 ? 1.6 : 2.4}" fill="#fff"/>`).join('');
 
   const confetti = Array.from({ length: 22 }, (_, i) => {
     const x = 10 + ((i * 53) % 300), y = 12 + ((i * 37) % 150);
@@ -606,14 +626,34 @@
 
   // ---------- Views ----------
 
-  function announce(msg) { $('#live').textContent = ''; setTimeout(() => { $('#live').textContent = msg; }, 50); }
+  // Messages said in the same moment (e.g. "Saved" and a new ribbon) are joined, so the second doesn't cut off the first.
+  let liveQueue = [], liveTimer = 0;
+  function announce(msg) {
+    if (!msg) return;
+    if (!liveQueue.includes(msg)) liveQueue.push(msg);
+    $('#live').textContent = '';
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(() => { $('#live').textContent = liveQueue.join(' '); liveQueue = []; }, 120);
+  }
 
-  // A selector that finds "the same" control after a re-render, so a timer-driven render can keep focus.
+  // A selector that finds "the same" control after a re-render, so a timer-driven render can keep focus:
+  // its id, or the data-* attributes that say what it does and to what.
+  const KEY_DATA = ['act', 'cid', 'cids', 'id', 'preset', 'view', 'herd', 'social', 'map', 'room', 'remove', 'going', 'went', 'bingo', 'journey', 'topic', 'term', 'type', 'z'];
+  function keyOf(a) {
+    if (a.id) return `#${CSS.escape(a.id)}`;
+    const parts = KEY_DATA.filter((k) => a.dataset[k] !== undefined).map((k) => `[data-${k}="${CSS.escape(a.dataset[k])}"]`);
+    return parts.length ? a.tagName.toLowerCase() + parts.join('') : null;
+  }
   function focusKey(a) {
     if (!a || a === main || !main.contains(a)) return null;
-    if (a.id) return `#${CSS.escape(a.id)}`;
-    if (a.dataset.act) return `[data-act="${a.dataset.act}"]${a.dataset.cid ? `[data-cid="${a.dataset.cid}"]` : ''}${a.dataset.preset ? `[data-preset="${a.dataset.preset}"]` : ''}`;
-    return null;
+    return keyOf(a);
+  }
+  // Replace a container's HTML without dropping keyboard focus (the sidebar and "Right now" strip update every minute).
+  function swapHtml(el, html) {
+    const a = document.activeElement, key = a && a !== el && el.contains(a) ? keyOf(a) : null;
+    el.innerHTML = html;
+    const again = key && el.querySelector(key);
+    if (again) again.focus({ preventScroll: true });
   }
 
   // opts.keepFocus: re-render in place (timer updates); opts.focus: selector to focus instead of the first heading.
@@ -626,10 +666,11 @@
     document.body.classList.toggle('with-nav', inApp);
     $('#reset').hidden = !state.onboarded;
     const tab = TAB_OF[name] || name;
+    document.title = VIEW_TITLE[name] ? `${VIEW_TITLE[name]} · CHImo` : BASE_TITLE; // the browser tab and screen readers say where you are
     document.querySelectorAll('#tabs button').forEach((b) => {
       if (b.dataset.view === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    $('#plan-count').innerHTML = state.liked.length ? `${state.liked.length}<span class="sr-only"> saved</span>` : '';
+    $('#plan-count').innerHTML = state.liked.length ? `<span class="sr-only">, </span>${state.liked.length}<span class="sr-only"> saved</span>` : '';
     if (name === 'learn' && !state.learnSeen) { state.learnSeen = true; save(); } // the onboarding quiz doesn't count: Bingo and the glossary are still new
     // A word in the sidebar, a dot on the phone tab bar; screen readers hear the same either way.
     $('#learn-new').innerHTML = state.learnSeen ? '' : '<span class="new-word" aria-hidden="true">New</span><span class="sr-only">, new</span>';
@@ -771,32 +812,32 @@
   function renderSidebar() {
     if (!data || !win) return;
     const strip = main.querySelector('#now-strip');
-    if (strip) { const inner = nowStripInner(); if (strip.dataset.html !== inner) { strip.dataset.html = inner; strip.innerHTML = inner; } }
+    if (strip) { const inner = nowStripInner(); if (strip.dataset.html !== inner) { strip.dataset.html = inner; swapHtml(strip, inner); } }
     const p = nowParts();
     let html = `<p class="sb-kicker">${p.kicker}</p><p class="sb-clock">${p.clock}</p>`
       + (p.stop ? `<p>${p.stop}</p>` : '') + (p.what ? `<p class="small sb-what">${p.what}</p>` : '')
       + (p.herd ? `<p class="small sb-herd-next">${p.herd}</p>` : '');
     html += '<button type="button" class="link sb-link" data-view="plan">Open my plan</button>';
-    if (html !== nowHtml) { nowHtml = html; $('#now-card').innerHTML = html; }
+    if (html !== nowHtml) { nowHtml = html; swapHtml($('#now-card'), html); }
     const h = myHerd();
     const foot = `<div class="sb-social" role="group" aria-labelledby="sb-social-h">
         <p class="sb-kicker" id="sb-social-h">Today I'm…</p>
         <div class="sb-social-row">${socialChips('sb')}</div></div>
       ${sidebarHerds(h)}`;
-    if (foot !== footHtml) { footHtml = foot; $('#sb-foot').innerHTML = foot; }
+    if (foot !== footHtml) { footHtml = foot; swapHtml($('#sb-foot'), foot); }
   }
 
   // Every herd you're in. The one you're joining at the next break is in its colour; tap another to join that one.
   function sidebarHerds(h) {
     const hs = myHerds(), many = hs.length > 1;
     return `<div class="sb-herds" role="group" aria-labelledby="sb-herds-h">
-      <p class="sb-kicker" id="sb-herds-h">${many ? `My herds (${hs.length})` : 'My herd'}${state.firstTimer ? ' · 🌱 First CHI' : ''}</p>
-      <button type="button" class="sb-herd" data-herd="${esc(topicOf(h))}"${many ? ' aria-pressed="true"' : ''}
+      <p class="sb-kicker" id="sb-herds-h">${many ? `My herds (${hs.length})` : 'My herd'}${state.firstTimer ? ' · <span aria-hidden="true">🌱</span> First CHI' : ''}</p>
+      <button type="button" class="sb-herd" data-herd="${esc(topicOf(h))}"
         style="background:${h.bg};color:${h.fg}" title="${esc(h.name)}${many ? ', joining at the next break' : ''}">
         <span class="sb-herd-symbol" aria-hidden="true">${h.symbol}</span><span class="sb-text">${esc(h.name)}${many ? '<span class="sb-going">Joining next break</span>' : ''}</span></button>
-      ${many ? `<div class="sb-herd-row">${hs.slice(1).map((x) => `<button type="button" class="sb-herd-chip" data-herd="${esc(topicOf(x))}" aria-pressed="false"
+      ${many ? `<div class="sb-herd-row">${hs.slice(1).map((x) => `<button type="button" class="sb-herd-chip" data-herd="${esc(topicOf(x))}"
           style="--herd:${x.bg}" title="${esc(x.name)}: join this one at the next break">
-          <span aria-hidden="true">${x.symbol}</span><span class="sb-text"> ${esc(topicOf(x))}</span></button>`).join('')}</div>` : ''}
+          <span aria-hidden="true">${x.symbol}</span><span class="sb-text"><span class="sr-only">Join </span> ${esc(topicOf(x))}<span class="sr-only"> herd at the next break</span></span></button>`).join('')}</div>` : ''}
     </div>`;
   }
 
@@ -826,7 +867,8 @@
         ${last ? '' : '<button class="btn" data-act="skip-story">Skip the story</button>'}
         <button class="btn primary" data-act="next-story">${last ? 'Let\'s go' : 'Then what?'}</button>
       </div>
-      ${IN_HOME_APP ? '<p class="hint"><button class="link" data-view="move">Started in Safari? Bring your progress</button></p>' : ''}`;
+      ${IN_HOME_APP ? '<p class="hint"><button class="link" data-view="move">Started in Safari? Bring your progress</button></p>' : ''}
+      ${step === 0 ? `<div class="calm-intro">${calmHtml()}</div>` : ''}`;
   }
 
   function renderTopics() {
@@ -1045,6 +1087,7 @@
     });
     card.addEventListener('pointermove', (e) => {
       if (x0 === null || e.pointerId !== id) return;
+      if (e.pointerType === 'mouse' && e.buttons === 0) { reset(); return; } // the button was let go outside the card
       dx = e.clientX - x0;
       if (Math.abs(e.clientY - y0) > Math.abs(dx) && !card.classList.contains('dragging')) { reset(); return; } // scrolling
       if (Math.abs(dx) > 8) { card.classList.add('dragging'); try { card.setPointerCapture(id); } catch (err) { /* ignore */ } }
@@ -1089,7 +1132,7 @@
     const items = g.items.map((i) => data.contents[i]).sort((a, b) => score(b.vec) - score(a.vec));
     const li = (c) => `<li>${esc(c.t)}${c.au ? `<span class="au">${esc(c.au)}</span>` : ''}</li>`;
     const full = (c) => `<li><strong>${esc(c.t)}</strong>${c.au ? `<span class="au">${esc(c.au)}</span>` : ''}
-      <span class="abs">${esc(c.a)}</span>${c.doi ? ` <a href="${esc(c.doi)}" target="_blank" rel="noopener">Open in ACM DL<span class="sr-only"> (new tab)</span></a>` : ''}</li>`;
+      <span class="abs">${esc(c.a)}</span>${safeLink(c.doi) ? ` <a href="${esc(c.doi)}" target="_blank" rel="noopener">Open in ACM DL<span class="sr-only"> (new tab)</span></a>` : ''}</li>`;
     return `<ul class="items">${items.slice(0, limit).map(li).join('')}</ul>
       <details><summary>Read more (${items.length} ${items.length === 1 ? 'item' : 'items'})</summary><ul class="items">${items.map(full).join('')}</ul></details>`;
   }
@@ -1107,10 +1150,14 @@
       : 'Here\'s one I think you\'d like.');
     const mood = saidMood || (current.lucky ? 'wow' : '');
     said = ''; saidMood = '';
+    // Undo, right after a choice only (not when you come back to Discover later).
+    const undo = lastRate && lastRate.fresh && byId.has(lastRate.id)
+      ? ` <button type="button" class="link undo" data-act="undo-rate">Undo<span class="sr-only">: bring back ${esc(byId.get(lastRate.id).name)}</span></button>` : '';
+    if (lastRate) lastRate.fresh = false;
     main.innerHTML = `
       ${nowStripHtml()}
       ${journeyLineHtml()}
-      ${chimoSays(`<p>${intro}</p>`, false, mood)}
+      ${chimoSays(`<p>${intro}${undo}</p>`, false, mood)}
       <article class="card${current.lucky ? ' lucky' : ''}" aria-labelledby="card-title">
         <div class="meta">${tag(g.type)}${factsHtml(g)}</div>
         <h2 id="card-title">${esc(g.name)}</h2>
@@ -1124,13 +1171,13 @@
         ${itemList(g, 3)}
       </article>
       <div class="row">
-        <button class="btn no" data-act="dislike">✕ Not for me</button>
-        <button class="btn yes" data-act="like">♥ Interested</button>
+        <button class="btn no" data-act="dislike"><span aria-hidden="true">✕</span> Not for me</button>
+        <button class="btn yes" data-act="like"><span aria-hidden="true">♥</span> Interested</button>
       </div>
       <div class="row" style="margin-top:10px">
         <button class="btn primary" data-act="lucky"><span aria-hidden="true">🍀</span> Surprise me, CHImo</button>
       </div>
-      <p class="hint kbd-hint">Swipe the card, or keyboard: ← not for me · → interested</p>
+      <p class="hint kbd-hint">Swipe the card, or keyboard: ← not for me · → interested · Z undo</p>
       <p class="small source">Source: ${esc(data.conference.name)} programme, ${groups.length} sessions. Suggestions come from the words in titles and abstracts, matched to your topics and to what you rate.</p>`;
   }
 
@@ -1380,6 +1427,7 @@
 
   const typeCls = (type) => (type || 'session').toLowerCase().replace(/[^a-z]+/g, '-');
   const roomText = (s) => esc(s.room || 'Room to be announced');
+  const safeLink = (u) => typeof u === 'string' && /^https:\/\//i.test(u); // DOIs and other links from the data: https only
   const floorText = (f) => esc(floorName(f) || 'floor not announced yet');
   const mapBtn = (s) => (s.floor >= 0 && data.floors[s.floor] && data.floors[s.floor].map
     ? `<button type="button" class="btn small-btn" data-map="${s.floor}" data-room="${esc(s.room)}">Show floor map</button>` : '');
@@ -1526,7 +1574,7 @@
         const g = groupOf.get(cid);
         return `<li><strong>${esc(c.t)}</strong>${c.au ? `<span class="au">${esc(c.au)}</span>` : ''}${g ? `<span class="small">From: ${esc(g.name)}</span>` : ''}
           <div class="stop-actions">
-            ${c.doi ? `<a href="${esc(c.doi)}" target="_blank" rel="noopener">Open in ACM DL<span class="sr-only"> (new tab)</span></a>` : ''}
+            ${safeLink(c.doi) ? `<a href="${esc(c.doi)}" target="_blank" rel="noopener">Open in ACM DL<span class="sr-only"> (new tab)</span></a>` : ''}
             <button type="button" class="remove" data-act="catch-remove" data-cid="${cid}">Remove<span class="sr-only"> “${esc(c.t)}” from catch-up reading</span></button>
           </div></li>`;
       }).join('')}</ul>
@@ -1551,7 +1599,7 @@
       <div class="stop-body">
         <p class="time">${time(stop.start)}–${time(stop.end)}</p>
         ${onBreak ? '<p class="missing"><span aria-hidden="true">⏸</span> You\'ll miss this on your break</p>' : ''}
-        <p class="where"><span class="sr-only">Room: </span>${esc(s.room)}${floorName(s.floor) ? `<span class="small"> · ${esc(floorName(s.floor))}</span>` : ''}</p>
+        <p class="where"><span class="sr-only">Room: </span>${roomText(s)}${floorName(s.floor) ? `<span class="small"> · ${esc(floorName(s.floor))}</span>` : ''}</p>
         <p class="what">${tag(s.type)} ${esc(s.name)}</p>
         ${talks}${others}
         <div class="stop-actions">
@@ -1560,6 +1608,15 @@
         </div>
       </div>
     </li>`;
+  }
+
+  // Calm mode switch: on the story's first screen and on the Badge page.
+  function calmHtml() {
+    const on = state.prefs.calm === true;
+    return `<div class="calm-row">
+        <p id="calm-h"><strong>Calm mode</strong><br><span class="small">Pause CHImo's animations</span></p>
+        <button type="button" class="switch" data-act="calm" role="switch" aria-checked="${on}" aria-labelledby="calm-h"><span aria-hidden="true"></span></button>
+      </div>`;
   }
 
   // The gentle-route switch. Suggested when you've told CHImo you're recharging.
@@ -1623,8 +1680,9 @@
 
   // ---------- Floor map: fly to the room ----------
   // Room positions come from data/room-positions.json (scripts/build_room_positions.py + tools/mark-rooms.html),
-  // keyed by the map image's id; manual positions win over OCR. Maps are self-hosted in data/maps/ with the
-  // programme feed's URL as fallback. A room without a position gets the same viewer at whole-floor view.
+  // keyed by the map image's id; manual positions win over OCR. Maps are self-hosted in data/maps/ (the CSP only allows
+  // images from this site, so nothing is fetched from the feed's host). A room without a position gets the same viewer
+  // at whole-floor view.
 
   const roomKey = (name) => String(name || '').trim().replace(/^[A-Z]\d\s*-\s*/, ''); // same rule as the OCR script
   const mapIdOf = (url) => String(url || '').replace(/\/+$/, '').split('/').pop().replace(/\.[^.]+$/, '');
@@ -1681,11 +1739,11 @@
   });
 
   function showMap(floor, room) {
-    const opener = document.activeElement;
-    loadPositions().then(() => openMap(floor, room, opener));
+    const opener = document.activeElement, openerKey = opener && opener !== document.body ? keyOf(opener) : null;
+    loadPositions().then(() => openMap(floor, room, opener, openerKey));
   }
 
-  function openMap(floor, room, opener) {
+  function openMap(floor, room, opener, openerKey) {
     const f = data.floors[floor];
     let dlg = document.querySelector('#map-dialog');
     if (!dlg) {
@@ -1694,7 +1752,7 @@
       dlg.setAttribute('aria-labelledby', 'map-h');
       document.body.appendChild(dlg);
     }
-    if (!dlg.showModal) { window.open(f.map, '_blank', 'noopener'); return; }
+    if (!dlg.showModal) { window.open(localMap(f), '_blank', 'noopener'); return; }
     if (dlg.ctl) dlg.ctl.abort();
     const ctl = new AbortController(), on = { signal: ctl.signal };
     dlg.ctl = ctl;
@@ -1723,7 +1781,7 @@
 
     const view = dlg.querySelector('.map-view'), stage = dlg.querySelector('.map-stage');
     const img = stage.querySelector('img'), pin = stage.querySelector('.map-pin'), stat = dlg.querySelector('.map-status');
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = lessMotion();
     let iw = (entry && entry.size && entry.size[0]) || 1000, ih = (entry && entry.size && entry.size[1]) || 583;
     let W = 1, H = 1, fit = 1, s = 1, tx = 0, ty = 0, anim = 0, ready = false;
     const MAX = 2; // at most 2 screen pixels per map pixel: beyond that the map gets blurry
@@ -1779,15 +1837,14 @@
     const toRoom = (instant) => pos && flyTo(pos.x / 100 * iw, pos.y / 100 * ih, Math.max(fit * 3, Math.min(1.2, MAX)), instant);
     const toFit = (instant) => flyTo(iw / 2, ih / 2, fit, instant);
 
-    // Image: self-hosted copy first, the programme feed's URL as fallback, then an honest error.
-    let triedRemote = false;
+    // Image: the self-hosted copy, or an honest error with a link to the original (opened only if the user taps it).
     const fail = () => {
       stat.hidden = false;
       stat.innerHTML = `The map didn't load. ${where ? esc(where) + ' ' : ''}<a href="${esc(f.map)}" target="_blank" rel="noopener">Open the map image<span class="sr-only"> (new tab)</span></a>`;
       view.classList.add('failed');
     };
     const timer = setTimeout(() => { if (!ready) fail(); }, 15000);
-    img.addEventListener('error', () => { if (!triedRemote) { triedRemote = true; img.src = f.map; } else { clearTimeout(timer); fail(); } }, on);
+    img.addEventListener('error', () => { clearTimeout(timer); fail(); }, on);
     img.addEventListener('load', () => {
       clearTimeout(timer);
       iw = img.naturalWidth || iw; ih = img.naturalHeight || ih;
@@ -1846,7 +1903,8 @@
       zoomAt(s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), cx, cy);
     }, { signal: ctl.signal, passive: false });
     // Safari's own pinch would zoom the whole page instead of the map.
-    document.addEventListener('gesturestart', (e) => e.preventDefault(), on);
+    // Only on the map: the dialog's text can still be pinch-zoomed.
+    view.addEventListener('gesturestart', (e) => e.preventDefault(), on);
 
     view.addEventListener('keydown', (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -1872,7 +1930,9 @@
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => measure()); ro.observe(view); ctl.signal.addEventListener('abort', () => ro.disconnect()); }
     dlg.addEventListener('close', () => {
       stop(); clearTimeout(timer); ctl.abort();
-      if (opener && opener.isConnected) opener.focus();
+      // Back to the button that opened the map, or the same button if the page was re-drawn meanwhile.
+      const back = opener && opener.isConnected ? opener : openerKey && document.querySelector(openerKey);
+      if (back) back.focus();
     }, on);
 
     dlg.showModal();
@@ -1893,6 +1953,7 @@
   const MEET_POINTS = ['the Entrance Hall', 'the SIGCHI Lounge', 'the poster area', 'the exhibit area', 'the Patio (P1)', 'the Terrace (P1)'];
 
   function herd(i) {
+    if (!TOPICS[i]) i = 0; // a code or saved handshake from a longer topic list
     const look = HERD_LOOK[i % HERD_LOOK.length];
     return { i, name: `${TOPICS[i][0]} herd`, symbol: look[0], bg: look[1], fg: look[2], point: MEET_POINTS[i % MEET_POINTS.length] };
   }
@@ -1954,9 +2015,11 @@
   }
   const myLink = () => `${location.origin}${location.pathname}#hi=${myCode()}`;
 
-  function readHi() {
+  // From the page address (a scanned code), or from a pasted link (Meet → "Paste it").
+  function readHi(text) {
+    const src = text === undefined ? location.hash : String(text).trim();
     // v1 links (before flags) still work.
-    const m = /[#&]hi=(v1~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*|v2~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*~[flr]{0,3})$/.exec(location.hash);
+    const m = /[#&]hi=(v1~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*|v2~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*~[flr]{0,3})$/.exec(src);
     if (!m) return null;
     const [ver, uid, h, topics, likes, flags = ''] = m[1].split('~');
     const old = ver === 'v1'; // a v1 code says nothing about first CHI or mood: null = unknown
@@ -2014,8 +2077,7 @@
     for (const k of ['liked', 'disliked', 'going', 'went', 'ribbons', 'ribbonsSeen', 'bingo', 'catchUp']) if (out[k]) out[k] = out[k].filter(prim);
     if (out.topics) out.topics = out.topics.filter((n) => TOPICS.some((t) => t[0] === n));
     if (out.liked) out.liked = out.liked.filter((id) => byId.has(id));
-    if (out.met) out.met = out.met.filter((x) => x && typeof x.id === 'string' && /^[a-z0-9]{4,10}$/.test(x.id) && Number.isInteger(x.herd))
-      .map((x) => ({ id: x.id, herd: x.herd, at: Number.isFinite(x.at) ? x.at : Date.now(), ...(x.f === true ? { f: true } : {}) }));
+    if (out.met) out.met = cleanMet(out.met);
     if (out.uid && !/^[a-z0-9]{4,10}$/.test(out.uid)) delete out.uid;
     return Object.assign(blank(), out);
   }
@@ -2079,6 +2141,15 @@
     show(state.onboarded ? 'feed' : 'intro');
   }
 
+  // A handshake link pasted in Meet: the same page as scanning the code.
+  function openHi() {
+    const field = main.querySelector('#hi-in'), msg = main.querySelector('#hi-msg');
+    const hi = readHi(field && field.value);
+    if (!hi) { msg.textContent = 'That doesn\'t look like a CHImo handshake link. Ask them to tap “Copy my handshake link” and send it again.'; field.focus(); return; }
+    pendingHi = hi;
+    show('hi');
+  }
+
   function copyLink(btn) {
     const link = myLink();
     const done = () => { btn.textContent = 'Link copied'; announce('Handshake link copied'); setTimeout(() => { btn.textContent = 'Copy my handshake link'; }, 2500); };
@@ -2091,11 +2162,11 @@
   function showSign() {
     const h = myHerd();
     let dlg = document.querySelector('#sign-dialog');
-    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'sign-dialog'; document.body.appendChild(dlg); }
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'sign-dialog'; dlg.setAttribute('aria-labelledby', 'sign-h'); document.body.appendChild(dlg); }
     dlg.style.background = h.bg; dlg.style.color = h.fg;
     dlg.innerHTML = `<div class="sign">
       <p class="sign-symbol" aria-hidden="true">${h.symbol}</p>
-      <h2>${esc(h.name)}</h2>
+      <h2 id="sign-h">${esc(h.name)}</h2>
       <div class="sign-face">${CHIMO}</div>
       ${state.firstTimer ? '<p class="sign-first"><span aria-hidden="true">🌱</span> My first CHI</p>' : ''}
       <p class="sign-line"><span aria-hidden="true">${SOCIAL[state.social].icon}</span> ${SOCIAL[state.social].sign}</p>
@@ -2146,7 +2217,7 @@
       if (add.length) { state.ribbonsSeen.push(...add); save(); }
     }
     const unseen = earned.filter((m) => !state.ribbonsSeen.includes(m[4])).length;
-    $('#ribbon-count').innerHTML = unseen ? `${unseen}<span class="sr-only"> new ${unseen === 1 ? 'ribbon' : 'ribbons'}</span>` : '';
+    $('#ribbon-count').innerHTML = unseen ? `<span class="sr-only">, </span>${unseen}<span class="sr-only"> new ${unseen === 1 ? 'ribbon' : 'ribbons'}</span>` : '';
     if (!fresh.length) return;
     for (const m of fresh) state.ribbons.push(m[4]);
     save();
@@ -2165,7 +2236,12 @@
     toast.innerHTML = html;
     toast.hidden = false;
     clearTimeout(showToast.timer);
-    showToast.timer = setTimeout(() => { toast.hidden = true; }, 4500);
+    // Gone after 4.5 s, but not while someone is pointing at it or has it focused (wait for them).
+    const hide = () => {
+      if (toast.matches(':hover, :focus')) { showToast.timer = setTimeout(hide, 1500); return; }
+      toast.hidden = true;
+    };
+    showToast.timer = setTimeout(hide, 4500);
     announce(spoken);
   }
 
@@ -2175,8 +2251,8 @@
     const n = journeyDone();
     if (n <= state.journeyAt) { state.journeyAt = n; return; }
     state.journeyAt = n; save();
-    const done = n === JOURNEY.length, place = JOURNEY.filter((j) => j.done()).pop().place;
-    showToast(`<span class="toast-label">${done ? '🎉 CHImo made it!' : '⛵ CHImo sailed on'}</span>
+    const done = n === JOURNEY.length, place = JOURNEY[n - 1].place; // the same stop the journey map shows
+    showToast(`<span class="toast-label"><span aria-hidden="true">${done ? '🎉' : '⛵'}</span> ${done ? 'CHImo made it!' : 'CHImo sailed on'}</span>
       <span>${done ? 'He\'s in Pittsburgh, waiting for you.' : `Now near ${esc(place)}. ${n} of ${JOURNEY.length}.`}</span>`, 'journey',
       done ? 'CHImo made it to Pittsburgh!' : `CHImo sailed to ${place}. Step ${n} of ${JOURNEY.length}.`);
   }
@@ -2257,7 +2333,8 @@
     const f = postcardFacts();
     return `Postcard: Greetings from CHI, Pittsburgh, with CHImo${state.firstTimer ? ', my first CHI' : ''}. ${f.liked.length} sessions picked, `
       + `${f.ribbons} ribbons, ${f.metCount} donkeys met. Topics: ${f.topics.join(', ') || 'none yet'}. `
-      + (f.liked.length ? `Sessions: ${f.liked.slice(0, 4).map((g) => g.name).join('; ')}.` : '');
+      + (f.liked.length ? `Sessions: ${f.liked.slice(0, 4).map((g) => g.name).join('; ')}. ` : '')
+      + `${f.herd.name}.${bingoLines().length ? ' A BINGO! sticker.' : ''}`;
   }
 
   function postcardBlob() {
@@ -2315,6 +2392,7 @@
       ${badgeHtml(false)}
       ${postcardHtml()}
       ${moveCardHtml()}
+      <section class="card calm-card" aria-label="Settings">${calmHtml()}</section>
       <button class="btn" data-view="meet" style="width:100%">Meet people</button>`;
   }
 
@@ -2398,6 +2476,17 @@
         <p>Met someone? Let them scan your code. You both see what you have in common and get a question to start with.</p>
         ${qr ? `<div class="qr-box">${qr}</div>` : ''}
         <button class="btn" data-act="copy-link" style="width:100%">Copy my handshake link</button>
+        <details class="paste-hi">
+          <summary>Got someone's link instead? Paste it</summary>
+          ${IN_HOME_APP ? '<p class="small">Scanned a code and it opened in Safari? Copy the address there and paste it here, so the donkey joins this app\'s herd.</p>' : ''}
+          <label for="hi-in">Their handshake link</label>
+          <textarea id="hi-in" class="move-code" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#hi=v2~…"></textarea>
+          <p class="small" id="hi-msg" role="status"></p>
+          <div class="row">
+            ${navigator.clipboard && navigator.clipboard.readText ? '<button class="btn" data-act="paste-hi">Paste</button>' : ''}
+            <button class="btn primary" data-act="open-hi">Open</button>
+          </div>
+        </details>
         <p class="small">Your code shares your topics, your herd, the sessions you saved, today's mood and whether it's your first CHI. No name, no contact details, and nothing is sent to a server.</p>
         <h4 id="met-h">Your donkey herd <span class="count">(${state.met.length})</span></h4>
         <p class="small">Every handshake brings a plush donkey into your herd. ${slots ? `${slots} more for a herd of three.` : 'A proper herd!'}</p>
@@ -2408,7 +2497,7 @@
       <details class="card fold">
         <summary>All herd meetups</summary>
         <p class="small">Every break in the paper programme. Times from the ${esc(data.conference.name)} schedule.</p>
-        <p class="first-hint"><span aria-hidden="true">🌱</span> First time? Look for the 🌱 on herd signs: other first-timers are there too.</p>
+        <p class="first-hint"><span aria-hidden="true">🌱</span> First time? Look for the <span aria-hidden="true">🌱</span><span class="sr-only">seedling</span> on herd signs: other first-timers are there too.</p>
         ${meet || '<p>No breaks found in this programme.</p>'}
       </details>
 
@@ -2532,7 +2621,9 @@
 
   window.addEventListener('hashchange', () => {
     const hi = readHi();
-    if (hi && data && state.onboarded) { pendingHi = hi; show('hi'); }
+    if (!hi || !data) return;
+    pendingHi = hi; // during onboarding it waits until the topics are picked
+    if (state.onboarded) show('hi');
   });
 
   // ---------- Topic time machine ----------
@@ -2702,11 +2793,13 @@
 
   // ---------- Actions ----------
 
+  let lastRate = null; // { id, liked, lucky, fresh }: the last "Interested" / "Not for me", for Undo
   function rate(liked) {
     if (!current) return;
     const g = byId.get(current.id);
     (liked ? state.liked : state.disliked).push(g.id);
     if (liked && current.lucky) state.luckyLiked++;
+    lastRate = { id: g.id, liked, lucky: current.lucky, fresh: true };
     save();
     buildProfile();
     said = liked ? 'Noted. More like that coming up.' : 'Got it. You won\'t see that one again.';
@@ -2714,6 +2807,23 @@
     announce(`${liked ? 'Saved' : 'Hidden'}: ${g.name}`);
     current = null;
     show('feed');
+  }
+
+  // Put the last rated session back on the card, as if it had never been rated.
+  function undoRate() {
+    const r = lastRate;
+    if (!r || !byId.has(r.id)) return;
+    lastRate = null;
+    const list = r.liked ? state.liked : state.disliked, i = list.lastIndexOf(r.id);
+    if (i >= 0) list.splice(i, 1);
+    if (r.liked && r.lucky && state.luckyLiked > 0) state.luckyLiked--;
+    save();
+    buildProfile();
+    current = { id: r.id, lucky: r.lucky };
+    said = 'No problem, here it is again.';
+    saidMood = 'wow';
+    show('feed');
+    announce(`Undone. ${byId.get(r.id).name} is back.`);
   }
 
   // ---------- Find my way back: actions ----------
@@ -2820,6 +2930,7 @@
       state.social = t.dataset.social; save();
       document.querySelectorAll('[data-social]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.social === state.social)));
       if (view === 'meet') { const box = main.querySelector('.qr-box'); if (box) box.innerHTML = qrSvg(myLink()); } // the code carries it
+      if (IN_APP.includes(view)) renderSidebar(); // now, not at the next clock tick (which would move focus later)
       announce(`Today you're: ${SOCIAL[state.social].label}`);
       return;
     }
@@ -2854,11 +2965,15 @@
       // Two taps instead of a browser dialog (those are blocked in some embedded browsers).
       if (!t.dataset.armed) {
         t.dataset.armed = '1'; t.textContent = 'Tap again to forget everything';
+        announce('Tap Start over again to forget everything. This can\'t be undone.');
         setTimeout(() => { delete t.dataset.armed; t.textContent = 'Start over'; }, 4000);
         return;
       }
       delete t.dataset.armed; t.textContent = 'Start over';
-      state = blank(); save(); step = 0; current = null;
+      announce('Everything is forgotten. Starting over.');
+      state = blank(); save(); step = 0; current = null; lastRate = null; quiz = null; notice = null; pendingHi = null;
+      breakOpen = false; demoOpen = false; applyNavCollapsed(); applyCalm();
+      const toast = $('#toast'); if (toast) toast.hidden = true;
       return show('intro');
     }
     switch (t.dataset.act) {
@@ -2893,11 +3008,16 @@
       case 'ice-next': nextIce(); break;
       case 'show-code': {
         const h = $('#shake-h');
-        h.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        h.scrollIntoView({ block: 'start', behavior: lessMotion() ? 'auto' : 'smooth' });
         h.focus({ preventScroll: true });
         break;
       }
       case 'postcard-save': savePostcard(t); break;
+      case 'calm':
+        state.prefs.calm = !state.prefs.calm; save(); applyCalm();
+        show(view, { keepFocus: true });
+        announce(state.prefs.calm ? 'Calm mode on. Animations are paused.' : 'Calm mode off.');
+        break;
       case 'gentle': {
         state.prefs.gentle = !state.prefs.gentle; save();
         show('plan', { focus: '[data-act="gentle"]' });
@@ -2916,6 +3036,11 @@
       case 'copy-link': copyLink(t); break;
       case 'copy-progress': copyProgress(t); break;
       case 'load-progress': loadProgress(); break;
+      case 'open-hi': openHi(); break;
+      case 'paste-hi':
+        navigator.clipboard.readText().then((text) => { const f = main.querySelector('#hi-in'); if (f) { f.value = text; openHi(); } },
+          () => { const f = main.querySelector('#hi-in'); if (f) f.focus(); });
+        break;
       case 'paste-progress':
         navigator.clipboard.readText().then((text) => { const f = main.querySelector('#move-in'); if (f) { f.value = text; loadProgress(); } },
           () => { const f = main.querySelector('#move-in'); if (f) f.focus(); });
@@ -2924,6 +3049,7 @@
       case 'take': if (!state.liked.includes(Number(t.dataset.id))) { state.liked.push(Number(t.dataset.id)); save(); buildProfile(); } t.disabled = true; t.textContent = 'Saved to your plan'; announce('Saved to your plan'); break;
       case 'like': rate(true); break;
       case 'dislike': rate(false); break;
+      case 'undo-rate': undoRate(); break;
       case 'lucky': { const pick = pickLucky(); if (pick) { current = pick; show('feed'); } break; }
       case 'break-open': {
         breakOpen = t.getAttribute('aria-expanded') !== 'true';
@@ -2989,10 +3115,16 @@
 
   document.addEventListener('keydown', (e) => {
     if ((view !== 'feed' && view !== 'quiz') || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const undoKey = view === 'feed' && (e.key === 'z' || e.key === 'Z');
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && !undoKey) return;
     // Arrows belong to form fields and open dialogs, never to "rate this session".
     if (document.querySelector('dialog[open]')) return;
     if (e.target instanceof Element && e.target.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"]), dialog')) return;
+    // Nor to links, the menu or other buttons (arrows also scroll a zoomed page): only the page itself, the card,
+    // CHImo's bubble or the rating buttons.
+    if (e.target instanceof Element && e.target !== document.body && (e.target.closest('a, summary, #sidebar, .top, .foot, #break-banner')
+      || (e.target.closest('button') && !e.target.closest('[data-act="like"], [data-act="dislike"], [data-act="quiz-myth"], [data-act="quiz-fact"]')))) return;
+    if (undoKey) { if (lastRate) undoRate(); return; }
     if (view === 'quiz') { if (quiz && quiz.answer === null) answerQuiz(e.key === 'ArrowRight'); return; }
     rate(e.key === 'ArrowRight');
   });

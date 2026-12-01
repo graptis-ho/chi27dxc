@@ -67,6 +67,7 @@
     --ink: #eef1f8;
     --muted: #a9b2c8;
     --navy: #263f6e;
+    --green: #2a9160; /* lighter than the light theme's, so the "on" switch and ticks stand out on dark cards */
     --river: #7fb2e5;
     --yes: #2167a7;
     --on-yes: #ffffff;
@@ -108,12 +109,14 @@
 [hidden] { display: none !important; }
 
 html { -webkit-text-size-adjust: 100%; }
+/* Phones: when Tab or a script scrolls to a control, keep it clear of the floating tab bar (WCAG 2.4.11). */
+@media (max-width: 899.98px) { html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); } }
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 17px/1.55 "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 1.0625rem/1.55 "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -408,6 +411,15 @@ details .abs { color: var(--muted); font-size: .92rem; }
   .nav-collapsed .tabs .count { position: absolute; top: 2px; right: 2px; }
   .nav-collapsed .tabs .count.new { min-width: 0; width: 10px; height: 10px; padding: 0; top: 8px; right: 8px; }
   .nav-collapsed .tabs .count.new .new-word { display: none; }
+  /* The name shows next to the icon on keyboard focus and on hover (a title tooltip never appears on focus). */
+  .nav-collapsed .sidebar { overflow: visible; }
+  .nav-collapsed .tabs button, .nav-collapsed .sb-herd, .nav-collapsed .sb-herd-chip { position: relative; }
+  .nav-collapsed .tabs button:is(:focus-visible, :hover) .tab-label,
+  .nav-collapsed :is(.sb-herd, .sb-herd-chip):is(:focus-visible, :hover) .sb-text {
+    left: calc(100% + 10px); top: 50%; transform: translateY(-50%); width: auto; height: auto; clip: auto; overflow: visible;
+    z-index: 30; padding: 4px 10px; border-radius: 8px; background: var(--ink); color: var(--bg);
+    font-size: .88rem; font-weight: 700; box-shadow: var(--shadow-1); pointer-events: none;
+  }
 }
 @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
   body.with-nav { transition: grid-template-columns .2s ease-out; }
@@ -630,8 +642,9 @@ dialog { background: var(--surface); color: var(--ink); }
 .tick { flex: 0 0 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line-strong); display: inline-flex; align-items: center; justify-content: center; font-weight: 900; }
 .mission-list li.ok .tick { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
 
-#sign-dialog { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; }
-.sign { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 24px; }
+#sign-dialog { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; }
+.sign { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
 .sign h2 { font-size: 2.4rem; margin: 0; }
 .sign-symbol { font-size: 7rem; line-height: 1; margin: 0; }
 .sign-face { width: 130px; background: #fff; border-radius: 50%; padding: 12px; border: 3px solid currentColor; }
@@ -712,7 +725,7 @@ dialog { background: var(--surface); color: var(--ink); }
   text-transform: uppercase; color: var(--muted);
 }
 #toast {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20;
+  position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
   display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 220px;
   padding: 10px 14px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
   box-shadow: var(--shadow-2); font: inherit; color: var(--ink); cursor: pointer;
@@ -1022,6 +1035,8 @@ main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
 }
 .bingo-sq.auto { cursor: default; border-style: dashed; color: var(--muted); }
 .bingo-sq.on { background: var(--selected-bg); border-color: var(--selected-bg); color: var(--selected-ink); font-weight: 700; }
+/* A tick as well as the colour (not colour alone). Silent for screen readers: the button says "pressed" / ": done". */
+.bingo-sq.on::before { content: "✓ "; content: "✓ " / ""; }
 .bingo-hit { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: #8a2f00; color: #f8dc86; font-size: .85rem; }
 @media (min-width: 420px) { .bingo-sq { font-size: .8rem; } }
 /* Narrow phones: whole words instead of a hyphen on every line (easier for slow readers and dyslexia). */
@@ -1029,6 +1044,15 @@ main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
   .bingo-grid { gap: 4px; }
   .bingo-sq { font-size: .72rem; padding: 6px 2px; hyphens: manual; }
 }
+
+/* ---------- Calm mode ---------- */
+/* The same result as the system's "reduce motion": no animation or transition anywhere, things just appear. */
+html.calm *, html.calm *::before, html.calm *::after { animation: none !important; transition: none !important; }
+html.calm { scroll-behavior: auto !important; }
+.calm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.calm-row p { margin: 0; }
+.calm-card { padding: 12px 16px; }
+.calm-intro { margin: 18px auto 0; max-width: 360px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 
 /* ---------- Gentle route ---------- */
 .gentle-card { padding: 12px 16px; }
@@ -1096,3 +1120,9 @@ main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
 .move-code[hidden] { display: none; }
 #move-msg:empty { display: none; }
 #move-msg { color: var(--no); font-weight: 700; }
+/* Paste a handshake link (Meet) */
+.paste-hi { margin-top: 12px; }
+.paste-hi summary { font-weight: 800; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.paste-hi label { display: block; font-weight: 700; margin: 8px 0 4px; }
+#hi-msg:empty { display: none; }
+#hi-msg { color: var(--no); font-weight: 700; }
