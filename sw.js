@@ -4,7 +4,7 @@
 // If the network fails or takes longer than NETWORK_WAIT, the copy saved on this device is used instead.
 // Everything the app needs, floor maps included, is saved when the app is first opened.
 // Only files from this site are handled; nothing is sent anywhere.
-const CACHE = 'chimo-v2'; // bump on every deploy that changes a file below, so the old copy is replaced as a whole
+const CACHE = 'chimo-v3'; // bump on every deploy that changes a file below, so the old copy is replaced as a whole
 const NETWORK_WAIT = 3000; // ms
 
 const CORE = [
@@ -57,7 +57,7 @@ async function networkFirst(req, fromNetwork) {
   const timeout = new Promise((resolve) => setTimeout(resolve, NETWORK_WAIT, null));
   let res = null;
   try { res = await Promise.race([fromNetwork, timeout]); } catch (e) { /* offline: fall through to the saved copy */ }
-  if (res && res.ok) return res;
+  if (res && (res.ok || res.type === 'opaqueredirect')) return res; // a redirect is followed by the browser, not replaced
   // Any page of the app is index.html (handshake links only differ after the #).
   const cache = await caches.open(CACHE);
   const saved = await cache.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' && await cache.match('index.html'));
