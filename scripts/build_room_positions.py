@@ -199,6 +199,9 @@ def main():
         if not floor.get("map"):
             continue
         mid = map_id(floor["map"])
+        if not re.fullmatch(r"[A-Za-z0-9-]{1,80}", mid):  # it becomes a file name: same rule as scripts/serve.js
+            print(f"skipping floor {floor.get('name')!r}: unexpected map id {mid[:40]!r}")
+            continue
         path = os.path.join(args.maps, mid + ".png") if args.maps else fetch(floor["map"], mid)
         with open(path, "rb") as f:
             sha1 = hashlib.sha1(f.read()).hexdigest()

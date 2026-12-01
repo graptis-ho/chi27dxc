@@ -50,6 +50,9 @@ const PAIRS = [
   ['focus-on-navy', 'banner-bg', UI, 'focus ring on the break banner'],
   ['chart', 'surface', UI, 'trend bars'],
   ['chart-now', 'surface', UI, 'this year\'s trend bar'],
+  ['green', 'surface', UI, 'switch "on", journey ticks'],
+  ['green', 'notice-bg', UI, 'switch "on" on the gentle-route card'],
+  ['#ffffff', 'green', UI, 'switch knob and tick on green'],
 ];
 
 const hex = (h) => {

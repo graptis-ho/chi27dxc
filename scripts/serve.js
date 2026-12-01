@@ -96,7 +96,8 @@ function savePositions(req, res) {
 // ---------- Static files ----------
 
 http.createServer((req, res) => {
-  const rel = decodeURIComponent(req.url.split('?')[0]);
+  let rel;
+  try { rel = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end('Bad request'); }
   if (rel === '/dev/room-positions') {
     if (!dev) { res.writeHead(404); return res.end('Not found (start the server with --dev)'); }
     return savePositions(req, res);
