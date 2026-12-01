@@ -261,17 +261,10 @@ details .abs { color: var(--muted); font-size: .92rem; }
 
 /* ---------- Plan ---------- */
 .day { margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--ink); }
-.slot { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 10px; }
-.slot .time { font-weight: 700; font-variant-numeric: tabular-nums; }
-.hop { list-style: none; margin: 8px 0 0; padding: 0; }
-.hop li { padding: 8px 0 8px 14px; border-left: 4px solid var(--line); }
-.hop li.move { border-left-color: var(--orange); }
-.hop .walk { font-size: .82rem; font-weight: 700; color: var(--warn); display: block; }
-.hop .when { font-variant-numeric: tabular-nums; font-weight: 700; }
 .remove { font: inherit; font-size: .85rem; background: none; border: 0; color: var(--no); text-decoration: underline; cursor: pointer; padding: 10px 0; }
 
 /* ---------- Navigation ----------
-   One <nav> in an <aside>. Phones: a tab bar fixed to the bottom, icon over label, the current tab
+   One <nav> in a plain <div> (no extra landmark around it). Phones: a tab bar fixed to the bottom, icon over label, the current tab
    marked by a navy pill behind its icon. From 900px: a sidebar with a "Now" card, collapsible to icons. */
 .tabs ul { list-style: none; margin: 0; padding: 0; }
 .tabs button {
@@ -411,15 +404,6 @@ details .abs { color: var(--muted); font-size: .92rem; }
   .nav-collapsed .tabs .count { position: absolute; top: 2px; right: 2px; }
   .nav-collapsed .tabs .count.new { min-width: 0; width: 10px; height: 10px; padding: 0; top: 8px; right: 8px; }
   .nav-collapsed .tabs .count.new .new-word { display: none; }
-  /* The name shows next to the icon on keyboard focus and on hover (a title tooltip never appears on focus). */
-  .nav-collapsed .sidebar { overflow: visible; }
-  .nav-collapsed .tabs button, .nav-collapsed .sb-herd, .nav-collapsed .sb-herd-chip { position: relative; }
-  .nav-collapsed .tabs button:is(:focus-visible, :hover) .tab-label,
-  .nav-collapsed :is(.sb-herd, .sb-herd-chip):is(:focus-visible, :hover) .sb-text {
-    left: calc(100% + 10px); top: 50%; transform: translateY(-50%); width: auto; height: auto; clip: auto; overflow: visible;
-    z-index: 30; padding: 4px 10px; border-radius: 8px; background: var(--ink); color: var(--bg);
-    font-size: .88rem; font-weight: 700; box-shadow: var(--shadow-1); pointer-events: none;
-  }
 }
 @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
   body.with-nav { transition: grid-template-columns .2s ease-out; }
@@ -503,20 +487,9 @@ details .abs { color: var(--muted); font-size: .92rem; }
   @keyframes lamps { 50% { opacity: .55; } }
 
   /* 3. Ocean */
-  .twinkle { animation: twinkle 2.2s ease-in-out infinite; }
-  .arc { stroke-dasharray: 100; animation: draw 7s ease-in-out infinite; }
-  .sail { animation: sail 7s ease-in-out infinite; }
   .bob { animation: bob 1.8s ease-in-out infinite; }
-  .wave { animation: wave 3s linear infinite; }
-  .wave.slow { animation-duration: 5s; animation-direction: reverse; }
-  .flag { transform-origin: 0 50%; animation: flag 0.7s ease-in-out infinite alternate; }
   .ping { animation: ping 1.4s ease-out infinite; }
-  @keyframes twinkle { 50% { opacity: .15; transform: scale(.6); } }
-  @keyframes draw { 0% { stroke-dashoffset: 100; } 80%, 100% { stroke-dashoffset: 0; } }
-  @keyframes sail { 0% { transform: translateX(-30px); } 80%, 100% { transform: translateX(190px); } }
   @keyframes bob { 50% { transform: translateY(5px) rotate(3deg); } }
-  @keyframes wave { to { transform: translateX(-80px); } }
-  @keyframes flag { to { transform: scaleX(.75) skewY(8deg); } }
   @keyframes ping { 0% { transform: scale(1); } 60% { transform: scale(1.7); } 100% { transform: scale(1); } }
 
   /* 4. Pittsburgh */
@@ -542,14 +515,12 @@ details .abs { color: var(--muted); font-size: .92rem; }
 
 @media (prefers-reduced-motion: no-preference) {
   .stamp { animation: stamp 6s ease-out infinite; }
-  .cross { animation: cross 7s ease-out infinite; }
   .hat-off { animation: hat-off .9s ease-in .5s both; }
   @keyframes stamp {
     0%, 60% { opacity: 0; transform: rotate(-7deg) scale(2.4); }
     66%, 94% { opacity: 1; transform: rotate(-7deg) scale(1); }
     100% { opacity: 0; transform: rotate(-7deg) scale(1); }
   }
-  @keyframes cross { 0%, 18% { opacity: 0; transform: scale(2); } 26%, 100% { opacity: 1; transform: scale(1); } }
   @keyframes hat-off { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate(70px, -90px) rotate(160deg); } }
 }
 
@@ -634,13 +605,6 @@ dialog { background: var(--surface); color: var(--ink); }
 /* QR codes stay black on white in dark mode too, or phones can't scan them. */
 .qr-box { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px; margin: 0 auto 12px; max-width: 280px; }
 .qr { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }
-.stamps { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
-.stamp-dot { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line-strong); }
-.mission-list { list-style: none; margin: 0; padding: 0; }
-.mission-list li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
-.mission-list li:first-child { border-top: 0; }
-.tick { flex: 0 0 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line-strong); display: inline-flex; align-items: center; justify-content: center; font-weight: 900; }
-.mission-list li.ok .tick { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
 
 #sign-dialog { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; }
 .sign { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px;
@@ -672,7 +636,6 @@ dialog { background: var(--surface); color: var(--ink); }
 .tm-word-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tm-spark { width: 56px; height: 28px; flex: 0 0 56px; }
 .tm-rise .small-btn { min-height: 44px; margin-top: 4px; }
-.tm-note { margin-top: 18px; }
 .rising { display: inline-block; font-size: .78rem; font-weight: 700; color: var(--up); border: 1px solid currentColor; border-radius: 999px; padding: 0 7px; margin-left: 4px; white-space: nowrap; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -716,7 +679,6 @@ dialog { background: var(--surface); color: var(--ink); }
   letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0, 0, 0, .25);
   clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 12.5%, calc(100% - 5px) 25%, 100% 37.5%, calc(100% - 5px) 50%, 100% 62.5%, calc(100% - 5px) 75%, 100% 87.5%, calc(100% - 5px) 100%, 5px 100%, 0 87.5%, 5px 75%, 0 62.5%, 5px 50%, 0 37.5%, 5px 25%, 0 12.5%);
 }
-.ribbons .ribbon[style*="#ffffff"] { text-shadow: none; box-shadow: inset 0 0 0 1px var(--line); }
 .ribbons-todo { list-style: none; margin: 0; padding: 0; text-align: left; }
 .ribbons-todo li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .ghost {
@@ -1045,6 +1007,15 @@ main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
   .bingo-sq { font-size: .72rem; padding: 6px 2px; hyphens: manual; }
 }
 
+/* Collapsed sidebar: the name of the icon that has keyboard focus (a title tooltip only appears on hover).
+   It lives outside the sidebar, so the sidebar can keep scrolling; app.js places it. */
+#nav-tip {
+  position: fixed; z-index: 40; transform: translateY(-50%); pointer-events: none; white-space: nowrap;
+  padding: 4px 10px; border-radius: 8px; background: var(--ink); color: var(--bg);
+  font-size: .88rem; font-weight: 700; box-shadow: var(--shadow-1);
+}
+#nav-tip[hidden] { display: none; }
+
 /* ---------- Calm mode ---------- */
 /* The same result as the system's "reduce motion": no animation or transition anywhere, things just appear. */
 html.calm *, html.calm *::before, html.calm *::after { animation: none !important; transition: none !important; }
@@ -1114,14 +1085,16 @@ html.calm { scroll-behavior: auto !important; }
 .move-card ol { margin-bottom: 8px; }
 .move-code {
   display: block; width: 100%; box-sizing: border-box; margin: 8px 0; padding: 10px 12px; min-height: 48px;
-  font: .85rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); background: var(--surface);
+  /* 1rem (16px) at least: smaller text in a field makes iOS zoom the whole page when it gets focus. */
+  font: 1rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); background: var(--surface);
   border: 1px solid var(--line-strong); border-radius: var(--radius-sm); resize: vertical; overflow-wrap: anywhere;
 }
 .move-code[hidden] { display: none; }
 #move-msg:empty { display: none; }
 #move-msg { color: var(--no); font-weight: 700; }
 /* Paste a handshake link (Meet) */
-.paste-hi { margin-top: 12px; }
+.paste-hi { margin: 12px 0 14px; }
+main > .row + .card { margin-top: 16px; } /* e.g. the handshake page's "Copy this link for the app" card */
 .paste-hi summary { font-weight: 800; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .paste-hi label { display: block; font-weight: 700; margin: 8px 0 4px; }
 #hi-msg:empty { display: none; }

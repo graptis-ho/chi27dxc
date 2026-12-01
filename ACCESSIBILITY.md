@@ -17,12 +17,13 @@ Update it in the same commit as any change that adds, changes or removes one of 
 - Floor map ("Fly to the room"): arrow keys move the map, + and − zoom, 0 shows the whole floor, Enter goes back to the room. Buttons do the same for anyone who can't pinch or drag.
 - A visible 3px focus ring on everything (`:focus-visible`), and on phones the floating tab bar never covers it:
   `scroll-padding-bottom` keeps a focused control above the bar (WCAG 2.4.11).
-- Navigation comes before the content in the page, as a single `<nav>`: a tab bar on phones, a sidebar from 900px.
+- Navigation comes before the content in the page, as a single `<nav>` landmark (no extra landmark around it): a tab bar on phones, a sidebar from 900px.
   The sidebar's collapse button says whether the labels are shown (`aria-expanded`), and the choice is remembered.
 
 ### Screen readers
 - When the view changes, focus moves to the new heading, and the browser tab's title names the page ("My plan · CHImo"),
-  so screen-reader users hear where they are.
+  so screen-reader users hear where they are. Every page has one `<h1>` with its name (hidden on screen, where CHImo's
+  speech bubble or the card says it), and the visible headings follow it as `<h2>` and `<h3>`.
 - When a timer refreshes the page (live clock, break banner, the sidebar's "Now" card and herds, the "Right now" strip),
   focus stays on the control you were using. Closing the floor map returns focus to the button that opened it.
 - Short updates (link copied, break started, ribbon earned) are read out through a polite live region. Updates that happen
@@ -33,8 +34,10 @@ Update it in the same commit as any change that adds, changes or removes one of 
   Badge and CHI 101 only count what's new: the counter clears once you open the page, like a notification.
 - Emoji and symbols in buttons, answers and pop-ups (🌱, ✅, 🍀, ♥, ✕, 🎉, ⛵…) are hidden from screen readers, so a button is read as "Myth", not "person gesturing no, Myth".
   A Myth or Fact answer starts with "Right." or "Not quite." in words.
-- With the sidebar collapsed to icons, every item keeps its name for screen readers and shows it next to the icon on keyboard focus and on hover.
+- With the sidebar collapsed to icons, every item keeps its name for screen readers, shows it next to the icon on keyboard focus,
+  and as a tooltip on hover. The sidebar still scrolls when it doesn't fit (short laptop screens, large zoom).
 - In Discover, the "match" bar is decorative; the same number is written next to it ("In the top 8% of sessions for your interests").
+- Repeated buttons have names that tell them apart: "I'll be there" and "I went" say which meetup (day and time) to screen readers.
 - Tabs mark the current page with `aria-current`. Toggles (topics, "I'll be there", mood) use `aria-pressed`, switches use `role="switch"`, and expandable parts use `aria-expanded`.
 - Dialogs have a name: the floor map is named by its floor, and the full-screen herd sign by the herd.
 - The story illustrations are decorative and hidden. The story is told in the text next to them.
@@ -52,6 +55,7 @@ Update it in the same commit as any change that adds, changes or removes one of 
 - Pinch-zoom always works, also on cards you can swipe (`touch-action: pan-y pinch-zoom`); a second finger cancels the swipe.
   With the floor map open, only the map itself takes the pinch; the dialog's text can still be zoomed.
 - Body text is set in `rem`, so it follows the browser's text-size setting, not only page zoom.
+- Text fields use at least 16px text, so iOS doesn't zoom the whole page when one gets focus.
 - **Large text and zoom**: checked at 200% (page zoom on a 375px phone = 188px wide) on every page, with no sideways scrolling.
   Layout breakpoints that matter for this are in `em`, so they also follow the browser's text-size setting: the tab bar then shows icons only
   (each tab keeps its name for screen readers), CHImo moves above his speech bubble, and long words wrap.
@@ -80,7 +84,8 @@ Update it in the same commit as any change that adds, changes or removes one of 
   so CHImo keeps working when the conference Wi-Fi doesn't. "Add to Home Screen" gives it its own icon and full screen.
   On iPhone the Home Screen app can't see Safari's data, so "Copy my progress" / "Bring my progress" carry it over
   with a code through the clipboard (a "Paste" button, or paste by hand into a labelled field). Nothing leaves the phone.
-  The same goes for a handshake: if a scanned code opens in Safari, its link can be pasted in Meet ("Got someone's link instead?").
+  The same goes for a handshake: a scanned code opens in Safari, which offers "Copy this link for the app"; it is then
+  pasted in the app's Meet ("Got someone's link instead?").
 - **Today I'm…** 🟢 Open to chat, 👂 Happy to listen or 🔋 Recharging: on the herd sign, in the sidebar and in the handshake, for people who find small talk tiring. The other person also gets a hint ("keep it short and sweet").
 - **🌱 First CHI**, only if you choose it: on the herd sign and badge, so first-timers can find each other. You can turn it off in Meet.
 - **CHI 101**: Myth or Fact explains unwritten rules (leaving between talks is fine, asking questions as a student is fine), and every session type is explained in plain language, so nobody needs to already know the culture.

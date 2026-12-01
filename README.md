@@ -96,7 +96,7 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
   - **Icebreakers**: after a handshake, a deck of questions built from what you share (same sessions, same topics,
     both first-timers), then general openers. "Standing alone?" deals openers before you've met anyone.
   - Handshake codes are `v2~uid~herd~topics~likes~flags` (flags: `f` first CHI, `l` listen, `r` recharging).
-    `v1` links still work. Scanned a code and it opened in another browser? Meet → "Got someone's link instead? Paste it".
+    `v1` links still work. On iPhone a scanned code opens in Safari, which offers "Copy this link for the app"; paste it in the app's Meet → "Got someone's link instead?".
 - **Badge**: a CHI-style badge with a ribbon for every mission you complete.
 - **Calm mode** (first story screen and Badge): pauses all of CHImo's animations, for anyone who finds movement distracting,
   without changing the system's "reduce motion" setting.
@@ -158,7 +158,7 @@ Then open http://localhost:8765. Refresh the page to see your changes.
 
 After changing any colour, run `node scripts/check_contrast.js`; it exits with an error if a pair fails WCAG AA.
 
-**Every deploy:** bump `CACHE` in `sw.js` (`chimo-v2` → `chimo-v3`), so phones swap the whole saved copy at once
+**Every deploy:** bump `CACHE` in `sw.js` (`chimo-v3` → `chimo-v4`), so phones swap the whole saved copy at once
 instead of mixing old and new files. When you add a file the app needs offline (a new data file, image or font),
 also add it to `CORE`. Floor maps listed in the programme are picked up on their own. Only caches named `chimo-…` are
 ever deleted, so other apps on the same GitHub Pages domain keep theirs.
