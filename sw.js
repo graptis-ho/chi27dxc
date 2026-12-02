@@ -43,6 +43,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (new URL(req.url).pathname.includes('/tools/')) return; // developer tools (tools/*.html) are never saved for offline use
   if (req.cache === 'only-if-cached' && req.mode !== 'same-origin') return; // a DevTools quirk that fetch() rejects
   const page = req.mode === 'navigate';
   // Files ask the server again (a cheap 304 when nothing changed) instead of trusting GitHub Pages' 10-minute
