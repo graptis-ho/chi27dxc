@@ -167,7 +167,7 @@ The server only answers to `localhost` and `127.0.0.1`. The iOS Simulator works 
 
 After changing any colour, run `node scripts/check_contrast.js`; it exits with an error if a pair fails WCAG AA.
 
-**Every deploy:** bump the number in `CACHE` in `sw.js` (e.g. `chimo-v6` → `chimo-v7`), so phones swap the whole saved copy at once
+**Every deploy:** bump the number in `CACHE` in `sw.js` (e.g. `chimo-v7` → `chimo-v8`), so phones swap the whole saved copy at once
 instead of mixing old and new files. When you add a file the app needs offline (a new data file, image or font),
 also add it to `CORE`. Floor maps listed in the programme are picked up on their own. Only caches named `chimo-…` are
 ever deleted, so other apps on the same GitHub Pages domain keep theirs.

@@ -209,6 +209,17 @@
     if (t.length > 4 && t.endsWith('ies')) return t.slice(0, -3) + 'y';
     return t.length > 4 && t.endsWith('s') && !/(ss|us|is)$/.test(t) ? t.slice(0, -1) : t;
   };
+  // Spellings normTerm keeps apart (it only strips plurals from words longer than 4 letters), so a seed or trend word
+  // also reaches its other form. Same idea as ALIASES in scripts/build_trends.py, read the other way round.
+  const ALIASES = { llm: ['llms'] };
+  // Vocabulary positions for a word: its own, plus its aliases'.
+  const termIdx = (t) => [t, ...(ALIASES[t] || [])].map((x) => vocabIndex.get(x)).filter((i) => i !== undefined);
+  // A topic's seed words as a 0/1 word vector (not yet normalised).
+  function seedVec(words) {
+    const v = {};
+    for (const w of words.split(' ')) for (const i of termIdx(normTerm(w))) v[i] = 1;
+    return v;
+  }
 
   function normalise(v) {
     let len = 0;
@@ -224,13 +235,7 @@
     const p = {};
     for (const name of state.topics) {
       const topic = TOPICS.find((t) => t[0] === name);
-      if (!topic) continue;
-      const v = {};
-      for (const w of topic[1].split(' ')) {
-        const i = vocabIndex.get(normTerm(w));
-        if (i !== undefined) v[i] = 1;
-      }
-      addTo(p, normalise(v), 1);
+      if (topic) addTo(p, normalise(seedVec(topic[1])), 1);
     }
     for (const id of state.liked) if (byId.has(id)) addTo(p, byId.get(id).vec, 0.4);
     for (const id of state.disliked) if (byId.has(id)) addTo(p, byId.get(id).vec, -0.4);
@@ -798,9 +803,8 @@
   }
   // A topic as a word vector (its seed words), the same way buildProfile reads your interests.
   function topicVec(name) {
-    const topic = TOPICS.find((x) => x[0] === name), v = {};
-    if (topic) for (const w of topic[1].split(' ')) { const i = vocabIndex.get(normTerm(w)); if (i !== undefined) v[i] = 1; }
-    return normalise(v);
+    const topic = TOPICS.find((x) => x[0] === name);
+    return normalise(topic ? seedVec(topic[1]) : {});
   }
 
   // Plan B for a meetup where nobody from your herd turns up: the session closest to your herd's topic that
@@ -2819,13 +2823,14 @@
     }).join('')}</svg>`;
   }
 
-  // Best unseen session for a word: the group whose vector weighs that word most.
+  // Best unseen session for a word (and its aliases): the group whose vector weighs that word most.
   function sessionFor(term) {
-    const k = vocabIndex.get(term);
-    if (k === undefined) return null;
+    const ks = termIdx(term);
+    if (!ks.length) return null;
     const seen = new Set([...state.liked, ...state.disliked]);
-    let best = null;
-    for (const g of groups) if (!seen.has(g.id) && (g.vec[k] || 0) > (best ? best.vec[k] : 0)) best = g;
+    const weight = (g) => ks.reduce((s, k) => s + (g.vec[k] || 0), 0);
+    let best = null, bestW = 0;
+    for (const g of groups) if (!seen.has(g.id)) { const w = weight(g); if (w > bestW) { best = g; bestW = w; } }
     return best;
   }
 
