@@ -5,11 +5,11 @@
 // If the network fails or takes longer than NETWORK_WAIT, the copy saved on this device is used instead.
 // Everything the app needs, floor maps included, is saved when the app is first opened.
 // Only files from this site are handled; nothing is sent anywhere.
-const CACHE = 'chimo-v4'; // bump on every deploy that changes a file below, so the old copy is replaced as a whole
+const CACHE = 'chimo-v5'; // bump on every deploy that changes a file below, so the old copy is replaced as a whole
 const NETWORK_WAIT = 3000; // ms
 
 const CORE = [
-  './', 'index.html', 'styles.css', 'app.js', 'vendor/qrcode.js', 'manifest.webmanifest',
+  './', 'index.html', 'styles.css', 'app.js', 'icons.js', 'vendor/qrcode.js', 'manifest.webmanifest',
   'data/programme.json', 'data/topics.json', 'data/trends.json', 'data/room-positions.json',
   'assets/fonts/AtkinsonHyperlegibleNext-wght.woff2', 'assets/chi27-logo.png', 'assets/chi26-logo.webp',
   'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-512-maskable.png', 'assets/apple-touch-icon.png',

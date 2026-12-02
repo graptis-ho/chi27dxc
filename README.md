@@ -155,6 +155,7 @@ the live site is in a subfolder (`/chi27dxc/`), so check the GitHub Pages link o
 | `scripts/build_icons.js` | Rebuilds the PNG icons from `assets/icon.svg` with headless Chrome |
 | `assets/chi27-logo.png`, `assets/chi26-logo.webp` | CHI 2027 and CHI 2026 logos (CHImo's shirt, the story's parcel) |
 | `vendor/qrcode.js` | QR code drawing, vendored (licence in `vendor/LICENSE-qrcode.txt`) |
+| `icons.js` | The line icons the app uses (herds, buttons, route), copied from Lucide; drawn by `icon()` in `app.js` (licence in `vendor/LICENSE-lucide.txt`) |
 | `ACCESSIBILITY.md` | Accessibility and inclusion features, implemented and planned |
 | `LICENSE` | MIT licence for the code |
 | `NOTICE.md` | Which licence covers which files (code, programme data, font, QR library, logos) |
@@ -249,6 +250,7 @@ Small text fixes can also be made directly on github.com with the pencil icon on
 - [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) by the Braille Institute,
   licensed under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`). Self-hosted, so no visitor data goes to a font service.
 - QR codes are drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT), vendored in `vendor/qrcode.js` (licence in `vendor/LICENSE-qrcode.txt`).
+- Icons from [Lucide](https://lucide.dev) v1.86.0 (ISC licence; some icons derived from Feather, MIT), vendored in `icons.js` (licence in `vendor/LICENSE-lucide.txt`). Self-hosted, no icon CDN.
 - CHImo is the CHI 2026 mascot; it is used here as part of a competition entry.
 - Code © 2026 HXI group, UoP, released under the [MIT licence](LICENSE). The programme data in `data/` keeps its own licence (CC BY-NC-SA 4.0); `data/topics.json` is ours, under MIT.
   [NOTICE.md](NOTICE.md) lists which licence covers which files.

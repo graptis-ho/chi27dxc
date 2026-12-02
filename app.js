@@ -66,9 +66,9 @@
 
   // How social you feel today: shown on your herd sign and carried in your handshake code.
   const SOCIAL = {
-    open: { icon: '🟢', label: 'Open to chat', sign: 'Open to chat. Come say hi!', code: '' },
-    listen: { icon: '👂', label: 'Happy to listen', sign: 'Happy to listen. Ask me something easy!', code: 'l' },
-    recharge: { icon: '🔋', label: 'Recharging', sign: 'Recharging. A wave is perfect.', code: 'r' },
+    open: { icon: '', label: 'Open to chat', sign: 'Open to chat. Come say hi!', code: '' },
+    listen: { icon: 'ear', label: 'Happy to listen', sign: 'Happy to listen. Ask me something easy!', code: 'l' },
+    recharge: { icon: 'battery-low', label: 'Recharging', sign: 'Recharging. A wave is perfect.', code: 'r' },
   };
 
   // CHImo's journey: before CHI, every small step you take sails him one stop closer to Pittsburgh.
@@ -200,6 +200,18 @@
   const $ = (sel) => document.querySelector(sel);
   const main = $('#main');
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // A line icon from icons.js (Lucide), 1em, in the text colour. Decorative by default; with a label it is announced.
+  // An unknown name draws nothing, so a typo never breaks a page.
+  const ICONS = window.CHIMO_ICONS || {};
+  const icon = (name, label) => (ICONS[name]
+    ? `<svg class="i i-${name}" viewBox="0 0 24 24" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'} focusable="false">${ICONS[name]}</svg>`
+    : '');
+  // The same icon inside a stand-alone SVG (the postcard image), where the page's CSS doesn't reach.
+  const iconAt = (name, x, y, size, color) => (ICONS[name]
+    ? `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`
+    : '');
+  // "Today I'm…": a plain green dot for "Open to chat", a line icon for the others.
+  const moodIcon = (m) => (m.icon ? icon(m.icon) : '<span class="dot-open"></span>');
 
   // ---------- Vectors ----------
 
@@ -617,7 +629,7 @@
     const box = btn.closest('.chimo'), bubble = box.querySelector('.bubble');
     let p = bubble.querySelector('.chimo-tip');
     if (!p) { p = document.createElement('p'); p.className = 'chimo-tip'; bubble.appendChild(p); }
-    p.innerHTML = `<span aria-hidden="true">💡</span> ${esc(TIPS[tipAt])}`;
+    p.innerHTML = `<span aria-hidden="true">${icon('lightbulb')}</span> ${esc(TIPS[tipAt])}`;
     setMood(box, 'wow');
     announce(`CHImo's tip: ${TIPS[tipAt]}`);
   }
@@ -724,14 +736,14 @@
       const r = breakRejoin(state.brk, planStops().stops);
       html = view === 'plan'
         ? `<div class="banner-inner">
-          <p><span aria-hidden="true">☕</span> <strong>On a break until ${time(state.brk.until)}.</strong>
+          <p><span aria-hidden="true">${icon('coffee')}</span> <strong>On a break until ${time(state.brk.until)}.</strong>
             ${r.slot ? `Then ${esc(r.slot.stop.s.room || 'your next room')} at ${time(r.at)}.` : 'Nothing else on your plan today.'}</p>
           <div class="banner-actions">
             <button type="button" class="btn small-btn primary" data-act="break-back">I'm back early</button>
             <button type="button" class="btn small-btn on-dark" data-act="break-cancel">Cancel break</button>
           </div></div>`
         : `<div class="banner-inner compact">
-          <p><span aria-hidden="true">☕</span> On a break until <strong>${time(state.brk.until)}</strong>${r.slot ? `, then ${esc(roomShort(r.slot.stop.s.room))} at ${time(r.at)}` : ''}.</p>
+          <p><span aria-hidden="true">${icon('coffee')}</span> On a break until <strong>${time(state.brk.until)}</strong>${r.slot ? `, then ${esc(roomShort(r.slot.stop.s.room))} at ${time(r.at)}` : ''}.</p>
           <button type="button" class="link" data-view="plan">Go to my plan</button></div>`;
     }
     if (html === bannerHtml) return;
@@ -821,7 +833,7 @@
     const p = { kicker: isLive() ? 'Now' : 'Demo time', clock: `${fmt({ weekday: 'short' }).format(t)} ${time(t)}`, stop: '', what: '', herd: '' };
     if (state.brk) {
       const r = breakRejoin(state.brk, planStops().stops);
-      p.stop = `<span aria-hidden="true">☕</span> Break until <strong>${time(state.brk.until)}</strong>`;
+      p.stop = `<span aria-hidden="true">${icon('coffee')}</span> Break until <strong>${time(state.brk.until)}</strong>`;
       if (r.slot) p.what = `Then ${esc(roomShort(r.slot.stop.s.room))} at ${time(r.at)}`;
     } else {
       const stops = planStops().stops;
@@ -879,7 +891,7 @@
   function sidebarHerds(h) {
     const hs = myHerds(), many = hs.length > 1;
     return `<div class="sb-herds" role="group" aria-labelledby="sb-herds-h">
-      <p class="sb-kicker" id="sb-herds-h">${many ? `My herds (${hs.length})` : 'My herd'}${state.firstTimer ? ' · <span aria-hidden="true">🌱</span> First CHI' : ''}</p>
+      <p class="sb-kicker" id="sb-herds-h">${many ? `My herds (${hs.length})` : 'My herd'}${state.firstTimer ? ` · <span aria-hidden="true">${icon('sprout')}</span> First CHI` : ''}</p>
       <button type="button" class="sb-herd" data-herd="${esc(topicOf(h))}"
         style="background:${h.bg};color:${h.fg}" title="${esc(h.name)}${many ? ', joining at the next break' : ''}">
         <span class="sb-herd-symbol" aria-hidden="true">${h.symbol}</span><span class="sb-text">${esc(h.name)}${many ? '<span class="sb-going">Joining next break</span>' : ''}</span></button>
@@ -893,7 +905,7 @@
   // where = 'sb' (sidebar: icon only, the name in a tooltip and for screen readers) or 'meet' (icon and name).
   const socialChips = (where) => Object.entries(SOCIAL).map(([k, s]) =>
     `<button type="button" class="chip social-chip" data-social="${k}" aria-pressed="${state.social === k}"${where === 'sb' ? ` title="${s.label}"` : ''}>
-      <span aria-hidden="true">${s.icon}</span><span class="${where === 'sb' ? 'sr-only' : ''}"> ${s.label}</span></button>`).join('');
+      <span aria-hidden="true">${moodIcon(s)}</span><span class="${where === 'sb' ? 'sr-only' : ''}"> ${s.label}</span></button>`).join('');
 
   // "Demo time" stays visible in the header on every screen whenever the demo clock is in use.
   function renderDemoBadge() {
@@ -932,9 +944,9 @@
 
   function renderFirst() {
     main.innerHTML = `
-      ${chimoSays('<h2>Is this your first CHI?</h2><p>No wrong answer. First-timers get a quick game about how CHI works, and a 🌱 on their herd sign so other first-timers can find them.</p>', true)}
+      ${chimoSays(`<h2>Is this your first CHI?</h2><p>No wrong answer. First-timers get a quick game about how CHI works, and a <span aria-hidden="true">${icon('sprout')}</span><span class="sr-only">seedling</span> on their herd sign so other first-timers can find them.</p>`, true)}
       <div class="first-pick">
-        <button class="btn primary" data-act="first-yes"><span aria-hidden="true">🌱</span> Yes, my first CHI</button>
+        <button class="btn primary" data-act="first-yes"><span aria-hidden="true">${icon('sprout')}</span> Yes, my first CHI</button>
         <button class="btn" data-act="first-no">I've been before</button>
       </div>
       <p class="hint">You can change this later in Meet.</p>`;
@@ -996,7 +1008,7 @@
       <ol role="list" class="journey-steps">${JOURNEY.map((j, i) => {
         const ok = j.done(), cur = i === next;
         return `<li class="${ok ? 'ok' : cur ? 'cur' : ''}">
-          <span class="j-icon" aria-hidden="true">${ok ? '✓' : cur ? '⛵' : '·'}</span>
+          <span class="j-icon" aria-hidden="true">${ok ? icon('check') : cur ? icon('sailboat') : '·'}</span>
           <span class="j-body"><strong>${esc(j.task)}</strong><span class="small"> → ${esc(j.place)}${ok ? ' · done' : ''}</span></span>
           ${!ok ? `<button class="btn small-btn${cur ? ' primary' : ''}" data-journey="${i}">Go<span class="sr-only">: ${esc(j.task)}</span></button>` : ''}
         </li>`;
@@ -1010,7 +1022,7 @@
     if (n >= JOURNEY.length) return '';
     const next = JOURNEY.find((j) => !j.done());
     return `<button type="button" class="journey-line" data-view="journey">
-      <span aria-hidden="true">⛵</span> <span><strong>CHImo's journey ${n}/${JOURNEY.length}</strong> · Next: ${esc(next.task)}</span>
+      <span aria-hidden="true">${icon('sailboat')}</span> <span><strong>CHImo's journey ${n}/${JOURNEY.length}</strong> · Next: ${esc(next.task)}</span>
       <span class="journey-bar" aria-hidden="true"><span style="width:${Math.round((100 * n) / JOURNEY.length)}%"></span></span></button>`;
   }
 
@@ -1019,11 +1031,11 @@
     const lines = bingoLines().length;
     return `<section class="card bingo-card" id="bingo" aria-labelledby="bingo-h">
       <h3 id="bingo-h">CHI Bingo${lines ? ` <span class="bingo-hit">Bingo${lines > 1 ? ` ×${lines}` : ''}!</span>` : ''}</h3>
-      <p class="small">Tick the moments as they happen at CHI. The ones with a ✨ tick themselves when you do them in the app. A full row, column or diagonal earns a ribbon.</p>
+      <p class="small">Tick the moments as they happen at CHI. The ones with a <span aria-hidden="true">${icon('wand-sparkles')}</span><span class="sr-only">magic wand</span> tick themselves when you do them in the app. A full row, column or diagonal earns a ribbon.</p>
       <ul role="list" class="bingo-grid" aria-label="Bingo card, 4 by 4">${BINGO.map((b) => {
         const on = bingoOn(b);
         return b.auto
-          ? `<li class="bingo-sq auto${on ? ' on' : ''}"><span aria-hidden="true">✨</span> ${esc(b.text)}<span class="sr-only">${on ? ': done' : ': not yet, ticks itself'}</span></li>`
+          ? `<li class="bingo-sq auto${on ? ' on' : ''}"><span aria-hidden="true">${icon('wand-sparkles')}</span> ${esc(b.text)}<span class="sr-only">${on ? ': done' : ': not yet, ticks itself'}</span></li>`
           : `<li><button type="button" class="bingo-sq${on ? ' on' : ''}" data-bingo="${b.id}" aria-pressed="${on}">${esc(b.text)}</button></li>`;
       }).join('')}</ul>
     </section>`;
@@ -1118,11 +1130,11 @@
       <article class="card quiz-card${answered ? ' flipped' : ''}" aria-labelledby="quiz-q">
         <p class="quiz-kicker">${answered ? (c.fact ? 'Fact' : 'Myth') : 'True or not?'}</p>
         <p class="quiz-q" id="quiz-q">“${esc(c.q)}”</p>
-        ${answered ? `<p class="quiz-a" id="quiz-verdict"><span aria-hidden="true">${right ? '✅' : '💡'}</span> ${right ? '<span class="sr-only">Right. </span>' : '<span class="sr-only">Not quite. </span>'}${esc(c.a)}</p>` : ''}
+        ${answered ? `<p class="quiz-a" id="quiz-verdict"><span aria-hidden="true">${icon(right ? 'circle-check' : 'lightbulb')}</span> ${right ? '<span class="sr-only">Right. </span>' : '<span class="sr-only">Not quite. </span>'}${esc(c.a)}</p>` : ''}
       </article>
       ${answered
         ? `<button class="btn primary block" data-act="quiz-next">${quiz.i === n - 1 ? 'See my score' : 'Next card'}</button>`
-        : `<div class="row"><button class="btn no" data-act="quiz-myth"><span aria-hidden="true">🙅</span> Myth</button><button class="btn yes" data-act="quiz-fact"><span aria-hidden="true">✅</span> Fact</button></div>
+        : `<div class="row"><button class="btn no" data-act="quiz-myth"><span aria-hidden="true">${icon('x')}</span> Myth</button><button class="btn yes" data-act="quiz-fact"><span aria-hidden="true">${icon('check')}</span> Fact</button></div>
           <p class="hint kbd-hint">Swipe the card, or keyboard: ← myth · → fact</p>`}
       ${quiz.from === 'onboarding' && !answered ? '<p class="hint"><button class="link" data-act="quiz-skip">Skip the game</button></p>' : ''}`;
   }
@@ -1225,11 +1237,11 @@
         ${itemList(g, 3)}
       </article>
       <div class="row">
-        <button class="btn no" data-act="dislike"><span aria-hidden="true">✕</span> Not for me</button>
-        <button class="btn yes" data-act="like"><span aria-hidden="true">♥</span> Interested</button>
+        <button class="btn no" data-act="dislike"><span aria-hidden="true">${icon('x')}</span> Not for me</button>
+        <button class="btn yes" data-act="like"><span aria-hidden="true">${icon('heart')}</span> Interested</button>
       </div>
       <div class="row" style="margin-top:10px">
-        <button class="btn primary" data-act="lucky"><span aria-hidden="true">🍀</span> Surprise me, CHImo</button>
+        <button class="btn primary" data-act="lucky"><span aria-hidden="true">${icon('clover')}</span> Surprise me, CHImo</button>
       </div>
       <p class="hint kbd-hint">Swipe the card, or keyboard on the card: ← not for me · → interested · Ctrl/⌘+Z undo</p>
       <p class="small source">Source: ${esc(data.conference.name)} programme, ${groups.length} sessions. Suggestions come from the words in titles and abstracts, matched to your topics and to what you rate.</p>`;
@@ -1501,7 +1513,7 @@
           <p class="what">${tag(s.type)} ${esc(s.name)}</p>
           ${r.unplanned ? '<p class="unplanned">Not in your plan, but I think you\'d like it</p>' : ''}
           <p class="small">${entryLine(r)}</p>
-          ${r.unplanned ? `<button type="button" class="btn small-btn yes" data-act="take" data-id="${s.gid}"><span aria-hidden="true">♥</span> Add to my plan<span class="sr-only">: ${esc(s.name)}</span></button>` : ''}
+          ${r.unplanned ? `<button type="button" class="btn small-btn yes" data-act="take" data-id="${s.gid}"><span aria-hidden="true">${icon('heart')}</span> Add to my plan<span class="sr-only">: ${esc(s.name)}</span></button>` : ''}
         </div>
       </div>`;
   }
@@ -1655,7 +1667,7 @@
       <div class="door t-${cls}" aria-hidden="true"><span class="door-room${roomShort(s.room).length > 6 ? ' long' : ''}">${esc(roomShort(s.room))}</span><span class="door-floor">${esc(floorShort(s.floor))}</span></div>
       <div class="stop-body">
         <p class="time">${time(stop.start)}–${time(stop.end)}</p>
-        ${onBreak ? '<p class="missing"><span aria-hidden="true">⏸</span> You\'ll miss this on your break</p>' : ''}
+        ${onBreak ? `<p class="missing"><span aria-hidden="true">${icon('pause')}</span> You'll miss this on your break</p>` : ''}
         <p class="where"><span class="sr-only">Room: </span>${roomText(s)}${floorName(s.floor) ? `<span class="small"> · ${esc(floorName(s.floor))}</span>` : ''}</p>
         <p class="what">${tag(s.type)} ${esc(s.name)}</p>
         ${talks}${others}
@@ -1681,7 +1693,7 @@
     const on = state.prefs.gentle;
     return `<section class="card gentle-card${on ? ' on' : ''}" aria-labelledby="gentle-h">
       <div class="gentle-row">
-        <p id="gentle-h"><span aria-hidden="true">🌿</span> <strong>Gentle route</strong><br>
+        <p id="gentle-h"><span aria-hidden="true">${icon('leaf')}</span> <strong>Gentle route</strong><br>
           <span class="small">${on ? 'On: one room per time slot, fewer floor changes, a rest every two hours, no rushing.'
             : 'Low on energy, or moving between floors is hard? One room per time slot, fewer floor changes, a rest every two hours.'}</span></p>
         <button type="button" class="switch" data-act="gentle" role="switch" aria-checked="${on}" aria-label="Gentle route"><span aria-hidden="true"></span></button>
@@ -1722,11 +1734,11 @@
       list.forEach((st, i) => {
         if (i > 0) {
           const leg = legBetween(list[i - 1], st);
-          html += `<li class="leg${leg.move ? ' move' : ''}"><span aria-hidden="true">${leg.move ? '🚶' : '⏸'}</span> ${esc(leg.text)}</li>`;
+          html += `<li class="leg${leg.move ? ' move' : ''}"><span aria-hidden="true">${icon(leg.move ? 'footprints' : 'pause')}</span> ${esc(leg.text)}</li>`;
         }
         html += stopHtml(st, state.brk && st.end > brkFrom && st.start < brkTo);
         if (rests.has(i)) {
-          html += `<li class="leg rest"><span aria-hidden="true">🌿</span> <strong>Time for a rest.</strong> Two hours of talks in a row.
+          html += `<li class="leg rest"><span aria-hidden="true">${icon('leaf')}</span> <strong>Time for a rest.</strong> Two hours of talks in a row.
             Skip the next one if you need to: “I need a break” saves its talks for later.</li>`;
         }
       });
@@ -1833,10 +1845,10 @@
         <button type="button" class="btn small-btn" data-z="fit">Whole floor</button>
         ${pos ? `<button type="button" class="btn small-btn" data-z="room">Back to ${esc(short)}</button>` : ''}
         <span class="map-pan" role="group" aria-label="Move the map">
-          <button type="button" class="btn small-btn" data-z="left" aria-label="Move left"><span aria-hidden="true">←</span></button>
-          <button type="button" class="btn small-btn" data-z="up" aria-label="Move up"><span aria-hidden="true">↑</span></button>
-          <button type="button" class="btn small-btn" data-z="down" aria-label="Move down"><span aria-hidden="true">↓</span></button>
-          <button type="button" class="btn small-btn" data-z="right" aria-label="Move right"><span aria-hidden="true">→</span></button>
+          <button type="button" class="btn small-btn" data-z="left" aria-label="Move left"><span aria-hidden="true">${icon('arrow-left')}</span></button>
+          <button type="button" class="btn small-btn" data-z="up" aria-label="Move up"><span aria-hidden="true">${icon('arrow-up')}</span></button>
+          <button type="button" class="btn small-btn" data-z="down" aria-label="Move down"><span aria-hidden="true">${icon('arrow-down')}</span></button>
+          <button type="button" class="btn small-btn" data-z="right" aria-label="Move right"><span aria-hidden="true">${icon('arrow-right')}</span></button>
         </span>
       </div>
       <p id="map-keys" class="small">Drag or use the arrow buttons to move. Pinch, scroll or use the buttons to zoom. Keyboard: arrows move, + and − zoom, 0 shows the whole floor${pos ? `, Enter goes back to ${esc(short)}` : ''}.</p>
@@ -2011,10 +2023,10 @@
   // No server: herd meetups come from the programme, and a handshake travels inside a link / QR code.
 
   const HERD_LOOK = [
-    ['🦉', '#263f6e', '#fff'], ['🤖', '#f4b223', '#1b2a4a'], ['🌿', '#1f7a4d', '#fff'], ['🕶️', '#6b4fb3', '#fff'],
-    ['🎒', '#f07a22', '#1b2a4a'], ['🔐', '#0f6f78', '#fff'], ['🧵', '#e37bb0', '#1b2a4a'], ['🤝', '#2167a7', '#fff'],
-    ['🎲', '#f47a79', '#1b2a4a'], ['📊', '#263f6e', '#fff'], ['🌍', '#1f7a4d', '#fff'], ['🎨', '#e37bb0', '#1b2a4a'],
-    ['🧶', '#6b4fb3', '#fff'], ['🦾', '#f4b223', '#1b2a4a'], ['🚗', '#f07a22', '#1b2a4a'], ['💼', '#0f6f78', '#fff'], ['⚖️', '#2167a7', '#fff'],
+    ['accessibility', '#263f6e', '#fff'], ['sparkles', '#f4b223', '#1b2a4a'], ['heart-pulse', '#1f7a4d', '#fff'], ['glasses', '#6b4fb3', '#fff'],
+    ['backpack', '#f07a22', '#1b2a4a'], ['lock-keyhole', '#0f6f78', '#fff'], ['hand', '#e37bb0', '#1b2a4a'], ['users', '#2167a7', '#fff'],
+    ['dice-5', '#f47a79', '#1b2a4a'], ['chart-column', '#263f6e', '#fff'], ['earth', '#1f7a4d', '#fff'], ['palette', '#e37bb0', '#1b2a4a'],
+    ['hand-heart', '#6b4fb3', '#fff'], ['bot', '#f4b223', '#1b2a4a'], ['car', '#f07a22', '#1b2a4a'], ['briefcase', '#0f6f78', '#fff'], ['scale', '#2167a7', '#fff'],
   ];
   // Open areas where a small group can stand and talk. Placeholders until the CHI 2027 venue is known.
   const MEET_POINTS = ['the Entrance Hall', 'the SIGCHI Lounge', 'the poster area', 'the exhibit area', 'the Patio (P1)', 'the Terrace (P1)'];
@@ -2022,7 +2034,7 @@
   function herd(i) {
     if (!TOPICS[i]) i = 0; // a code or saved handshake from a longer topic list
     const look = HERD_LOOK[i % HERD_LOOK.length];
-    return { i, name: `${TOPICS[i][0]} herd`, symbol: look[0], bg: look[1], fg: look[2], point: MEET_POINTS[i % MEET_POINTS.length] };
+    return { i, name: `${TOPICS[i][0]} herd`, symbol: icon(look[0]), icon: look[0], bg: look[1], fg: look[2], point: MEET_POINTS[i % MEET_POINTS.length] };
   }
   // The herd you're joining at the next break (your choice, or your first topic).
   function myHerd() {
@@ -2175,7 +2187,7 @@
       <h3 id="move-h">Use CHImo as an app</h3>
       <ol class="items">
         <li>Tap <strong>Copy my progress</strong> below.</li>
-        <li>Tap Share <span aria-hidden="true">(□↑)</span>, then <strong>Add to Home Screen</strong>.</li>
+        <li>Tap Share <span aria-hidden="true">${icon('share')}</span>, then <strong>Add to Home Screen</strong>.</li>
         <li>Open CHImo from your Home Screen and tap <strong>Bring my progress</strong>.</li>
       </ol>
       <p class="small">iPhone keeps the app's data apart from Safari, so this is how your plan, herd and ribbons come along. The code stays on your phone.</p>
@@ -2265,8 +2277,8 @@
       <p class="sign-symbol" aria-hidden="true">${h.symbol}</p>
       <h2 id="sign-h">${esc(h.name)}</h2>
       <div class="sign-face">${CHIMO}</div>
-      ${state.firstTimer ? '<p class="sign-first"><span aria-hidden="true">🌱</span> My first CHI</p>' : ''}
-      <p class="sign-line"><span aria-hidden="true">${SOCIAL[state.social].icon}</span> ${SOCIAL[state.social].sign}</p>
+      ${state.firstTimer ? `<p class="sign-first"><span aria-hidden="true">${icon('sprout')}</span> My first CHI</p>` : ''}
+      <p class="sign-line"><span aria-hidden="true">${moodIcon(SOCIAL[state.social])}</span> ${SOCIAL[state.social].sign}</p>
       <form method="dialog"><button class="btn" style="width:100%">Put the sign down</button></form>
     </div>`;
     if (dlg.showModal) dlg.showModal();
@@ -2293,7 +2305,7 @@
         <img class="badge-logo" src="assets/chi27-logo.png" alt="CHI 2027">
         <p class="badge-name">CHImo's herd-mate</p>
         <p class="badge-aff"><span aria-hidden="true">${h.symbol}</span> ${esc(h.name)}</p>
-        ${state.firstTimer ? '<p class="badge-first"><span aria-hidden="true">🌱</span> First CHI</p>' : ''}
+        ${state.firstTimer ? `<p class="badge-first"><span aria-hidden="true">${icon('sprout')}</span> First CHI</p>` : ''}
         <p class="badge-city">Pittsburgh, PA</p>
       </div>
       <ul role="list" class="ribbons" aria-label="Ribbons you have earned">${earned.map(ribbon).join('')}</ul>
@@ -2350,7 +2362,7 @@
     if (n <= state.journeyAt) { if (n < state.journeyAt) { state.journeyAt = n; save(); } return; } // e.g. a session removed
     state.journeyAt = n; save();
     const done = n === JOURNEY.length, place = JOURNEY[n - 1].place; // the same stop the journey map shows
-    showToast(`<span class="toast-label"><span aria-hidden="true">${done ? '🎉' : '⛵'}</span> ${done ? 'CHImo made it!' : 'CHImo sailed on'}</span>
+    showToast(`<span class="toast-label"><span aria-hidden="true">${icon(done ? 'party-popper' : 'sailboat')}</span> ${done ? 'CHImo made it!' : 'CHImo sailed on'}</span>
       <span>${done ? 'He\'s in Pittsburgh, waiting for you.' : `Now near ${esc(place)}. ${n} of ${JOURNEY.length}.`}</span>`, 'journey',
       done ? 'CHImo made it to Pittsburgh!' : `CHImo sailed to ${place}. Step ${n} of ${JOURNEY.length}.`);
   }
@@ -2401,7 +2413,7 @@
       <path d="M380 344 H1040" stroke="#f4b223" stroke-width="12"/>
       ${T(80, 130, 66, '#1b2a4a', 'Greetings from CHI', 'font-weight="800"')}
       ${T(82, 182, 34, '#2167a7', 'Pittsburgh · with CHImo', 'font-weight="700"')}
-      ${state.firstTimer ? `<rect x="80" y="198" width="270" height="50" rx="25" fill="#f4b223"/>${T(215, 233, 28, '#1b2a4a', '🌱 My first CHI', 'font-weight="800" text-anchor="middle"')}` : ''}
+      ${state.firstTimer ? `<rect x="80" y="198" width="270" height="50" rx="25" fill="#f4b223"/>${iconAt('sprout', 108, 208, 30, '#1b2a4a')}${T(148, 233, 28, '#1b2a4a', 'My first CHI', 'font-weight="800"')}` : ''}
       ${chimo}
       ${bingoLines().length ? `<g transform="rotate(-6 180 290)"><rect x="80" y="262" width="200" height="58" rx="12" fill="#8a2f00" stroke="#f8dc86" stroke-width="4"/>${T(180, 304, 34, '#f8dc86', 'BINGO!', 'font-weight="900" text-anchor="middle" letter-spacing="4"')}</g>` : ''}
       <rect x="40" y="400" width="1000" height="890" rx="36" fill="#ffffff"/>
@@ -2413,7 +2425,7 @@
       ${(titles.length ? titles.map((s) => `• ${s}`) : ['Still exploring. That\'s CHI too.']).map((l, i) => T(90, 868 + i * 46, 31, '#1b2a4a', l)).join('')}
       ${T(90, 1060, 26, '#56607a', 'MY DONKEY HERD', 'font-weight="800" letter-spacing="3"')}
       ${donkeys}
-      ${T(90, 1258, 30, '#1b2a4a', `${f.herd.symbol} ${f.herd.name}`, 'font-weight="700"')}
+      ${iconAt(f.herd.icon, 90, 1232, 32, '#1b2a4a')}${T(134, 1258, 30, '#1b2a4a', f.herd.name, 'font-weight="700"')}
       ${T(540, 1326, 24, '#c9dcf5', 'Made with CHImo on my phone · nothing uploaded', 'text-anchor="middle"')}
     </svg>`;
   }
@@ -2498,7 +2510,7 @@
           It's the closest session to ${esc(TOPICS[h.i][0])} after this break, so your herd's people will be in that room.
           Sit next to someone and ask what brought them.
           ${state.liked.includes(b.g.id) ? '<span class="small">Already in your plan.</span>'
-            : `<button class="btn small-btn yes" data-act="take" data-id="${b.g.id}"><span aria-hidden="true">♥</span> Add to my plan<span class="sr-only">: ${esc(b.g.name)}</span></button>`}</li>` : ''}
+            : `<button class="btn small-btn yes" data-act="take" data-id="${b.g.id}"><span aria-hidden="true">${icon('heart')}</span> Add to my plan<span class="sr-only">: ${esc(b.g.name)}</span></button>`}</li>` : ''}
       </ol></details>`;
   }
 
@@ -2552,7 +2564,7 @@
         </div>
         <p class="kicker" id="mood-h">Today I'm…</p>
         <div class="topics social-pick" role="group" aria-labelledby="mood-h">${socialChips('meet')}
-          <button class="chip" data-act="first-toggle" aria-pressed="${state.firstTimer === true}"><span aria-hidden="true">🌱</span> My first CHI</button></div>
+          <button class="chip" data-act="first-toggle" aria-pressed="${state.firstTimer === true}"><span aria-hidden="true">${icon('sprout')}</span> My first CHI</button></div>
         <p class="small">Shown on your sign and in your code, so people know how to approach you.</p>
       </section>
 
@@ -2588,7 +2600,7 @@
       <details class="card fold">
         <summary>All herd meetups</summary>
         <p class="small">Every break in the paper programme. Times from the ${esc(data.conference.name)} schedule.</p>
-        <p class="first-hint"><span aria-hidden="true">🌱</span> First time? Look for the <span aria-hidden="true">🌱</span><span class="sr-only">seedling</span> on herd signs: other first-timers are there too.</p>
+        <p class="first-hint"><span aria-hidden="true">${icon('sprout')}</span> First time? Look for the <span aria-hidden="true">${icon('sprout')}</span><span class="sr-only">seedling</span> on herd signs: other first-timers are there too.</p>
         ${meet || '<p>No breaks found in this programme.</p>'}
       </details>
 
@@ -2692,7 +2704,7 @@
         <div class="donkey-join${isNew ? ' new' : ''}">${donkeySvg(v)}
           <p><strong>${esc(v.name)}</strong><br><span class="small">A plush donkey with ${ACC_NAMES[v.accessory]}, from the ${esc(them.name)}</span></p></div>
         <div class="herd-badge" style="background:${them.bg};color:${them.fg}"><span class="herd-symbol" aria-hidden="true">${them.symbol}</span><span>They are in the ${esc(them.name)}</span></div>
-        ${theirMood ? `<p class="their-status"><span aria-hidden="true">${theirMood.icon}</span> ${theirMood.label}${hi.firstTimer ? ' · <span aria-hidden="true">🌱</span> First CHI' : ''}</p>` : ''}
+        ${theirMood ? `<p class="their-status"><span aria-hidden="true">${moodIcon(theirMood)}</span> ${theirMood.label}${hi.firstTimer ? ` · <span aria-hidden="true">${icon('sprout')}</span> First CHI` : ''}</p>` : ''}
         ${moodTip ? `<p class="small">${moodTip}</p>` : ''}
         <h3>In common</h3>
         ${sharedTopics.length || sharedLikes.length || (hi.firstTimer && state.firstTimer) ? `<ul class="items">
@@ -2706,7 +2718,7 @@
       </section>
       ${tip ? `<section class="card lucky"><h3>From their trail</h3>
         <p class="meta">${tag(tip.type)}${whenWhere(tip)}</p><p><strong>${esc(tip.name)}</strong></p>
-        <button class="btn yes" data-act="take" data-id="${tip.id}" style="width:100%"><span aria-hidden="true">♥</span> Add to my plan</button></section>` : ''}
+        <button class="btn yes" data-act="take" data-id="${tip.id}" style="width:100%"><span aria-hidden="true">${icon('heart')}</span> Add to my plan</button></section>` : ''}
       <div class="row"><button class="btn primary" data-view="meet">Now show them my code</button></div>
       ${IS_IOS && !IN_HOME_APP ? `<section class="card move-card" aria-labelledby="app-hi-h">
         <h3 id="app-hi-h">Using CHImo from your Home Screen?</h3>
