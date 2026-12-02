@@ -219,6 +219,39 @@ main:focus { outline: none; }
 .chip[aria-pressed="true"] { background: var(--selected-bg); border-color: var(--selected-bg); color: var(--selected-ink); }
 .chip[aria-pressed="true"]::before { content: "✓ "; content: "✓ " / ""; } /* seen, not read: the button already says "pressed" */
 
+/* ---------- Icons (icon() in app.js, Phosphor duotone shapes in icons.js; the sidebar's are in index.html) ----------
+   The outline is the text colour, the size of the text. The light layer (.t) takes a CHImo colour that matches what the
+   icon shows, at --t-alpha. Every outline keeps at least 3:1 against its background and against that layer. */
+:root {
+  --t-gold: #f4b223; --t-coral: #f0605f; --t-pink: #e37bb0; --t-river: #2167a7; --t-green: #1f7a4d; --t-navy: #263f6e;
+  --t-orange: #f07a22; --t-brown: #a0662d; /* brown: coffee only */
+  --t-alpha: .45;
+}
+@media (prefers-color-scheme: dark) {
+  /* navy can't show on the dark navy surfaces, so river blue stands in; green and river use the dark theme's values */
+  :root { --t-river: #7fb2e5; --t-green: #2a9160; --t-navy: #7fb2e5; --t-brown: #c48f4c; --t-alpha: .55; }
+}
+.i { width: 1em; height: 1em; flex: none; vertical-align: -.125em; fill: currentColor; overflow: visible; }
+.i .t { fill: var(--tint, currentColor); opacity: var(--t-alpha); }
+.i-sprout, .i-leaf, .i-clover, .i-check, .i-circle-check, .i-nav-learn { --tint: var(--t-green); }
+.i-heart, .i-x, .i-nav-meet { --tint: var(--t-coral); }
+.i-lightbulb, .i-party-popper, .i-wand-sparkles, .i-nav-plan, .i-nav-badge { --tint: var(--t-gold); }
+.i-sailboat, .i-share, .i-nav-feed, .i-nav-trends { --tint: var(--t-river); }
+.i-footprints, .i-pause, .i-arrow-left, .i-arrow-up, .i-arrow-down, .i-arrow-right, .i-collapse { --tint: var(--t-navy); }
+.i-ear { --tint: var(--t-pink); }
+.i-battery-low { --tint: var(--t-orange); }
+.i-coffee { --tint: var(--t-brown); }
+/* Where the outline is muted grey or a coloured text colour, a quieter layer keeps the outline at 3:1. */
+:where(.tabs, .sb-collapse, .leg, .missing, .btn.no, .small, .bingo-sq.auto, .sb-now) { --t-alpha: .25; }
+/* The phone tab bar is frosted glass: the layer stays very light there. */
+@media (max-width: 899.98px) { .tabs { --t-alpha: .12; } }
+/* The selected tab and a pressed chip show the filled shape instead. */
+.i .w-f { display: none; }
+:is([aria-current="page"], [aria-pressed="true"]) .i .w-f { display: inline; }
+:is([aria-current="page"], [aria-pressed="true"]) .i .w-d { display: none; }
+/* "Open to chat": a plain green dot instead of an icon. */
+.dot-open { display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: var(--green); border: 1px solid currentColor; vertical-align: -.02em; box-sizing: border-box; }
+
 /* ---------- Cards ---------- */
 .card {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
@@ -284,7 +317,7 @@ details .abs { color: var(--muted); font-size: .92rem; }
   position: relative; font: inherit; font-weight: 700; cursor: pointer; color: var(--muted);
   background: transparent; border: 0; border-radius: 12px;
 }
-.tabs svg, .sb-collapse svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+.tabs svg, .sb-collapse svg { width: 24px; height: 24px; fill: currentColor; flex: 0 0 auto; }
 .tabs button[aria-current="page"] { color: var(--ink); }
 .count:empty { display: none; }
 .tabs .count {
@@ -405,7 +438,7 @@ details .abs { color: var(--muted); font-size: .92rem; }
     width: 100%; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px;
     border: 0; border-radius: 12px; font: inherit; font-weight: 800; text-align: left; cursor: pointer;
   }
-  .sb-herd-symbol { font-size: 1.4rem; line-height: 1; width: 24px; text-align: center; }
+  .sb-herd-symbol { font-size: 20px; line-height: 0; width: 24px; display: flex; justify-content: center; }
 
   /* Collapsed: icons only. Labels stay in the accessibility tree (sr-only), and get a tooltip. */
   .nav-collapsed .sidebar { padding: 14px 10px; align-items: center; }
@@ -612,7 +645,7 @@ dialog { background: var(--surface); color: var(--ink); }
 
 /* ---------- Herd, meetups, handshake ---------- */
 .herd-badge { display: flex; align-items: center; gap: 12px; border-radius: var(--radius-sm); padding: 12px 14px; font-weight: 800; font-size: 1.1rem; margin-bottom: 10px; }
-.herd-symbol { font-size: 2rem; line-height: 1; }
+.herd-symbol { font-size: 1.75rem; line-height: 0; display: flex; }
 .meet-day { border-top: 1px solid var(--line); }
 .meet-list { list-style: none; margin: 0; padding: 0; }
 .meet-list li { padding: 10px 0; border-top: 1px dashed var(--line); }
@@ -626,7 +659,7 @@ dialog { background: var(--surface); color: var(--ink); }
 .sign { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px;
   padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
 .sign h2 { font-size: 2.4rem; margin: 0; }
-.sign-symbol { font-size: 7rem; line-height: 1; margin: 0; }
+.sign-symbol { font-size: 6rem; line-height: 0; margin: 0; }
 .sign-face { width: 130px; background: #fff; border-radius: 50%; padding: 12px; border: 3px solid currentColor; }
 .sign-line { font-size: 1.3rem; font-weight: 700; margin: 4px 0 16px; }
 .sign form { width: 100%; max-width: 320px; }
@@ -897,7 +930,7 @@ main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
   .sb-social { margin-bottom: 10px; }
   .sb-social .sb-kicker { margin: 0 0 6px 4px; }
   .sb-social-row { display: flex; gap: 6px; }
-  .sb-social-row .chip { flex: 1; min-height: 40px; padding: 4px; font-size: 1.1rem; }
+  .sb-social-row .chip { flex: 1; min-height: 44px; padding: 4px; font-size: 1.1rem; }
   .nav-collapsed .sb-social { display: none; }
 }
 
@@ -985,7 +1018,7 @@ main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
 }
 .journey-steps li.ok { background: var(--notice-bg); }
 .journey-steps li.cur { border: 2px solid var(--gold); }
-.j-icon { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--surface-2); }
+.j-icon { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 15px; background: var(--surface-2); }
 .journey-steps li.ok .j-icon { background: var(--green); color: #fff; }
 .j-body { flex: 1; min-width: 0; }
 .j-body .small { display: block; }
@@ -1066,7 +1099,7 @@ html.calm { scroll-behavior: auto !important; }
 .other-herds { margin: 14px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); }
 .other-herds ul { list-style: none; margin: 4px 0 0; padding: 0; }
 .other-herds li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
-.oh-dot { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 1.1rem; }
+.oh-dot { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; }
 .oh-text { flex: 1; min-width: 0; }
 .oh-text .small { display: block; }
 @media (min-width: 900px) {
@@ -1093,7 +1126,6 @@ html.calm { scroll-behavior: auto !important; }
   .sb-now .sb-what { display: none; }
   .sb-clock { font-size: 1.1rem; }
   .sb-social { margin-bottom: 4px; }
-  .sb-social-row .chip { min-height: 36px; }
   .sb-herd { min-height: 44px; padding: 6px 12px; }
 }
 
@@ -1120,6 +1152,7 @@ main > .row + .card { margin-top: 16px; } /* e.g. the handshake page's "Copy thi
 /* Backgrounds disappear there, so states shown only by a fill get an outline or a system colour instead.
    Last in the file on purpose: these rules have the same specificity as the ones they replace. */
 @media (forced-colors: active) {
+  .i .t { display: none; } /* icons: only the outline, in the system's text colour */
   .switch > span { forced-color-adjust: none; background: CanvasText; }
   .switch[aria-checked="true"] { border-color: Highlight; }
   .switch[aria-checked="true"] > span { background: Highlight; }
