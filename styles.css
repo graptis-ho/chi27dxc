@@ -259,6 +259,14 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; al
 summary::-webkit-details-marker { display: none; }
 summary::before { content: "▸"; content: "▸" / ""; flex: 0 0 auto; width: 1.1em; color: var(--muted); }
 details[open] > summary::before { content: "▾"; content: "▾" / ""; }
+/* "Read more" and "N talks here": a toggle inside a card, drawn like a secondary button so it looks tappable. */
+summary.more {
+  display: inline-flex; gap: 2px; min-height: 44px; padding: 6px 16px 6px 12px;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2); color: var(--ink); font-weight: 700;
+}
+summary.more:hover { border-color: var(--ink); }
+summary.more:focus-visible { border-radius: 999px; } /* keep the pill shape under the focus ring */
+details[open] > summary.more { margin-bottom: 6px; }
 details .abs { color: var(--muted); font-size: .92rem; }
 .hint { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 10px; }
 .small { font-size: .85rem; color: var(--muted); }

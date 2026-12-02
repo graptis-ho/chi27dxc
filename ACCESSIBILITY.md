@@ -99,6 +99,7 @@ Contributors: update it in the same change as any feature it describes.
   outline or colour, since their usual fill disappears there; when they have keyboard focus, a thicker ring in the text colour
   shows it. Progress dots, the "new" dot, the match and journey bars keep a system colour, and the QR code stays black on white.
 - Expandable parts ("Read more", "Plan B", meetups by day) show an arrow that turns when they open, in every browser.
+  "Read more" and "N talks here" are drawn as outlined buttons, so it's clear they can be tapped.
 
 ### Inclusive by design
 - **No account, no personal data.** Everything stays in the visitor's `localStorage`. The handshake code holds topics, herd, saved sessions, today's mood and the first-CHI marker, never a name or contact details.

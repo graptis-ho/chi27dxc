@@ -1194,7 +1194,7 @@
     const full = (c) => `<li><strong>${esc(c.t)}</strong>${c.au ? `<span class="au">${esc(c.au)}</span>` : ''}
       <span class="abs">${esc(c.a)}</span>${safeLink(c.doi) ? ` <a href="${esc(c.doi)}" target="_blank" rel="noopener">Open in ACM DL<span class="sr-only"> (new tab)</span></a>` : ''}</li>`;
     return `<ul class="items">${items.slice(0, limit).map(li).join('')}</ul>
-      <details><summary>Read more (${items.length} ${items.length === 1 ? 'item' : 'items'})</summary><ul class="items">${items.map(full).join('')}</ul></details>`;
+      <details><summary class="more">Read more (${items.length} ${items.length === 1 ? 'item' : 'items'})</summary><ul class="items">${items.map(full).join('')}</ul></details>`;
   }
 
   function renderFeed() {
@@ -1649,7 +1649,7 @@
     const s = stop.s;
     const cls = typeCls(s.type);
     const talks = stop.talks
-      ? `<details><summary>${stop.talks.length} ${stop.talks.length === 1 ? 'talk' : 'talks'} here</summary>
+      ? `<details><summary class="more">${stop.talks.length} ${stop.talks.length === 1 ? 'talk' : 'talks'} here</summary>
           <ul role="list" class="talks">${stop.talks.map((x) => `<li><span class="when">${time(x.start)}</span> ${esc(x.c.t)}</li>`).join('')}</ul>
           <p class="small">Talk times are estimated from the order within the session.</p></details>`
       : '';
