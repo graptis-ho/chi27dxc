@@ -101,16 +101,20 @@ http.createServer((req, res) => {
   if (!LOCAL_HOSTS.has(req.headers.host || '')) { res.writeHead(403); return res.end('Wrong host'); }
   let rel;
   try { rel = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end('Bad request'); }
+  if (rel.includes('\0')) { res.writeHead(400); return res.end('Bad request'); } // a null byte would crash fs
   if (rel === '/dev/room-positions') {
     if (!dev) { res.writeHead(404); return res.end('Not found (start the server with --dev)'); }
     return savePositions(req, res);
   }
-  if (rel.split('/').some((part) => part.startsWith('.'))) { res.writeHead(404); return res.end('Not found'); }
+  // Split on both slashes: on Windows a backslash is a folder separator too (/%5C.git%5Cconfig).
+  if (rel.split(/[\\/]/).some((part) => part.startsWith('.'))) { res.writeHead(404); return res.end('Not found'); }
   const file = path.resolve(root, '.' + (rel.endsWith('/') ? rel + 'index.html' : rel));
   if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403); return res.end(); }
-  fs.readFile(file, (err, body) => {
-    if (err) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    res.end(body);
-  });
+  try {
+    fs.readFile(file, (err, body) => {
+      if (err) { res.writeHead(404); return res.end('Not found'); }
+      res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+      res.end(body);
+    });
+  } catch (e) { res.writeHead(400); res.end('Bad request'); } // any other path fs refuses outright
 }).listen(port, '127.0.0.1', () => console.log(`CHImo on http://localhost:${port}${dev ? ' (dev: tools/mark-rooms.html can save)' : ''}`));

@@ -164,8 +164,10 @@ def fetch(url, mid):
             raise SystemExit(f"refusing to download a map that is not https: {url[:80]}")
         print(f"  downloading {url}")
         req = urllib.request.Request(url, headers={"User-Agent": "chimo-build/1"})
-        with urllib.request.urlopen(req, timeout=60) as r, open(path, "wb") as f:
+        part = path + ".part"  # a cut-off download never becomes the cached map that later runs reuse
+        with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
             shutil.copyfileobj(r, f)
+        os.replace(part, path)
     return path
 
 

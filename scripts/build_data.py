@@ -5,13 +5,15 @@ and writes data/programme.json: sessions, their contributions, and a small
 TF-IDF vector per contribution so recommendations can run entirely in the browser.
 
 Usage:
-    python scripts/build_data.py [path-or-url-to-latest.json]
+    python3 scripts/build_data.py [path-or-url-to-latest.json]
 """
 import json
 import math
+import os
 import re
 import sys
 import urllib.request
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from collections import Counter
 from pathlib import Path
 
@@ -61,9 +63,26 @@ def tokens(text):
 
 def load(src):
     if re.match(r"https?://", src):
-        with urllib.request.urlopen(src, timeout=60) as r:
+        if not src.startswith("https://"):
+            raise SystemExit(f"refusing a plain-http feed: {src}")
+        req = urllib.request.Request(src, headers={"User-Agent": "chimo-build/1"})
+        with urllib.request.urlopen(req, timeout=60) as r:
             return json.load(r)
     return json.loads(Path(src).read_text(encoding="utf-8"))
+
+
+def write_atomic(path, text):
+    """Write next to the target, then swap: a crash never leaves a half-written file the app would load."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def floor_order(f):
+    """Floors named "2. …" before "10. …": by their number first, then by name."""
+    m = re.match(r"\s*(\d+)", f.get("name") or "")
+    return (int(m.group(1)) if m else 10**6, f.get("name") or "")
 
 
 def main():
@@ -78,12 +97,12 @@ def main():
 
     # Floors come with a map image; rooms carry no coordinates, only floor membership.
     floors, floor_of = [], {}
-    for f in sorted(d.get("floors", []), key=lambda f: f.get("name", "")):
+    for f in sorted(d.get("floors", []), key=floor_order):
         if not f.get("roomIds"):
             continue
         for rid in f["roomIds"]:
             floor_of[rid] = len(floors)
-        floors.append({"name": re.sub(r"^\d+\.\s*", "", f.get("name", "")), "map": f.get("mapImageUrl", "")})
+        floors.append({"name": re.sub(r"^\d+\.\s*", "", f.get("name") or ""), "map": f.get("mapImageUrl") or ""})
 
     sessions = []
     used = {}
@@ -97,9 +116,9 @@ def main():
             continue
         sessions.append({
             "id": s["id"],
-            "name": s["name"].strip(),
-            "room": (rooms.get(s.get("roomId")) or {}).get("name", ""),
-            "type": (types.get(s.get("typeId")) or {}).get("name", ""),
+            "name": (s.get("name") or "").strip(),
+            "room": (rooms.get(s.get("roomId")) or {}).get("name") or "",
+            "type": (types.get(s.get("typeId")) or {}).get("name") or "",
             "floor": floor_of.get(s.get("roomId"), -1),
             "start": slot["startDate"],
             "end": slot["endDate"],
@@ -109,7 +128,7 @@ def main():
             used[i] = contents[i]
 
     # TF-IDF over title (x3) + abstract
-    docs = {i: Counter(tokens(c["title"]) * 3 + tokens(c.get("abstract"))) for i, c in used.items()}
+    docs = {i: Counter(tokens(c.get("title")) * 3 + tokens(c.get("abstract"))) for i, c in used.items()}
     df = Counter()
     for tf in docs.values():
         df.update(tf.keys())
@@ -134,6 +153,10 @@ def main():
                 names.append(f"{p.get('firstName') or ''} {p.get('lastName') or ''}".strip())
         return ", ".join(names[:3]) + (" et al." if len(names) > 3 else "")
 
+    def doi_of(c):
+        doi = (c.get("addons") or {}).get("doi")
+        return doi.get("url", "") if isinstance(doi, dict) else ""
+
     def trim(text):
         text = " ".join((text or "").split())
         if len(text) <= ABSTRACT_CHARS:
@@ -146,19 +169,24 @@ def main():
         for t, v in vecs[i]:
             flat += [index[t], round(v * 1000)]
         out_contents[i] = {
-            "t": c["title"].strip(),
+            "t": (c.get("title") or "").strip(),
             "a": trim(c.get("abstract")),
             "au": authors(c),
-            "doi": ((c.get("addons") or {}).get("doi") or {}).get("url", ""),
+            "doi": doi_of(c),
             "v": flat,
         }
 
     conf = d["conference"]
+    tz = conf.get("timeZoneName") or "UTC"
+    try:
+        ZoneInfo(tz)  # the app formats every time in this zone: an unknown name would stop it loading
+    except (ZoneInfoNotFoundError, ValueError):
+        raise SystemExit(f"unknown time zone in the feed: {tz!r}")
     out = {
         "conference": {
             "name": f"{conf.get('shortName', 'CHI')} {conf.get('year', '')}".strip(),
             "location": conf.get("location", ""),
-            "timeZone": conf.get("timeZoneName", "UTC"),
+            "timeZone": tz,
         },
         "attribution": "Programme data © ACM CHI, licensed under CC BY-NC-SA 4.0.",
         "floors": floors,
@@ -166,8 +194,7 @@ def main():
         "sessions": sorted(sessions, key=lambda s: (s["start"], s["name"])),
         "contents": out_contents,
     }
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    write_atomic(OUT, json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     print(f"sessions: {len(sessions)}  contributions: {len(out_contents)}  vocab: {len(vocab)}")
     print(f"types: {Counter(s['type'] for s in sessions).most_common()}")
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e6:.2f} MB)")
