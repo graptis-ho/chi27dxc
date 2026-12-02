@@ -9,14 +9,14 @@ using the same tokenizer as build_data.py. Shares (count / total) are what the a
 because the conferences differ a lot in size.
 
 Usage:
-    python scripts/build_trends.py [path-or-url-to-latest.json ...]
+    python3 scripts/build_trends.py [path-or-url-to-latest.json ...]
 """
 import json
 import re
 import sys
 from pathlib import Path
 
-from build_data import STOP, load, norm, tokens
+from build_data import STOP, load, norm, tokens, write_atomic
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "trends.json"
@@ -103,6 +103,8 @@ def main():
 
     years = [r[0] for r in rows]
     totals = [r[2] for r in rows]
+    if not all(totals):  # every share divides by this; a feed without abstracts would give Infinity in the app
+        raise SystemExit(f"a year has no contributions with an abstract: {dict(zip(years, totals))}")
     topic_series = {name: [r[3][name] for r in rows] for name, _ in topics}
     all_terms = {t: [r[4][t] for r in rows] for t in sorted(vocab)}
 
@@ -122,8 +124,10 @@ def main():
         text = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
         if len(text.encode("utf-8")) <= MAX_BYTES:
             break
+        if not terms:  # the topics alone are already too big: raising the threshold can't help
+            raise SystemExit(f"trends.json would be over {MAX_BYTES} bytes even without any words")
         threshold += 5
-    OUT.write_text(text, encoding="utf-8")
+    write_atomic(OUT, text)
 
     # ---- sanity summary ----
     print(f"\ntotals: {dict(zip(years, totals))}")

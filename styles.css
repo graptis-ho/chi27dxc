@@ -349,21 +349,23 @@ details .abs { color: var(--muted); font-size: .92rem; }
 
 @media (min-width: 900px) {
   body.with-nav {
-    --sb-w: 264px;
+    /* Wide phones in landscape (iPhone Plus / Pro Max) get this layout too: room for the notch or Dynamic Island. */
+    --sb-w: calc(264px + env(safe-area-inset-left));
     display: grid; grid-template-columns: var(--sb-w) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto;
   }
-  body.with-nav.nav-collapsed { --sb-w: 80px; }
+  body.with-nav.nav-collapsed { --sb-w: calc(80px + env(safe-area-inset-left)); }
   body.with-nav > :not(.sidebar) { grid-column: 2; }
-  body.with-nav .top { justify-content: flex-end; padding: 10px 24px; }
+  body.with-nav .top { justify-content: flex-end; padding: 10px max(24px, env(safe-area-inset-right)) 10px 24px; }
   body.with-nav .top .brand { display: none; } /* the sidebar shows it */
-  body.with-nav main { max-width: 640px; padding: 24px 24px 48px; }
+  body.with-nav main { max-width: 640px; padding: 24px max(24px, env(safe-area-inset-right)) 48px 24px; }
   body.with-nav .foot { max-width: 640px; padding-bottom: 24px; }
   body.with-nav .banner-inner { max-width: 640px; }
-  body.with-nav #toast { left: auto; right: 24px; bottom: 24px; transform: none; }
+  body.with-nav #toast { left: auto; right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); transform: none; }
 
   .sidebar {
-    grid-column: 1; grid-row: 1 / -1; position: sticky; top: 0; height: 100vh; overflow-y: auto;
-    display: flex; flex-direction: column; gap: 14px; padding: 14px 12px;
+    grid-column: 1; grid-row: 1 / -1; position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 14px;
+    padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     background: var(--surface); border-right: 1px solid var(--line);
   }
   .desk { display: block; }
@@ -429,7 +431,8 @@ details .abs { color: var(--muted); font-size: .92rem; }
 }
 .scene text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 /* Only animated (classed) parts get a box-relative origin; plain shapes keep their own SVG transforms. */
-.scene [class], .chimo-svg [class] { transform-box: fill-box; transform-origin: center; }
+:where(.scene, .chimo-svg) [class] { transform-box: fill-box; transform-origin: center; }
+/* :where() keeps this rule as weak as a single class, so .rays, .pop, .jet and .ear below can set their own origin. */
 .bubble.story { margin-bottom: 4px; }
 .bubble.story::before {
   content: ""; position: absolute; top: -9px; left: 50%; width: 16px; height: 16px; margin-left: -8px;
@@ -498,7 +501,7 @@ details .abs { color: var(--muted); font-size: .92rem; }
   @keyframes ping { 0% { transform: scale(1); } 60% { transform: scale(1.7); } 100% { transform: scale(1); } }
 
   /* 4. Pittsburgh */
-  .rays { transform-origin: 50% 85%; animation: rays 14s linear infinite; }
+  .rays { transform-origin: 50% 100%; animation: rays 14s linear infinite; } /* the hub the rays start from (160,110) is the bottom of their box */
   .pop { transform-origin: 50% 100%; animation: pop .9s cubic-bezier(.2, 1.6, .4, 1) .2s both, sway 3s ease-in-out 1.2s infinite; }
   .cap-drop { animation: cap-drop 1s cubic-bezier(.3, 1.5, .5, 1) .9s both; }
   .zip { animation: zip .5s ease-out 1.5s both; }
@@ -577,7 +580,7 @@ details .abs { color: var(--muted); font-size: .92rem; }
 .door-room { font-size: 1.35rem; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .door-room.long { font-size: .82rem; line-height: 1.15; overflow-wrap: normal; -webkit-hyphens: auto; hyphens: auto; }
 .door-room:only-child, .door-floor:empty { display: block; }
-.door-floor { font-size: .78rem; font-weight: 700; opacity: .9; margin-top: 4px; }
+.door-floor { font-size: .78rem; font-weight: 700; margin-top: 4px; } /* no opacity: on the orange door it would drop below 4.5:1 */
 .stop-body { flex: 1; min-width: 0; }
 .stop-body p { margin: 0 0 .25em; }
 .stop .time { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -660,7 +663,6 @@ dialog { background: var(--surface); color: var(--ink); }
 
 /* ---------- Badge and ribbons (after the ribbons people wear at CHI) ---------- */
 .badge-card { text-align: center; }
-.badge-card.quiet { animation: none; }
 .badge-card h3, .badge-card h4, .badge-card > .small { text-align: left; }
 .badge-card h4 { margin: 18px 0 6px; font-size: 1rem; }
 .badge-face { width: 104px; margin: 4px auto -14px; position: relative; z-index: 1; }
@@ -702,7 +704,6 @@ dialog { background: var(--surface); color: var(--ink); }
 @media (prefers-reduced-motion: no-preference) {
   #toast:not([hidden]) { animation: toast-in .35s cubic-bezier(.2, 1.4, .4, 1); }
   .ribbons .ribbon:last-child { animation: ribbon-in .4s ease-out; transform-origin: 50% 0; }
-  .badge-card.quiet .ribbons .ribbon:not(:last-child) { animation: none; }
   @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 16px) scale(.9); } to { opacity: 1; transform: translateX(-50%); } }
   @keyframes ribbon-in { from { opacity: 0; transform: scaleY(.2); } to { opacity: 1; transform: none; } }
 }
@@ -1023,16 +1024,6 @@ main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
 }
 #nav-tip[hidden] { display: none; }
 
-/* ---------- Windows High Contrast (forced colours) ---------- */
-/* Backgrounds disappear there, so states shown only by a fill get an outline or a system colour instead. */
-@media (forced-colors: active) {
-  .switch > span { background: CanvasText; }
-  .switch[aria-checked="true"] { border-color: Highlight; }
-  .switch[aria-checked="true"] > span { background: Highlight; }
-  .tabs button[aria-current="page"], .tabs button[aria-current="page"] svg { outline: 2px solid Highlight; outline-offset: -2px; }
-  .chip[aria-pressed="true"], .bingo-sq.on { outline: 2px solid Highlight; outline-offset: 1px; }
-}
-
 /* ---------- Calm mode ---------- */
 /* The same result as the system's "reduce motion": no animation or transition anywhere, things just appear. */
 html.calm *, html.calm *::before, html.calm *::after { animation: none !important; transition: none !important; }
@@ -1073,7 +1064,7 @@ html.calm { scroll-behavior: auto !important; }
 @media (min-width: 900px) {
   .sb-herds { display: flex; flex-direction: column; gap: 6px; }
   .sb-herds .sb-kicker { margin: 0 0 0 4px; }
-  .sb-going { display: block; font-size: .72rem; font-weight: 700; opacity: .9; }
+  .sb-going { display: block; font-size: .72rem; font-weight: 700; } /* full opacity, for AA contrast on every herd colour */
   .sb-herd-row { display: flex; flex-wrap: wrap; gap: 6px; }
   .sb-herd-chip {
     display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 4px 10px; cursor: pointer;
@@ -1116,3 +1107,24 @@ main > .row + .card { margin-top: 16px; } /* e.g. the handshake page's "Copy thi
 .paste-hi label { display: block; font-weight: 700; margin: 8px 0 4px; }
 #hi-msg:empty { margin: 0; } /* stays in the page, so screen readers hear it when text arrives */
 #hi-msg { color: var(--no); font-weight: 700; }
+
+/* ---------- Windows High Contrast (forced colours) ---------- */
+/* Backgrounds disappear there, so states shown only by a fill get an outline or a system colour instead.
+   Last in the file on purpose: these rules have the same specificity as the ones they replace. */
+@media (forced-colors: active) {
+  .switch > span { forced-color-adjust: none; background: CanvasText; }
+  .switch[aria-checked="true"] { border-color: Highlight; }
+  .switch[aria-checked="true"] > span { background: Highlight; }
+  .tabs button[aria-current="page"], .tabs button[aria-current="page"] svg { outline: 2px solid Highlight; outline-offset: -2px; }
+  .chip[aria-pressed="true"], .bingo-sq.on { outline: 2px solid Highlight; outline-offset: 1px; }
+  /* Those outlines would otherwise also replace the focus ring: focus gets a thicker one in the text colour. */
+  :is(.tabs button[aria-current="page"], .chip[aria-pressed="true"], .bingo-sq.on):focus-visible { outline: 3px solid CanvasText; outline-offset: 2px; }
+  /* Shown only by a fill: progress dots, the "new" dot, match and journey bars. */
+  .steps span, .tabs .count.new, .match-bar, .journey-bar { forced-color-adjust: none; }
+  .steps span { background: GrayText; opacity: 1; }
+  .steps span.on, .steps span.done, .tabs .count.new { background: Highlight; color: HighlightText; }
+  .match-bar, .journey-bar { background: Canvas; border: 1px solid CanvasText; }
+  .match-bar span, .journey-bar > span { background: Highlight; }
+  /* A QR code must stay black on white, whatever the theme. */
+  .qr-box { forced-color-adjust: none; background: #fff; }
+}

@@ -53,6 +53,10 @@ const PAIRS = [
   ['green', 'surface', UI, 'switch "on", journey ticks'],
   ['green', 'notice-bg', UI, 'switch "on" on the gentle-route card'],
   ['#ffffff', 'green', UI, 'switch knob and tick on green'],
+  ['#ffffff', 'navy', TEXT, 'skip link, demo tag, map pin label (white on navy)'],
+  ['muted', 'notice-bg', TEXT, 'secondary text on notice cards'],
+  ['no', 'bg', TEXT, '"Remove" and errors on the page'],
+  ['#2167a7', '#ffffff', TEXT, 'city on the paper badge (always light)'],
 ];
 
 const hex = (h) => {
@@ -86,15 +90,34 @@ for (const [name, t] of themes) {
     rows.push([name, `${fg} on ${bg}`, what, ratio(a, b), min]);
   }
 }
+// The phone tab bar is 88% surface over whatever scrolls under it (styles.css, "frosted"): check its labels over
+// the two extremes, white and black content. Blur only makes the mix more even, so this is the worst case.
+const mix = (a, b, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k))
+  .toString(16).padStart(2, '0')).join('')}`;
+for (const [name, t] of themes) {
+  for (const under of ['#ffffff', '#000000']) {
+    const bar = mix(t.surface, under, 0.88);
+    for (const fg of ['muted', 'ink']) rows.push([name, `${fg} on frosted bar`, `tab bar over ${under === '#ffffff' ? 'white' : 'black'}`, ratio(t[fg], bar), TEXT]);
+  }
+}
+
 // A colour pair is the last two items of an array literal: [..., 'label', '#bg', '#fg'].
 // Lists of three or more colours in a row (confetti, illustrations) are not text on a background.
+let jsPairs = 0, typePairs = 0;
 for (const m of js.matchAll(/(?<!'#[0-9a-fA-F]{3,6}',\s*)'(#[0-9a-fA-F]{3,6})',\s*'(#[0-9a-fA-F]{3,6})'\s*\]/g)) {
   const line = js.slice(0, m.index).split('\n').length;
   rows.push(['any', `${m[2]} on ${m[1]}`, `app.js:${line}`, ratio(hex(m[2]), hex(m[1])), TEXT]);
+  jsPairs++;
 }
 for (const m of css.matchAll(/\.(t-[\w-]+)\s*{\s*background:\s*(#[0-9a-fA-F]{3,6});\s*color:\s*(#[0-9a-fA-F]{3,6})/g)) {
   rows.push(['any', `${m[3]} on ${m[2]}`, `.${m[1]}`, ratio(hex(m[3]), hex(m[2])), TEXT]);
+  typePairs++;
 }
+// If the code changes shape (quotes, property order), the patterns above find fewer pairs and would pass quietly:
+// make that a failure instead. 17 herds at least (ribbons add more); every session-type rule in the CSS.
+const typeRules = [...css.matchAll(/\.t-[\w-]+\s*{[^}]*background/g)].length;
+if (jsPairs < 17) { console.log(`MISSING  only ${jsPairs} herd/ribbon colour pairs found in app.js (expected 17 or more)`); missing++; }
+if (typePairs < typeRules) { console.log(`MISSING  ${typePairs} of ${typeRules} session-type colour rules could be read`); missing++; }
 
 let failed = 0;
 for (const [theme, pair, what, r, min] of rows) {

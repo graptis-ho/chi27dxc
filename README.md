@@ -5,7 +5,10 @@ Prototype for the [CHI 2027 Digital Experience Competition](https://chidigitalex
 CHImo, the plush donkey who never made it to CHI 2026 in Barcelona, helps newcomers find
 their sessions and their people at CHI 2027 in Pittsburgh.
 
-**Live demo:** https://graptis-ho.github.io/chi27dxc/ (open it on a phone, or in a narrow window).
+**Live demo:** https://graptis-ho.github.io/chi27dxc/ (made for phones; on a computer it gets a sidebar).
+
+**Browser support:** current Safari (iOS 15.4 and later, macOS), Chrome and Edge (desktop and Android) and Firefox.
+It can be added to the home screen or installed as an app, and works offline after the first visit.
 
 ## Try it in 2 minutes
 
@@ -129,6 +132,8 @@ node scripts/serve.js
 
 Then open http://localhost:8765. Refresh the page to see your changes. The local server serves the app from `/`;
 the live site is in a subfolder (`/chi27dxc/`), so check the GitHub Pages link once after publishing.
+The server only answers to `localhost` and `127.0.0.1`. The iOS Simulator works as is; for the Android emulator, run
+`adb reverse tcp:8765 tcp:8765` and open http://localhost:8765 in it (its own `10.0.2.2` address is refused on purpose).
 
 ## Files
 
@@ -162,7 +167,7 @@ the live site is in a subfolder (`/chi27dxc/`), so check the GitHub Pages link o
 
 After changing any colour, run `node scripts/check_contrast.js`; it exits with an error if a pair fails WCAG AA.
 
-**Every deploy:** bump `CACHE` in `sw.js` (`chimo-v4` → `chimo-v5`), so phones swap the whole saved copy at once
+**Every deploy:** bump the number in `CACHE` in `sw.js` (e.g. `chimo-v6` → `chimo-v7`), so phones swap the whole saved copy at once
 instead of mixing old and new files. When you add a file the app needs offline (a new data file, image or font),
 also add it to `CORE`. Floor maps listed in the programme are picked up on their own. Only caches named `chimo-…` are
 ever deleted, so other apps on the same GitHub Pages domain keep theirs.
@@ -228,7 +233,7 @@ Never run `--dev` on a shared or public server.
 
 ## Contributing
 
-You need [Git](https://git-scm.com/) and [Node.js](https://nodejs.org/) (no install step, no dependencies):
+You need [Git](https://git-scm.com/) and [Node.js](https://nodejs.org/) 18 or newer (no install step, no dependencies):
 
 ```
 git clone https://github.com/graptis-ho/chi27dxc.git

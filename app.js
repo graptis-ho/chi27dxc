@@ -169,18 +169,20 @@
     state.seen = { abstract: s.abstract === true, words: Number.isInteger(s.words) && s.words > 0 ? Math.min(s.words, 99) : 0, types, sign: s.sign === true, ice: s.ice === true };
     state.bingo = (Array.isArray(state.bingo) ? state.bingo : []).filter((k, i, a) => BINGO.some((b) => b.id === k && !b.auto) && a.indexOf(k) === i);
     state.catchUp = (Array.isArray(state.catchUp) ? state.catchUp : []).filter((id, i, a) => Number.isInteger(id) && data.contents[id] && a.indexOf(id) === i);
+    // Times must be real dates (|t| ≤ 8.64e15 ms): a garbled or hostile progress code with 1e300 would make every time() throw.
+    const okTime = (x) => Number.isFinite(x) && Math.abs(x) <= 8.64e15;
     const b = state.brk;
-    if (!b || b.v !== 1 || !Number.isFinite(b.from) || !Number.isFinite(b.until) || b.until <= b.from) state.brk = null;
+    if (!b || b.v !== 1 || !okTime(b.from) || !okTime(b.until) || b.until <= b.from) state.brk = null;
     state.navCollapsed = state.navCollapsed === true;
     if (state.firstTimer !== true && state.firstTimer !== false) state.firstTimer = null;
     state.quizDone = state.quizDone === true;
     state.ribbonsSeen = (Array.isArray(state.ribbonsSeen) ? state.ribbonsSeen : []).filter((n, i, a) => typeof n === 'string' && a.indexOf(n) === i);
-    state.learnSeen = state.learnSeen === true || state.quizDone; // played Myth or Fact = has been to CHI 101
+    state.learnSeen = state.learnSeen === true; // set by opening CHI 101 only: the onboarding quiz doesn't count
     state.quizBest = Number.isInteger(state.quizBest) && state.quizBest >= 0 && state.quizBest <= CULTURE.length ? state.quizBest : 0;
     state.journeyAt = Number.isInteger(state.journeyAt) && state.journeyAt >= 0 && state.journeyAt <= JOURNEY.length ? state.journeyAt : 0;
     if (!Object.prototype.hasOwnProperty.call(SOCIAL, state.social)) state.social = 'open'; // not Object.hasOwn: iOS 15.0–15.3
     const d = state.demo;
-    if (!d || !Number.isFinite(d.at) || !Number.isFinite(d.setAt)) state.demo = null;
+    if (!d || !okTime(d.at) || !okTime(d.setAt)) state.demo = null;
   }
 
   let data, groups, byId, vocabIndex, profile;
@@ -703,6 +705,10 @@
     if (opts.keepFocus) {
       const el = findKey(keep, main);
       if (el) el.focus({ preventScroll: true });
+      else if (keep) { // the focused control is gone (e.g. "Add to my plan" became part of the plan): don't drop to the page
+        const h = (opts.focusFallback && main.querySelector(opts.focusFallback)) || main.querySelector('h2');
+        if (h) { if (!h.matches('a, button, input, select, textarea')) h.tabIndex = -1; h.focus({ preventScroll: true }); }
+      }
       return;
     }
     // Focus goes to the first visible heading (what the page is saying now); the hidden h1 only if there is none.
@@ -1115,7 +1121,7 @@
     main.innerHTML = `
       ${chimoSays(bubble, false, mood)}
       ${dots}
-      <article class="card quiz-card${answered ? ' flipped' : ''}" aria-labelledby="quiz-q">
+      <article class="card quiz-card${answered ? ' flipped' : ''}" aria-labelledby="quiz-q" tabindex="-1">
         <p class="quiz-kicker">${answered ? (c.fact ? 'Fact' : 'Myth') : 'True or not?'}</p>
         <p class="quiz-q" id="quiz-q">“${esc(c.q)}”</p>
         ${answered ? `<p class="quiz-a" id="quiz-verdict"><span aria-hidden="true">${right ? '✅' : '💡'}</span> ${right ? '<span class="sr-only">Right. </span>' : '<span class="sr-only">Not quite. </span>'}${esc(c.a)}</p>` : ''}
@@ -1193,8 +1199,12 @@
 
   function renderFeed() {
     if (!current || !byId.has(current.id) || state.liked.includes(current.id) || state.disliked.includes(current.id)) current = pickNext();
+    // Undo lasts while the card that came after the choice is shown (or the "that's everything" page after the last one).
+    if (lastRate && lastRate.fresh) { lastRate.fresh = false; lastRate.next = current ? current.id : null; }
+    const undo = canUndo() ? ` <button type="button" class="link undo" data-act="undo-rate">Undo<span class="sr-only">: bring back ${esc(byId.get(lastRate.id).name)}</span></button>` : '';
     if (!current) {
-      main.innerHTML = chimoSays('<h2>That\'s everything.</h2><p>You went through the whole programme. Even I never managed that.</p>');
+      said = ''; saidMood = ''; // or the last remark would turn up on a card that comes back later
+      main.innerHTML = chimoSays(`<h2>That's everything.</h2><p>You went through the whole programme. Even I never managed that.${undo}</p>`);
       return;
     }
     const g = byId.get(current.id);
@@ -1204,15 +1214,11 @@
       : 'Here\'s one I think you\'d like.');
     const mood = saidMood || (current.lucky ? 'wow' : '');
     said = ''; saidMood = '';
-    // Undo, right after a choice only (not when you come back to Discover later).
-    const undo = lastRate && lastRate.fresh && byId.has(lastRate.id)
-      ? ` <button type="button" class="link undo" data-act="undo-rate">Undo<span class="sr-only">: bring back ${esc(byId.get(lastRate.id).name)}</span></button>` : '';
-    if (lastRate && lastRate.fresh) { lastRate.fresh = false; lastRate.next = current.id; } // Undo lasts while this card is shown
     main.innerHTML = `
       ${nowStripHtml()}
       ${journeyLineHtml()}
       ${chimoSays(`<p>${intro}${undo}</p>`, false, mood)}
-      <article class="card${current.lucky ? ' lucky' : ''}" aria-labelledby="card-title">
+      <article class="card${current.lucky ? ' lucky' : ''}" aria-labelledby="card-title" tabindex="-1">
         <div class="meta">${tag(g.type)}${factsHtml(g)}</div>
         <h2 id="card-title">${esc(g.name)}</h2>
         <div class="why">
@@ -1303,7 +1309,8 @@
     const bySession = sessions.map((s) => cand.filter((x) => x.s === s));
     let best = null;
     const consider = (list, hops) => {
-      const total = list.reduce((sum, x) => sum + x.score, 0) - hops * HOP_COST;
+      // Weighted by time (in 15-minute talk units), so a session with more, shorter talks doesn't win just for that.
+      const total = list.reduce((sum, x) => sum + x.score * (x.end - x.start) / 900000, 0) - hops * HOP_COST;
       if (!best || total > best.total) best = { total, list };
     };
     bySession.forEach((a) => consider(a, 0));
@@ -1650,7 +1657,7 @@
       ? `<p class="small">Clashes with: ${stop.others.map((o) => esc(o.name)).join('; ')}. I picked the better match.</p>`
       : '';
     const remove = [s, ...stop.others].map((o) =>
-      `<button class="remove" data-remove="${o.gid}">Remove<span class="sr-only"> ${esc(o.name)}</span>${stop.others.length ? ` “${esc(o.name)}”` : ''}</button>`).join(' ');
+      `<button class="remove" data-remove="${o.gid}">Remove${stop.others.length ? ` “${esc(o.name)}”` : `<span class="sr-only"> ${esc(o.name)}</span>`}</button>`).join(' ');
     return `<li class="stop${onBreak ? ' on-break' : ''}">
       <div class="door t-${cls}" aria-hidden="true"><span class="door-room${roomShort(s.room).length > 6 ? ' long' : ''}">${esc(roomShort(s.room))}</span><span class="door-floor">${esc(floorShort(s.floor))}</span></div>
       <div class="stop-body">
@@ -1795,8 +1802,9 @@
     loadPositions();
   });
 
-  function showMap(floor, room) {
-    const opener = document.activeElement, openerKey = opener && opener !== document.body ? keyOf(opener) : null;
+  // from: the button that was pressed (Safari doesn't focus a button on click or tap, so activeElement may be <body>).
+  function showMap(floor, room, from) {
+    const opener = from || document.activeElement, openerKey = opener && opener !== document.body ? keyOf(opener) : null;
     loadPositions().then(() => openMap(floor, room, opener, openerKey));
   }
 
@@ -2086,7 +2094,7 @@
   function readHi(text) {
     const src = text === undefined ? location.hash : String(text).trim();
     // v1 links (before flags) still work.
-    const m = /[#&]hi=(v1~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*|v2~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*~[flr]{0,3})(?=\s|$)/.exec(src); // a pasted link may have more text after it
+    const m = /[#&]hi=(v1~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*|v2~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*~[flr]{0,3})(?=[\s.,;:!?)\]>"']|$)/.exec(src); // a pasted link may have more text, or a full stop, after it
     if (!m) return null;
     const [ver, uid, h, topics, likes, flags = ''] = m[1].split('~');
     const old = ver === 'v1'; // a v1 code says nothing about first CHI or mood: null = unknown
@@ -2095,8 +2103,8 @@
       uid, herd: Number(h) < TOPICS.length ? Number(h) : 0, // same fallback as herd()
       firstTimer: old ? null : flags.includes('f'),
       social: old ? null : flags.includes('r') ? 'recharge' : flags.includes('l') ? 'listen' : 'open',
-      topics: [...topics].map((c) => parseInt(c, 36)).filter((i) => i >= 0 && i < TOPICS.length),
-      likes: likes ? likes.split('.').map((x) => parseInt(x, 36)).filter((id) => byId.has(id)) : [],
+      topics: [...new Set([...topics].map((c) => parseInt(c, 36)))].filter((i) => i >= 0 && i < TOPICS.length),
+      likes: likes ? [...new Set(likes.split('.').map((x) => parseInt(x, 36)))].filter((id) => byId.has(id)) : [],
     };
   }
 
@@ -2216,10 +2224,13 @@
   // A pasted code that doesn't check out: the message is tied to the field (aria-describedby), marked invalid,
   // said out loud, and focus goes back to the field to try again.
   function fieldError(field, msg, text) {
-    msg.textContent = text;
-    field.setAttribute('aria-invalid', 'true');
-    field.addEventListener('input', () => { field.removeAttribute('aria-invalid'); msg.textContent = ''; }, { once: true });
-    announce(text);
+    // Said once, by the message's own status region: emptied first, so the same error tried twice is said again.
+    msg.textContent = '';
+    setTimeout(() => { msg.textContent = text; }, 50);
+    if (field.getAttribute('aria-invalid') !== 'true') {
+      field.setAttribute('aria-invalid', 'true');
+      field.addEventListener('input', () => { field.removeAttribute('aria-invalid'); msg.textContent = ''; }, { once: true });
+    }
     field.focus();
   }
 
@@ -2244,19 +2255,23 @@
     $('#plan-count').innerHTML = `<span class="sr-only">, </span>${state.liked.length}<span class="sr-only"> saved</span>`;
     announce(`Saved to your plan: ${byId.get(id).name}`);
     checkJourney(); checkRibbons();
-    if (view === 'plan') show('plan', { keepFocus: true });
+    if (view === 'plan') show('plan', { keepFocus: true, focusFallback: '#break-h' }); // the rejoin card it was on
   }
 
   function copyLink(btn) {
     const link = myLink();
     const done = () => { btn.textContent = 'Link copied'; announce('Handshake link copied'); setTimeout(() => { btn.textContent = 'Copy my handshake link'; }, 2500); };
     const touch = navigator.maxTouchPoints > 0;
-    if (touch && navigator.share) navigator.share({ title: 'CHImo handshake', url: link }).catch(() => {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, () => prompt('Copy this link:', link));
-    else prompt('Copy this link:', link);
+    const copy = () => {
+      if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, () => prompt('Copy this link:', link));
+      else prompt('Copy this link:', link);
+    };
+    // Closing the share sheet is fine; a share that fails for another reason falls back to copying.
+    if (touch && navigator.share) navigator.share({ title: 'CHImo handshake', url: link }).catch((e) => { if (e && e.name !== 'AbortError') copy(); });
+    else copy();
   }
 
-  function showSign() {
+  function showSign(from) {
     const h = myHerd();
     let dlg = document.querySelector('#sign-dialog');
     if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'sign-dialog'; dlg.setAttribute('aria-labelledby', 'sign-h'); document.body.appendChild(dlg); }
@@ -2269,8 +2284,16 @@
       <p class="sign-line"><span aria-hidden="true">${SOCIAL[state.social].icon}</span> ${SOCIAL[state.social].sign}</p>
       <form method="dialog"><button class="btn" style="width:100%">Put the sign down</button></form>
     </div>`;
-    if (dlg.showModal) dlg.showModal();
-    if (!state.seen.sign) { state.seen.sign = true; save(); checkJourney(); } // a journey step
+    if (dlg.showModal) {
+      dlg.showModal();
+      // Back to the button that showed the sign (Safari wouldn't, as a tap doesn't focus it).
+      if (from) dlg.addEventListener('close', () => { if (from.isConnected) from.focus(); }, { once: true });
+    }
+    if (!state.seen.sign) {
+      state.seen.sign = true; save();
+      // A journey step: say so once the sign is put down, not behind it (the page under an open dialog is inert).
+      if (dlg.open) dlg.addEventListener('close', checkJourney, { once: true }); else checkJourney();
+    }
   }
 
   // Ribbons, as worn under the name badge at CHI. Everyone starts with one.
@@ -2280,11 +2303,11 @@
     : ['', 'You showed up. That is the hard part.', true, '', 'First-timer', '#fdeeb8', '#6b4d00']);
   const ribbon = (m) => `<li class="ribbon" style="background:${m[5]};color:${m[6]}">${esc(m[4])}<span class="sr-only">: ${esc(m[1])}</span></li>`;
 
-  function badgeHtml(quiet) {
+  function badgeHtml() {
     const h = myHerd();
     const all = [starter(), ...missionList()];
     const earned = all.filter((m) => m[2]), todo = all.filter((m) => !m[2]);
-    return `<section class="card badge-card${quiet ? ' quiet' : ''}" id="badge-card" aria-labelledby="badge-h">
+    return `<section class="card badge-card" id="badge-card" aria-labelledby="badge-h">
       <h3 id="badge-h">Ribbons</h3>
       <p class="small">Every mission earns a ribbon, like the ones people wear under their badge at CHI. ${earned.length} of ${all.length} so far.</p>
       <div class="badge-face">${CHIMO}</div>
@@ -2460,7 +2483,9 @@
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: 'My CHI postcard', text: 'Greetings from CHI, with CHImo' });
       } else { busy(btn, false); return savePostcard(btn); }
-    } catch (e) { /* closed the share sheet */ }
+    } catch (e) { // closed the share sheet: fine. Anything else: save the image instead of doing nothing.
+      if (e && e.name !== 'AbortError') { busy(btn, false); return savePostcard(btn); }
+    }
     busy(btn, false);
   }
 
@@ -2480,7 +2505,7 @@
     if (toast) toast.hidden = true;   // the ribbon is right here, no need to announce it on top
     main.innerHTML = `
       ${chimoSays(`<h2>Your badge</h2><p><span id="mission-count">${n}</span> of ${all} ribbons. Wear them with pride.</p>`)}
-      ${badgeHtml(false)}
+      ${badgeHtml()}
       ${postcardHtml()}
       ${moveCardHtml()}
       <section class="card calm-card" aria-label="Settings">${calmHtml()}</section>
@@ -2820,7 +2845,11 @@
     if (!trends) {
       main.innerHTML = chimoSays('<h2>Topic time machine</h2><p>Hold on, I\'m dusting off four years of programmes…</p>');
       loadTrends().then(() => { if (view === 'trends') show('trends'); }, (err) => {
-        if (view === 'trends') main.innerHTML = `<h1 class="sr-only">Trends</h1>` + chimoSays(`<h2>I'm lost in time.</h2><p>${esc(err.message)}</p>`);
+        if (view !== 'trends') return;
+        main.innerHTML = `<h1 class="sr-only">Trends</h1>` + chimoSays(`<h2>I'm lost in time.</h2><p>${esc(err instanceof TypeError // no network: "Failed to fetch" / "Load failed" means nothing to people
+          ? 'I can\'t reach the trend data right now. Come back to Trends when you\'re online.' : err.message)}</p>`);
+        const h = main.querySelector('h2'); // the heading that had focus was just replaced
+        if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
       });
       return;
     }
@@ -2912,7 +2941,8 @@
 
   // Undo is for the choice you just made: only while the card that came after it is still on screen
   // (not after "Surprise me" or another choice).
-  const canUndo = () => !!(lastRate && current && lastRate.next === current.id && byId.has(lastRate.id));
+  const canUndo = () => !!(lastRate && byId.has(lastRate.id) && lastRate.next !== undefined
+    && (current ? lastRate.next === current.id : lastRate.next === null));
   // Put the last rated session back on the card, as if it had never been rated.
   function undoRate() {
     const r = lastRate;
@@ -2966,7 +2996,10 @@
     if (!b) return '';
     const t = now();
     if (t >= b.until) {
-      const r = breakRejoin(b, planStops().stops);
+      const stops = planStops().stops;
+      let r = breakRejoin(b, stops);
+      // The clock went past the planned rejoin time (a phone woken late, "+15 min"): rejoin from now instead.
+      if (r.slot && r.at < t) r = findRejoin({ stops, t, until: t, prefs: state.prefs });
       state.brk = null; save();
       notice = { title: 'Break\'s over', r, ended: true, at: t };
       return r.slot ? `Break's over. Head to ${r.slot.stop.s.room || 'your next room'} for ${time(r.at)}.` : 'Break\'s over. Nothing else on your plan today.';
@@ -2980,7 +3013,7 @@
     const msg = checkBreak();
     if (msg) {
       announce(msg);
-      if (view === 'plan') show('plan', { keepFocus: true }); else { renderBanner(); renderDemoBadge(); }
+      if (view === 'plan') show('plan', { keepFocus: true, focusFallback: '#back-h' }); else { renderBanner(); renderDemoBadge(); }
     }
     const el = document.getElementById('demo-now');
     if (el) el.textContent = nowLabel();
@@ -3062,11 +3095,13 @@
       main.querySelector('[data-act="topics-done"]').disabled = !state.topics.length;
       return save();
     }
-    if (t.dataset.map) return showMap(Number(t.dataset.map), t.dataset.room);
+    if (t.dataset.map) return showMap(Number(t.dataset.map), t.dataset.room, t);
     if (t.dataset.remove) {
-      state.liked = state.liked.filter((id) => id !== Number(t.dataset.remove));
+      const id = Number(t.dataset.remove);
+      state.liked = state.liked.filter((x) => x !== id);
       save(); buildProfile();
-      return show('plan');
+      show('plan', { keepFocus: true }); // the button is gone: focus goes to a heading on the plan, not the top of the page
+      return announce(`Removed from your plan: ${byId.has(id) ? byId.get(id).name : 'session'}`);
     }
     if (t.id === 'reset') {
       // Two taps instead of a browser dialog (those are blocked in some embedded browsers).
@@ -3139,7 +3174,7 @@
         break;
       }
       case 'topics-done': state.onboarded = true; save(); buildProfile(); current = null; show(pendingHi ? 'hi' : 'feed'); break;
-      case 'sign': showSign(); break;
+      case 'sign': showSign(t); break;
       case 'copy-link': copyLink(t); break;
       case 'copy-their-link': {
         const link = `${location.origin}${location.pathname}#hi=${t.dataset.code}`;
@@ -3164,7 +3199,11 @@
       case 'like': rate(true); break;
       case 'dislike': rate(false); break;
       case 'undo-rate': undoRate(); break;
-      case 'lucky': { const pick = pickLucky(); if (pick) { current = pick; show('feed'); } break; }
+      case 'lucky': {
+        const pick = pickLucky();
+        if (pick) { current = pick; show('feed'); } else announce('That\'s the last one I have. Rate this one, and I\'ll go looking for more.');
+        break;
+      }
       case 'break-open': {
         breakOpen = t.getAttribute('aria-expanded') !== 'true';
         t.setAttribute('aria-expanded', breakOpen);
@@ -3234,7 +3273,7 @@
     const t = e.target instanceof Element ? e.target : null;
     if (t && t.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])')) return;
     // Undo needs Ctrl or ⌘ (Ctrl+Z / ⌘Z), so a stray key or a voice command can't trigger it (WCAG 2.1.4).
-    if (view === 'feed' && (e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) {
+    if (view === 'feed' && (e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z' || e.code === 'KeyZ')) { // KeyZ: Greek and other layouts
       if (canUndo()) { e.preventDefault(); undoRate(); }
       return;
     }

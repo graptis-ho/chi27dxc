@@ -28,7 +28,12 @@ Contributors: update it in the same change as any feature it describes.
   so screen-reader users hear where they are. Every page has one `<h1>` with its name (hidden on screen, where CHImo's
   speech bubble or the card says it), and the visible headings follow it as `<h2>` and `<h3>`.
 - When a timer refreshes the page (live clock, break banner, the sidebar's "Now" card and herds, the "Right now" strip),
-  focus stays on the control you were using. Closing the floor map returns focus to the button that opened it.
+  focus stays on the control you were using. Closing the floor map or the herd sign returns focus to the button that opened it,
+  also in Safari (where a tap doesn't focus the button). Removing a session from the plan is read out ("Removed from your plan: …")
+  and focus moves to the plan's heading; when two sessions clash, each "Remove" button names its session once.
+  If Trends can't load (offline on the first visit), focus moves to the message that says so.
+- "Surprise me" with nothing left to suggest says so out loud instead of doing nothing, and a share that fails
+  (not one you cancel) falls back to saving the image or copying the link.
 - Short updates (link copied, break started, ribbon earned) are read out through a polite live region. Updates that happen
   at the same moment ("Saved", then "New ribbon") are read together, so one never cuts off the other.
 - Lists are real lists, also in Safari and VoiceOver (which otherwise drop list semantics when the bullets are hidden): `role="list"`
@@ -73,7 +78,8 @@ Contributors: update it in the same change as any feature it describes.
   (each tab keeps its name for screen readers), CHImo moves above his speech bubble, and long words wrap.
 - CHI Bingo squares on narrow phones show whole words instead of hyphenating every line.
 - Colour is never the only signal: herds have a symbol as well as a colour, saved/done states also show text, and ticked Bingo squares show a ✓.
-- Contrast meets WCAG AA and is checked by `node scripts/check_contrast.js`: text ≥ 4.5:1, control borders and focus rings ≥ 3:1. That covers the theme colours, all 17 herd colours, every ribbon and every session-type tag. The focus ring is blue on light surfaces, gold on navy ones, and takes the text colour on a herd sign.
+- Contrast meets WCAG AA and is checked by `node scripts/check_contrast.js`: text ≥ 4.5:1, control borders and focus rings ≥ 3:1. That covers the theme colours, the 8 herd colour pairs (each of the 17 herds also has its own symbol), every ribbon, every session-type tag and the frosted tab bar over white and black content. Small text on coloured doors and herd buttons is
+  drawn at full opacity (90% would drop some of it just under 4.5:1). The focus ring is blue on light surfaces, gold on navy ones, and takes the text colour on a herd sign.
 - Unselected chips have a visible border (≥ 3:1), so you can see they are buttons.
 - The page background is plain, so no text sits on a pattern.
 - Dark mode follows the system setting (`prefers-color-scheme`), and every theme pair is checked in light and in dark.
@@ -84,12 +90,14 @@ Contributors: update it in the same change as any feature it describes.
   "New" on the CHI 101 tab is a dot on phones, so it never covers the next tab.
 - The tab bar and header respect the phone's safe areas (`viewport-fit=cover` + `env(safe-area-inset-*)`): the bar sits above
   the home indicator and its first and last labels stay clear of rounded screen corners, also as a Home Screen app.
+  Large iPhones in landscape get the sidebar layout, and it moves clear of the notch or Dynamic Island and the home indicator too.
   On phones the tab bar is a floating card with a gap around it, so it's never mistaken for part of the browser's own toolbar.
   It is lightly frosted (88% colour + blur): its labels still meet AA (≥ 4.75:1) over any content, white or black, in light and
   dark. With "Increase Contrast" turned on (`prefers-contrast: more`), or in browsers without blur, the bar is solid.
   It also asks for "Reduce Transparency" (`prefers-reduced-transparency`), which Chrome supports; Safari may not report it yet.
 - **Windows High Contrast** (forced colours): switches, the current tab, selected chips and ticked Bingo squares get a system
-  outline or colour, since their usual fill disappears there.
+  outline or colour, since their usual fill disappears there; when they have keyboard focus, a thicker ring in the text colour
+  shows it. Progress dots, the "new" dot, the match and journey bars keep a system colour, and the QR code stays black on white.
 - Expandable parts ("Read more", "Plan B", meetups by day) show an arrow that turns when they open, in every browser.
 
 ### Inclusive by design
