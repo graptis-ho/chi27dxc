@@ -200,18 +200,32 @@
   const $ = (sel) => document.querySelector(sel);
   const main = $('#main');
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  // A line icon from icons.js (Lucide), 1em, in the text colour. Decorative by default; with a label it is announced.
+  // An icon from icons.js (Phosphor duotone), 1em, in the text colour, decorative (hidden from screen readers).
+  // Its light layer (.t) takes a CHImo colour from styles.css; tint overrides that colour, alpha its strength (solid: full).
+  // states: also carry the filled shape, which styles.css shows instead while the chip around it is pressed.
   // An unknown name draws nothing, so a typo never breaks a page.
-  const ICONS = window.CHIMO_ICONS || {};
-  const icon = (name, label) => (ICONS[name]
-    ? `<svg class="i i-${name}" viewBox="0 0 24 24" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'} focusable="false">${ICONS[name]}</svg>`
-    : '');
+  const ICONS = window.CHIMO_ICONS || { d: {}, f: {} };
+  const icon = (name, o = {}) => {
+    const d = ICONS.d[name];
+    if (!d) return '';
+    const f = o.states && ICONS.f[name];
+    const alpha = o.solid ? 1 : o.alpha;
+    const style = o.tint ? ` style="--tint:${o.tint}${alpha ? `;--t-alpha:${alpha}` : ''}"` : '';
+    return `<svg class="i i-${name}" viewBox="0 0 256 256" aria-hidden="true" focusable="false"${style}>${f ? `<g class="w-d">${d}</g><g class="w-f">${f}</g>` : d}</svg>`;
+  };
   // The same icon inside a stand-alone SVG (the postcard image), where the page's CSS doesn't reach.
-  const iconAt = (name, x, y, size, color) => (ICONS[name]
-    ? `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`
+  const iconAt = (name, x, y, size, color, tint) => (ICONS.d[name]
+    ? `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 256 256" fill="${color}">${ICONS.d[name].replace(/class="t"/g, `fill="${tint || color}" opacity="${tint ? 0.45 : 0.2}"`)}</svg>`
     : '');
-  // "Today I'm…": a plain green dot for "Open to chat", a line icon for the others.
-  const moodIcon = (m) => (m.icon ? icon(m.icon) : '<span class="dot-open"></span>');
+  // "Today I'm…": a plain green dot for "Open to chat", an icon for the others (filled while pressed).
+  const moodIcon = (m) => (m.icon ? icon(m.icon, { states: true }) : '<span class="dot-open"></span>');
+  // Herd icons inside their coloured circle: the light layer in a lighter shade of the circle's colour, as light as it
+  // can be while the white or navy outline keeps 3:1 against it (WCAG 1.4.11).
+  const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.length === 4 ? h[(i + 1) / 2].repeat(2) : h.slice(i, i + 2), 16));
+  const relLum = (h) => { const [r, g, b] = hexRgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contrast = (a, b) => { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const lighter = (h, k) => `#${hexRgb(h).map((v) => Math.round(v + (255 - v) * k).toString(16).padStart(2, '0')).join('')}`;
+  const herdShade = (bg, fg) => [0.5, 0.4, 0.3, 0.2, 0.12].map((k) => lighter(bg, k)).find((t) => contrast(fg, t) >= 3) || bg;
 
   // ---------- Vectors ----------
 
@@ -894,7 +908,7 @@
       <p class="sb-kicker" id="sb-herds-h">${many ? `My herds (${hs.length})` : 'My herd'}${state.firstTimer ? ` · <span aria-hidden="true">${icon('sprout')}</span> First CHI` : ''}</p>
       <button type="button" class="sb-herd" data-herd="${esc(topicOf(h))}"
         style="background:${h.bg};color:${h.fg}" title="${esc(h.name)}${many ? ', joining at the next break' : ''}">
-        <span class="sb-herd-symbol" aria-hidden="true">${h.symbol}</span><span class="sb-text">${esc(h.name)}${many ? '<span class="sb-going">Joining next break</span>' : ''}</span></button>
+        <span class="sb-herd-symbol" aria-hidden="true">${h.symbolOn}</span><span class="sb-text">${esc(h.name)}${many ? '<span class="sb-going">Joining next break</span>' : ''}</span></button>
       ${many ? `<div class="sb-herd-row">${hs.slice(1).map((x) => `<button type="button" class="sb-herd-chip" data-herd="${esc(topicOf(x))}"
           style="--herd:${x.bg}" title="${esc(x.name)}: join this one at the next break">
           <span aria-hidden="true">${x.symbol}</span><span class="sb-text"><span class="sr-only">Join </span> ${esc(topicOf(x))}<span class="sr-only"> herd at the next break</span></span></button>`).join('')}</div>` : ''}
@@ -2034,7 +2048,8 @@
   function herd(i) {
     if (!TOPICS[i]) i = 0; // a code or saved handshake from a longer topic list
     const look = HERD_LOOK[i % HERD_LOOK.length];
-    return { i, name: `${TOPICS[i][0]} herd`, symbol: icon(look[0]), icon: look[0], bg: look[1], fg: look[2], point: MEET_POINTS[i % MEET_POINTS.length] };
+    // symbol: next to text, the herd colour as a quiet layer. symbolOn: inside the herd colour, a lighter shade of it.
+    return { i, name: `${TOPICS[i][0]} herd`, symbol: icon(look[0], { tint: look[1], alpha: 0.25 }), symbolOn: icon(look[0], { tint: herdShade(look[1], look[2]), solid: true }), icon: look[0], bg: look[1], fg: look[2], point: MEET_POINTS[i % MEET_POINTS.length] };
   }
   // The herd you're joining at the next break (your choice, or your first topic).
   function myHerd() {
@@ -2274,10 +2289,10 @@
     if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'sign-dialog'; dlg.setAttribute('aria-labelledby', 'sign-h'); document.body.appendChild(dlg); }
     dlg.style.background = h.bg; dlg.style.color = h.fg;
     dlg.innerHTML = `<div class="sign">
-      <p class="sign-symbol" aria-hidden="true">${h.symbol}</p>
+      <p class="sign-symbol" aria-hidden="true">${h.symbolOn}</p>
       <h2 id="sign-h">${esc(h.name)}</h2>
       <div class="sign-face">${CHIMO}</div>
-      ${state.firstTimer ? `<p class="sign-first"><span aria-hidden="true">${icon('sprout')}</span> My first CHI</p>` : ''}
+      ${state.firstTimer ? `<p class="sign-first"><span aria-hidden="true">${icon('sprout', { tint: herdShade(h.bg, h.fg), solid: true })}</span> My first CHI</p>` : ''}
       <p class="sign-line"><span aria-hidden="true">${moodIcon(SOCIAL[state.social])}</span> ${SOCIAL[state.social].sign}</p>
       <form method="dialog"><button class="btn" style="width:100%">Put the sign down</button></form>
     </div>`;
@@ -2413,7 +2428,7 @@
       <path d="M380 344 H1040" stroke="#f4b223" stroke-width="12"/>
       ${T(80, 130, 66, '#1b2a4a', 'Greetings from CHI', 'font-weight="800"')}
       ${T(82, 182, 34, '#2167a7', 'Pittsburgh · with CHImo', 'font-weight="700"')}
-      ${state.firstTimer ? `<rect x="80" y="198" width="270" height="50" rx="25" fill="#f4b223"/>${iconAt('sprout', 108, 208, 30, '#1b2a4a')}${T(148, 233, 28, '#1b2a4a', 'My first CHI', 'font-weight="800"')}` : ''}
+      ${state.firstTimer ? `<rect x="80" y="198" width="270" height="50" rx="25" fill="#f4b223"/>${iconAt('sprout', 108, 208, 30, '#1b2a4a', '#1f7a4d')}${T(148, 233, 28, '#1b2a4a', 'My first CHI', 'font-weight="800"')}` : ''}
       ${chimo}
       ${bingoLines().length ? `<g transform="rotate(-6 180 290)"><rect x="80" y="262" width="200" height="58" rx="12" fill="#8a2f00" stroke="#f8dc86" stroke-width="4"/>${T(180, 304, 34, '#f8dc86', 'BINGO!', 'font-weight="900" text-anchor="middle" letter-spacing="4"')}</g>` : ''}
       <rect x="40" y="400" width="1000" height="890" rx="36" fill="#ffffff"/>
@@ -2425,7 +2440,7 @@
       ${(titles.length ? titles.map((s) => `• ${s}`) : ['Still exploring. That\'s CHI too.']).map((l, i) => T(90, 868 + i * 46, 31, '#1b2a4a', l)).join('')}
       ${T(90, 1060, 26, '#56607a', 'MY DONKEY HERD', 'font-weight="800" letter-spacing="3"')}
       ${donkeys}
-      ${iconAt(f.herd.icon, 90, 1232, 32, '#1b2a4a')}${T(134, 1258, 30, '#1b2a4a', f.herd.name, 'font-weight="700"')}
+      ${iconAt(f.herd.icon, 90, 1232, 32, '#1b2a4a', f.herd.bg)}${T(134, 1258, 30, '#1b2a4a', f.herd.name, 'font-weight="700"')}
       ${T(540, 1326, 24, '#c9dcf5', 'Made with CHImo on my phone · nothing uploaded', 'text-anchor="middle"')}
     </svg>`;
   }
@@ -2544,7 +2559,7 @@
 
       <section class="card meet-hero" aria-labelledby="herd-h">
         ${others.length ? `<p class="kicker">Joining at the next break · ${hs.length} herds</p>` : ''}
-        <div class="herd-badge" style="background:${h.bg};color:${h.fg}"><span class="herd-symbol" aria-hidden="true">${h.symbol}</span><span id="herd-h">${esc(h.name)}</span></div>
+        <div class="herd-badge" style="background:${h.bg};color:${h.fg}"><span class="herd-symbol" aria-hidden="true">${h.symbolOn}</span><span id="herd-h">${esc(h.name)}</span></div>
         ${next ? `<p class="next-meet"><span class="kicker">${next.at <= t ? 'Meeting now' : 'Next meetup'}</span>
             <strong>${next.at <= t ? `until ${time(next.until)}` : esc(relTime(next.at, t))}</strong> · ${esc(h.point)}</p>
           <button class="chip" data-going="${next.key}" aria-pressed="${state.going.includes(next.key)}">I'll be there<span class="sr-only">: next meetup, ${time(next.at)}</span></button>
@@ -2552,7 +2567,7 @@
           ${others.length ? `<div class="other-herds">
             <p class="kicker" id="oh-h">Your other herds meet at the same time</p>
             <ul role="list" aria-labelledby="oh-h">${others.map((x) => `<li>
-              <span class="oh-dot" style="background:${x.bg};color:${x.fg}" aria-hidden="true">${x.symbol}</span>
+              <span class="oh-dot" style="background:${x.bg};color:${x.fg}" aria-hidden="true">${x.symbolOn}</span>
               <span class="oh-text"><strong>${esc(topicOf(x))}</strong><span class="small"> · ${esc(x.point)}${x.point === h.point ? ', right next to yours' : ''}</span></span>
               <button class="btn small-btn" data-herd="${esc(topicOf(x))}">Join this one<span class="sr-only"> instead: ${esc(x.name)}</span></button></li>`).join('')}</ul>
           </div>` : ''}
@@ -2564,7 +2579,7 @@
         </div>
         <p class="kicker" id="mood-h">Today I'm…</p>
         <div class="topics social-pick" role="group" aria-labelledby="mood-h">${socialChips('meet')}
-          <button class="chip" data-act="first-toggle" aria-pressed="${state.firstTimer === true}"><span aria-hidden="true">${icon('sprout')}</span> My first CHI</button></div>
+          <button class="chip" data-act="first-toggle" aria-pressed="${state.firstTimer === true}"><span aria-hidden="true">${icon('sprout', { states: true })}</span> My first CHI</button></div>
         <p class="small">Shown on your sign and in your code, so people know how to approach you.</p>
       </section>
 
@@ -2703,7 +2718,7 @@
       <section class="card">
         <div class="donkey-join${isNew ? ' new' : ''}">${donkeySvg(v)}
           <p><strong>${esc(v.name)}</strong><br><span class="small">A plush donkey with ${ACC_NAMES[v.accessory]}, from the ${esc(them.name)}</span></p></div>
-        <div class="herd-badge" style="background:${them.bg};color:${them.fg}"><span class="herd-symbol" aria-hidden="true">${them.symbol}</span><span>They are in the ${esc(them.name)}</span></div>
+        <div class="herd-badge" style="background:${them.bg};color:${them.fg}"><span class="herd-symbol" aria-hidden="true">${them.symbolOn}</span><span>They are in the ${esc(them.name)}</span></div>
         ${theirMood ? `<p class="their-status"><span aria-hidden="true">${moodIcon(theirMood)}</span> ${theirMood.label}${hi.firstTimer ? ` · <span aria-hidden="true">${icon('sprout')}</span> First CHI` : ''}</p>` : ''}
         ${moodTip ? `<p class="small">${moodTip}</p>` : ''}
         <h3>In common</h3>

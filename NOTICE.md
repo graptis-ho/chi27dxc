@@ -10,7 +10,7 @@ Everything else keeps its own licence:
 | `data/topics.json` | MIT, like the code | Our own topic list and seed words. |
 | `assets/fonts/` | [SIL Open Font License 1.1](assets/fonts/OFL.txt) | Atkinson Hyperlegible Next, Braille Institute |
 | `vendor/qrcode.js` | [MIT](vendor/LICENSE-qrcode.txt) | qrcode-generator, © 2009 Kazuhiko Arase |
-| `icons.js` (the icon shapes) | [ISC](vendor/LICENSE-lucide.txt) | [Lucide](https://lucide.dev) v1.86.0, © Lucide Icons and Contributors (some icons derived from Feather, MIT, © Cole Bemis) |
+| `icons.js` and the sidebar icons in `index.html` (the icon shapes) | [MIT](vendor/LICENSE-phosphor.txt) | [Phosphor Icons](https://phosphoricons.com) v2.1.1, © 2023 Phosphor Icons |
 | `assets/chi26-logo.webp`, `assets/chi27-logo.png`, the CHImo mascot | Not covered by our licences | The CHI logos and the CHImo mascot belong to their owners (ACM and the CHI conference). They are used here only as part of an entry to the CHI 2027 Digital Experience Competition. |
 
 Because the programme data is NonCommercial and ShareAlike, a copy of this repository that includes `data/` can't be

@@ -219,9 +219,36 @@ main:focus { outline: none; }
 .chip[aria-pressed="true"] { background: var(--selected-bg); border-color: var(--selected-bg); color: var(--selected-ink); }
 .chip[aria-pressed="true"]::before { content: "✓ "; content: "✓ " / ""; } /* seen, not read: the button already says "pressed" */
 
-/* ---------- Line icons (icon() in app.js, shapes in icons.js) ----------
-   Same look as the sidebar icons: outline, stroke 2, round ends, in the text colour, the size of the text. */
-.i { width: 1em; height: 1em; flex: none; vertical-align: -.125em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+/* ---------- Icons (icon() in app.js, Phosphor duotone shapes in icons.js; the sidebar's are in index.html) ----------
+   The outline is the text colour, the size of the text. The light layer (.t) takes a CHImo colour that matches what the
+   icon shows, at --t-alpha. Every outline keeps at least 3:1 against its background and against that layer. */
+:root {
+  --t-gold: #f4b223; --t-coral: #f0605f; --t-pink: #e37bb0; --t-river: #2167a7; --t-green: #1f7a4d; --t-navy: #263f6e;
+  --t-orange: #f07a22; --t-brown: #a0662d; /* brown: coffee only */
+  --t-alpha: .45;
+}
+@media (prefers-color-scheme: dark) {
+  /* navy can't show on the dark navy surfaces, so river blue stands in; green and river use the dark theme's values */
+  :root { --t-river: #7fb2e5; --t-green: #2a9160; --t-navy: #7fb2e5; --t-brown: #c48f4c; --t-alpha: .55; }
+}
+.i { width: 1em; height: 1em; flex: none; vertical-align: -.125em; fill: currentColor; overflow: visible; }
+.i .t { fill: var(--tint, currentColor); opacity: var(--t-alpha); }
+.i-sprout, .i-leaf, .i-clover, .i-check, .i-circle-check, .i-nav-learn { --tint: var(--t-green); }
+.i-heart, .i-x, .i-nav-meet { --tint: var(--t-coral); }
+.i-lightbulb, .i-party-popper, .i-wand-sparkles, .i-nav-plan, .i-nav-badge { --tint: var(--t-gold); }
+.i-sailboat, .i-share, .i-nav-feed, .i-nav-trends { --tint: var(--t-river); }
+.i-footprints, .i-pause, .i-arrow-left, .i-arrow-up, .i-arrow-down, .i-arrow-right, .i-collapse { --tint: var(--t-navy); }
+.i-ear { --tint: var(--t-pink); }
+.i-battery-low { --tint: var(--t-orange); }
+.i-coffee { --tint: var(--t-brown); }
+/* Where the outline is muted grey or a coloured text colour, a quieter layer keeps the outline at 3:1. */
+:where(.tabs, .sb-collapse, .leg, .missing, .btn.no, .small, .bingo-sq.auto, .sb-now) { --t-alpha: .25; }
+/* The phone tab bar is frosted glass: the layer stays very light there. */
+@media (max-width: 899.98px) { .tabs { --t-alpha: .12; } }
+/* The selected tab and a pressed chip show the filled shape instead. */
+.i .w-f { display: none; }
+:is([aria-current="page"], [aria-pressed="true"]) .i .w-f { display: inline; }
+:is([aria-current="page"], [aria-pressed="true"]) .i .w-d { display: none; }
 /* "Open to chat": a plain green dot instead of an icon. */
 .dot-open { display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: var(--green); border: 1px solid currentColor; vertical-align: -.02em; box-sizing: border-box; }
 
@@ -282,7 +309,7 @@ details .abs { color: var(--muted); font-size: .92rem; }
   position: relative; font: inherit; font-weight: 700; cursor: pointer; color: var(--muted);
   background: transparent; border: 0; border-radius: 12px;
 }
-.tabs svg, .sb-collapse svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+.tabs svg, .sb-collapse svg { width: 24px; height: 24px; fill: currentColor; flex: 0 0 auto; }
 .tabs button[aria-current="page"] { color: var(--ink); }
 .count:empty { display: none; }
 .tabs .count {
@@ -622,7 +649,6 @@ dialog { background: var(--surface); color: var(--ink); }
   padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
 .sign h2 { font-size: 2.4rem; margin: 0; }
 .sign-symbol { font-size: 6rem; line-height: 0; margin: 0; }
-.sign-symbol .i { stroke-width: 1.5; }
 .sign-face { width: 130px; background: #fff; border-radius: 50%; padding: 12px; border: 3px solid currentColor; }
 .sign-line { font-size: 1.3rem; font-weight: 700; margin: 4px 0 16px; }
 .sign form { width: 100%; max-width: 320px; }
@@ -1033,6 +1059,7 @@ main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
 /* ---------- Windows High Contrast (forced colours) ---------- */
 /* Backgrounds disappear there, so states shown only by a fill get an outline or a system colour instead. */
 @media (forced-colors: active) {
+  .i .t { display: none; } /* only the outline, in the system's text colour */
   .switch > span { background: CanvasText; }
   .switch[aria-checked="true"] { border-color: Highlight; }
   .switch[aria-checked="true"] > span { background: Highlight; }
