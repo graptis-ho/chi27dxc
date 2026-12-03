@@ -46,9 +46,12 @@ Contributors: update it in the same change as any feature it describes.
 - Tips, glossary explanations, a new icebreaker card and a donkey joining your herd are also read out through the live region. After a Myth or Fact answer, focus moves to the explanation.
 - Tab counters are read with their meaning ("My plan, 6 saved", "Badge, 2 new ribbons", "CHI 101, new"), not as a bare number.
   Badge and CHI 101 only count what's new: the counter clears once you open the page, like a notification.
-- Icons and symbols in buttons, answers and pop-ups (the SVG icons, the ✓ on selected chips and the arrows on
+- Icons in buttons, answers and pop-ups (including the tick on selected chips and the arrow on
   expandable parts) are hidden from screen readers, so a button is read as "Myth", not "x icon, Myth". Where an icon is
   part of a sentence ("a seedling on their herd sign", "the ones with a magic wand tick themselves"), screen readers hear its name instead.
+  An arrow inside a sentence is read as a word: "floor change: 1 to 2", "12% in 2016 to 20% in 2026", rooms "A, then B";
+  the keys in keyboard hints are read by name ("Left arrow", "Command").
+  The interface has no emoji or text symbols (✓, ▸, →): every icon is an SVG, so it looks the same on every phone and never depends on its fonts.
   Icons are drawn in the text colour, so they follow dark mode; in forced colours they keep only their outline, in the system's text colour.
   A Myth or Fact answer starts with "Right." or "Not quite." in words.
 - With the sidebar collapsed to icons, every item keeps its name for screen readers, shows it next to the icon on keyboard focus,
@@ -83,7 +86,7 @@ Contributors: update it in the same change as any feature it describes.
   Layout breakpoints that matter for this are in `em`, so they also follow the browser's text-size setting: the tab bar then shows icons only
   (each tab keeps its name for screen readers), CHImo moves above his speech bubble, and long words wrap.
 - CHI Bingo squares on narrow phones show whole words instead of hyphenating every line.
-- Colour is never the only signal: herds have an icon as well as a colour, saved/done states also show text, and ticked Bingo squares show a ✓.
+- Colour is never the only signal: herds have an icon as well as a colour, saved/done states also show text, and ticked Bingo squares show a tick.
 - Contrast meets WCAG AA and is checked by `node scripts/check_contrast.js`: text ≥ 4.5:1, control borders and focus rings ≥ 3:1. That covers the theme colours, the 9 herd colour pairs (each of the 17 herds also has its own icon), every ribbon, every session-type tag and the frosted tab bar over white and black content. Small text on coloured doors and herd buttons is
   drawn at full opacity (90% would drop some of it just under 4.5:1). The focus ring is blue on light surfaces, gold on navy ones, and takes the text colour on a herd sign.
 - Unselected chips have a visible border (≥ 3:1), so you can see they are buttons.

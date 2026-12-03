@@ -217,7 +217,11 @@ main:focus { outline: none; }
   border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
 }
 .chip[aria-pressed="true"] { background: var(--selected-bg); border-color: var(--selected-bg); color: var(--selected-ink); }
-.chip[aria-pressed="true"]::before { content: "✓ "; content: "✓ " / ""; } /* seen, not read: the button already says "pressed" */
+/* A tick as well as the colour (not colour alone) on pressed chips and ticked Bingo squares: tickMark() in app.js,
+   shown only in that state. Seen, not read: the chip or square already says "pressed" or ": done". */
+.tick { display: none; }
+.chip[aria-pressed="true"] .tick { display: inline; margin-right: .3em; }
+.bingo-sq.on .tick { display: block; font-size: 1.3em; line-height: 1; }
 
 /* ---------- Icons (icon() in app.js, Phosphor duotone shapes in icons.js; the sidebar's are in index.html) ----------
    The outline is the text colour, the size of the text. The light layer (.t) takes a CHImo colour that matches what the
@@ -287,11 +291,13 @@ main:focus { outline: none; }
 .items .au { color: var(--muted); font-size: .88rem; display: block; }
 details { margin-top: 8px; }
 summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
-/* display:flex removes the browser's own open/closed arrow in Chrome and Firefox, so draw one (decorative: the
-   summary already says "collapsed" / "expanded"). Safari keeps its own marker otherwise, so that one is hidden. */
+/* display:flex removes the browser's own open/closed arrow in Chrome and Firefox, so each summary has its own icon,
+   caret() in app.js (decorative: the summary already says "collapsed" / "expanded"), turned down when open.
+   Safari keeps its own marker otherwise, so that one is hidden. */
 summary::-webkit-details-marker { display: none; }
-summary::before { content: "▸"; content: "▸" / ""; flex: 0 0 auto; width: 1.1em; color: var(--muted); }
-details[open] > summary::before { content: "▾"; content: "▾" / ""; }
+.caret { flex: 0 0 auto; width: 1.1em; display: inline-flex; color: var(--muted); }
+.caret .i { width: .8em; height: .8em; }
+details[open] > summary > .caret .i { transform: rotate(90deg); }
 /* "Read more" and "N talks here": a toggle inside a card, drawn like a secondary button so it looks tappable. */
 summary.more {
   display: inline-flex; gap: 2px; min-height: 44px; padding: 6px 16px 6px 12px;
@@ -932,7 +938,6 @@ main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
 
 /* ---------- How social do you feel today? ---------- */
 .social-pick { margin: 10px 0 12px; }
-.social-chip[aria-pressed="true"]::before { content: none; }
 .social-chip[aria-pressed="true"] { font-weight: 800; }
 .first-hint { font-size: .9rem; background: var(--notice-bg); border-radius: var(--radius-sm); padding: 8px 12px; }
 .their-status { font-weight: 700; margin: 12px 0 4px; }
@@ -1058,8 +1063,6 @@ main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
 }
 .bingo-sq.auto { cursor: default; border-style: dashed; color: var(--muted); }
 .bingo-sq.on { background: var(--selected-bg); border-color: var(--selected-bg); color: var(--selected-ink); font-weight: 700; }
-/* A tick as well as the colour (not colour alone). Silent for screen readers: the button says "pressed" / ": done". */
-.bingo-sq.on::before { content: "✓ "; content: "✓ " / ""; }
 .bingo-hit { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: #8a2f00; color: #f8dc86; font-size: .85rem; }
 @media (min-width: 420px) { .bingo-sq { font-size: .8rem; } }
 /* Narrow phones: whole words instead of a hyphen on every line (easier for slow readers and dyslexia). */
