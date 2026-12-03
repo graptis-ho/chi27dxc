@@ -32,6 +32,7 @@ Contributors: update it in the same change as any feature it describes.
   also in Safari (where a tap doesn't focus the button). Removing a session from the plan is read out ("Removed from your plan: …")
   and focus moves to the plan's heading; when two sessions clash, each "Remove" button names its session once.
   If Trends can't load (offline on the first visit), focus moves to the message that says so.
+  A handshake link opened while the floor map or herd sign is open closes it first, so focus lands on the new page, not behind a dialog.
 - "Surprise me" with nothing left to suggest says so out loud instead of doing nothing, and a share that fails
   (not one you cancel) falls back to saving the image or copying the link.
 - Short updates (link copied, break started, ribbon earned) are read out through a polite live region. Updates that happen
@@ -46,7 +47,7 @@ Contributors: update it in the same change as any feature it describes.
   expandable parts) are hidden from screen readers, so a button is read as "Myth", not "person gesturing no, Myth".
   A Myth or Fact answer starts with "Right." or "Not quite." in words.
 - With the sidebar collapsed to icons, every item keeps its name for screen readers, shows it next to the icon on keyboard focus,
-  and as a tooltip on hover; Escape hides it. The sidebar still scrolls when it doesn't fit (short laptop screens, large zoom).
+  and as a tooltip on hover; Escape hides it. (The herd button's tip reads "… herd, Joining next break", with a pause between the two.) The sidebar still scrolls when it doesn't fit (short laptop screens, large zoom).
 - In Discover, the "match" bar is decorative; the same number is written next to it ("In the top 8% of sessions for your interests").
 - Repeated buttons have names that tell them apart: "I'll be there" and "I went" say which meetup (day and time), and
   "Show floor map" says which room.
@@ -78,7 +79,7 @@ Contributors: update it in the same change as any feature it describes.
   (each tab keeps its name for screen readers), CHImo moves above his speech bubble, and long words wrap.
 - CHI Bingo squares on narrow phones show whole words instead of hyphenating every line.
 - Colour is never the only signal: herds have a symbol as well as a colour, saved/done states also show text, and ticked Bingo squares show a ✓.
-- Contrast meets WCAG AA and is checked by `node scripts/check_contrast.js`: text ≥ 4.5:1, control borders and focus rings ≥ 3:1. That covers the theme colours, the 8 herd colour pairs (each of the 17 herds also has its own symbol), every ribbon, every session-type tag and the frosted tab bar over white and black content. Small text on coloured doors and herd buttons is
+- Contrast meets WCAG AA and is checked by `node scripts/check_contrast.js`: text ≥ 4.5:1, control borders and focus rings ≥ 3:1. That covers the theme colours, the 9 herd colour pairs (each of the 17 herds also has its own symbol), every ribbon, every session-type tag and the frosted tab bar over white and black content. Small text on coloured doors and herd buttons is
   drawn at full opacity (90% would drop some of it just under 4.5:1). The focus ring is blue on light surfaces, gold on navy ones, and takes the text colour on a herd sign.
 - Unselected chips have a visible border (≥ 3:1), so you can see they are buttons.
 - The page background is plain, so no text sits on a pattern.
@@ -90,7 +91,8 @@ Contributors: update it in the same change as any feature it describes.
   "New" on the CHI 101 tab is a dot on phones, so it never covers the next tab.
 - The tab bar and header respect the phone's safe areas (`viewport-fit=cover` + `env(safe-area-inset-*)`): the bar sits above
   the home indicator and its first and last labels stay clear of rounded screen corners, also as a Home Screen app.
-  Large iPhones in landscape get the sidebar layout, and it moves clear of the notch or Dynamic Island and the home indicator too.
+  Large iPhones in landscape get the sidebar layout, and it moves clear of the notch or Dynamic Island and the home indicator too,
+  also with the sidebar collapsed to icons and on short screens.
   On phones the tab bar is a floating card with a gap around it, so it's never mistaken for part of the browser's own toolbar.
   It is lightly frosted (88% colour + blur): its labels still meet AA (≥ 4.75:1) over any content, white or black, in light and
   dark. With "Increase Contrast" turned on (`prefers-contrast: more`), or in browsers without blur, the bar is solid.

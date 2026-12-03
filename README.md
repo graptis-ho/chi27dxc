@@ -167,7 +167,7 @@ The server only answers to `localhost` and `127.0.0.1`. The iOS Simulator works 
 
 After changing any colour, run `node scripts/check_contrast.js`; it exits with an error if a pair fails WCAG AA.
 
-**Every deploy:** bump the number in `CACHE` in `sw.js` (e.g. `chimo-v7` → `chimo-v8`), so phones swap the whole saved copy at once
+**Every deploy:** bump the number in `CACHE` in `sw.js` (e.g. `chimo-v8` → `chimo-v9`), so phones swap the whole saved copy at once
 instead of mixing old and new files. When you add a file the app needs offline (a new data file, image or font),
 also add it to `CORE`. Floor maps listed in the programme are picked up on their own. Only caches named `chimo-…` are
 ever deleted, so other apps on the same GitHub Pages domain keep theirs.
@@ -180,6 +180,8 @@ To rebuild the data from the official feed:
 ```
 python3 scripts/build_data.py https://chidigitalexperience.org/data/chi2026/latest.json
 ```
+
+On Windows, run `pip install tzdata` once first: Python there has no time-zone database, and the script would stop with "unknown time zone in the feed".
 
 To rebuild the trends (run it after `build_data.py`, because it only keeps words in the programme's vocabulary).
 With no arguments it downloads the four official feeds; you can also pass local copies:
