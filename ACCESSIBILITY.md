@@ -16,6 +16,7 @@ Contributors: update it in the same change as any feature it describes.
 - Swiping a card (Discover, Myth or Fact) is only a shortcut: the same buttons are always there, and a vertical drag still scrolls the page.
 - CHImo's face is a real button ("Ask CHImo for a tip"), and session-type labels are buttons that show their explanation (`aria-expanded`).
 - Floor map ("Fly to the room"): arrow keys move the map, + and − zoom, 0 shows the whole floor, Enter goes back to the room.
+  If the map image can't load, its "Open the map image" link works with a tap, a click or Enter (the map's keys and drag leave it alone).
   Buttons do all of it (zoom, whole floor, back to the room, and ← ↑ ↓ → to move) for anyone who can't pinch or drag (WCAG 2.5.7).
 - A visible 3px focus ring on everything (`:focus-visible`), and on phones `scroll-padding-bottom` keeps a focused control
   above the floating tab bar (WCAG 2.4.11). A short pop-up (a new ribbon, CHImo's journey) can sit over the bottom of the
@@ -31,20 +32,24 @@ Contributors: update it in the same change as any feature it describes.
   focus stays on the control you were using. Closing the floor map or the herd sign returns focus to the button that opened it,
   also in Safari (where a tap doesn't focus the button). Removing a session from the plan is read out ("Removed from your plan: …")
   and focus moves to the plan's heading; when two sessions clash, each "Remove" button names its session once.
+  Removing the last talk from Catch-up reading keeps its heading in place ("All read"), so focus doesn't jump to the top of the plan.
   If Trends can't load (offline on the first visit), focus moves to the message that says so.
   A handshake link opened while the floor map or herd sign is open closes it first, so focus lands on the new page, not behind a dialog.
 - "Surprise me" with nothing left to suggest says so out loud instead of doing nothing, and a share that fails
   (not one you cancel) falls back to saving the image or copying the link.
 - Short updates (link copied, break started, ribbon earned) are read out through a polite live region. Updates that happen
-  at the same moment ("Saved", then "New ribbon") are read together, so one never cuts off the other.
+  at the same moment ("Saved", then "New ribbon") are read together, so one never cuts off the other. A ribbon earned on the
+  spot (a word that finishes a Bingo line, a talk saved for later) is shown and read right away, after what you did, not on the next page.
 - Lists are real lists, also in Safari and VoiceOver (which otherwise drop list semantics when the bullets are hidden): `role="list"`
   on the topics, ribbons, timeline, meetups, Bingo card, journey steps and donkey herd.
 - The donkey herd is a list under a visible heading ("Your donkey herd (2)"); each donkey is read by name, herd and accessory. The empty "?" places are hidden from screen readers, and the text above says how many are left.
 - Tips, glossary explanations, a new icebreaker card and a donkey joining your herd are also read out through the live region. After a Myth or Fact answer, focus moves to the explanation.
 - Tab counters are read with their meaning ("My plan, 6 saved", "Badge, 2 new ribbons", "CHI 101, new"), not as a bare number.
   Badge and CHI 101 only count what's new: the counter clears once you open the page, like a notification.
-- Emoji and symbols in buttons, answers and pop-ups (🌱, ✅, 🍀, ♥, ✕, 🎉, ⛵, the ✓ on selected chips and the arrows on
-  expandable parts) are hidden from screen readers, so a button is read as "Myth", not "person gesturing no, Myth".
+- Icons and symbols in buttons, answers and pop-ups (the SVG icons, the ✓ on selected chips and the arrows on
+  expandable parts) are hidden from screen readers, so a button is read as "Myth", not "x icon, Myth". Where an icon is
+  part of a sentence ("a seedling on their herd sign", "the ones with a magic wand tick themselves"), screen readers hear its name instead.
+  Icons are drawn in the text colour, so they follow dark mode; in forced colours they keep only their outline, in the system's text colour.
   A Myth or Fact answer starts with "Right." or "Not quite." in words.
 - With the sidebar collapsed to icons, every item keeps its name for screen readers, shows it next to the icon on keyboard focus,
   and as a tooltip on hover; Escape hides it. (The herd button's tip reads "… herd, Joining next break", with a pause between the two.) The sidebar still scrolls when it doesn't fit (short laptop screens, large zoom).
@@ -78,8 +83,8 @@ Contributors: update it in the same change as any feature it describes.
   Layout breakpoints that matter for this are in `em`, so they also follow the browser's text-size setting: the tab bar then shows icons only
   (each tab keeps its name for screen readers), CHImo moves above his speech bubble, and long words wrap.
 - CHI Bingo squares on narrow phones show whole words instead of hyphenating every line.
-- Colour is never the only signal: herds have a symbol as well as a colour, saved/done states also show text, and ticked Bingo squares show a ✓.
-- Contrast meets WCAG AA and is checked by `node scripts/check_contrast.js`: text ≥ 4.5:1, control borders and focus rings ≥ 3:1. That covers the theme colours, the 9 herd colour pairs (each of the 17 herds also has its own symbol), every ribbon, every session-type tag and the frosted tab bar over white and black content. Small text on coloured doors and herd buttons is
+- Colour is never the only signal: herds have an icon as well as a colour, saved/done states also show text, and ticked Bingo squares show a ✓.
+- Contrast meets WCAG AA and is checked by `node scripts/check_contrast.js`: text ≥ 4.5:1, control borders and focus rings ≥ 3:1. That covers the theme colours, the 9 herd colour pairs (each of the 17 herds also has its own icon), every ribbon, every session-type tag and the frosted tab bar over white and black content. Small text on coloured doors and herd buttons is
   drawn at full opacity (90% would drop some of it just under 4.5:1). The focus ring is blue on light surfaces, gold on navy ones, and takes the text colour on a herd sign.
 - Unselected chips have a visible border (≥ 3:1), so you can see they are buttons.
 - The page background is plain, so no text sits on a pattern.
@@ -92,7 +97,7 @@ Contributors: update it in the same change as any feature it describes.
 - The tab bar and header respect the phone's safe areas (`viewport-fit=cover` + `env(safe-area-inset-*)`): the bar sits above
   the home indicator and its first and last labels stay clear of rounded screen corners, also as a Home Screen app.
   Large iPhones in landscape get the sidebar layout, and it moves clear of the notch or Dynamic Island and the home indicator too,
-  also with the sidebar collapsed to icons and on short screens.
+  also with the sidebar collapsed to icons and on short screens. The break banner and the footer keep clear of the side notch as well.
   On phones the tab bar is a floating card with a gap around it, so it's never mistaken for part of the browser's own toolbar.
   It is lightly frosted (88% colour + blur): its labels still meet AA (≥ 4.75:1) over any content, white or black, in light and
   dark. With "Increase Contrast" turned on (`prefers-contrast: more`), or in browsers without blur, the bar is solid.
@@ -112,8 +117,8 @@ Contributors: update it in the same change as any feature it describes.
   with a code through the clipboard (a "Paste" button, or paste by hand into a labelled field). Nothing leaves the phone.
   The same goes for a handshake: a scanned code opens in Safari, which offers "Copy this link for the app"; it is then
   pasted in the app's Meet ("Got someone's link instead?").
-- **Today I'm…** 🟢 Open to chat, 👂 Happy to listen or 🔋 Recharging: on the herd sign, in the sidebar and in the handshake, for people who find small talk tiring. The other person also gets a hint ("keep it short and sweet").
-- **🌱 First CHI**, only if you choose it: on the herd sign and badge, so first-timers can find each other. You can turn it off in Meet.
+- **Today I'm…** Open to chat (a green dot), Happy to listen (an ear) or Recharging (a low battery): on the herd sign, in the sidebar and in the handshake, for people who find small talk tiring. The other person also gets a hint ("keep it short and sweet").
+- **First CHI** (a sprout icon), only if you choose it: on the herd sign and badge, so first-timers can find each other. You can turn it off in Meet.
 - **CHI 101**: Myth or Fact explains unwritten rules (leaving between talks is fine, asking questions as a student is fine), and every session type is explained in plain language, so nobody needs to already know the culture.
 - **Icebreakers** give people who are shy or new a first sentence to say, built from what you have in common.
 - **Less to read at once on phones**: a "Right now" strip answers "where do I go?" without scrolling; Meet opens on the next meetup and folds the rest; the demo clock is one line with its explanation behind "What's this?"; onboarding plays 3 quiz cards instead of 8.

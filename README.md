@@ -40,7 +40,7 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
 
 - **Animated story** of how CHImo ended up in Pittsburgh.
 - **First CHI?** After the story, CHImo asks. First-timers play a quick round of **Myth or Fact** (3 cards about how CHI
-  works: session hopping, the hallway track, saying hi), earn the Culture-savvy ribbon and get a 🌱 on their herd sign and badge.
+  works: session hopping, the hallway track, saying hi), earn the Culture-savvy ribbon and get a sprout icon on their herd sign and badge.
   All 8 cards are in CHI 101.
 - **Right now**: at the top of Discover and My plan on phones (in the sidebar on wide screens): the clock, where you are
   or go next ("Next: Room 114 · P1, in 12 min"), or your break, and when and where your herd meets next.
@@ -49,7 +49,7 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
   further across the same Atlantic map as the story, with a countdown to CHI 2027. Nothing is timed; the Voyager ribbon
   waits in Pittsburgh. A slim progress line sits at the top of Discover until he arrives.
 - **CHI Bingo** (CHI 101): a 4×4 card of moments every CHI regular knows ("more of a comment than a question", a live
-  demo that doesn't work…). ✨ squares tick themselves from what you do in the app. A full line earns the Bingo! ribbon
+  demo that doesn't work…). Squares with a magic-wand icon tick themselves from what you do in the app. A full line earns the Bingo! ribbon
   and a sticker on your postcard.
 - **CHI 101**: Myth or Fact again, plain-language explanations of every session type and of "P1 · Room 114", and survival tips.
   Tapping the coloured type label on any session explains it in place.
@@ -92,7 +92,7 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
   - **Nobody there? Plan B**: what if nobody else from your herd uses the app? Keep the sign up for 5 minutes, then say hi
     to someone else standing alone (with an opener ready), or go early to the session closest to your herd's topic right
     after the break, because that's where your herd's people will be. A herd of one still has somewhere to go.
-  - **Today I'm…** 🟢 Open to chat, 👂 Happy to listen or 🔋 Recharging: shown on your herd sign and in the sidebar,
+  - **Today I'm…** Open to chat (a green dot), Happy to listen (an ear) or Recharging (a low battery): shown on your herd sign and in the sidebar,
     and carried in your handshake code so the other person knows how to approach you.
   - **Donkey herd**: every handshake brings a plush donkey (fur, accessory and name come from the other person's
     random code; the shirt is their herd colour).
@@ -168,7 +168,7 @@ The server only answers to `localhost` and `127.0.0.1`. The iOS Simulator works 
 
 After changing any colour, run `node scripts/check_contrast.js`; it exits with an error if a pair fails WCAG AA.
 
-**Every deploy:** bump the number in `CACHE` in `sw.js` (e.g. `chimo-v9` → `chimo-v10`), so phones swap the whole saved copy at once
+**Every deploy:** bump the number in `CACHE` in `sw.js` (e.g. `chimo-v10` → `chimo-v11`), so phones swap the whole saved copy at once
 instead of mixing old and new files. When you add a file the app needs offline (a new data file, image or font),
 also add it to `CORE`. Floor maps listed in the programme are picked up on their own. Only caches named `chimo-…` are
 ever deleted, so other apps on the same GitHub Pages domain keep theirs.
@@ -217,7 +217,8 @@ Then:
 
 The report lists, per floor, the rooms found by OCR, the rooms placed in total (including manual ones), the rooms
 still missing, and other labels it saw. It only ever rewrites the `ocr` sections. If a map image changes while it
-has manual positions, the script stops (exit code 2) until you check them and rerun with `--force`.
+has manual positions, the script leaves that map as it was, still updates the others, and exits with code 2 until
+you check them and rerun with `--force`.
 
 To fix or add positions by hand, run `node scripts/serve.js --dev` and open
 http://localhost:8765/tools/mark-rooms.html. Pick a floor and a room, then click the room's label on the map.
