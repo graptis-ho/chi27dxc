@@ -160,7 +160,7 @@ The server only answers to `localhost` and `127.0.0.1`. The iOS Simulator works 
 | `scripts/build_icons.js` | Rebuilds the PNG icons from `assets/icon.svg` with headless Chrome |
 | `assets/chi27-logo.png`, `assets/chi26-logo.webp` | CHI 2027 and CHI 2026 logos (CHImo's shirt, the story's parcel) |
 | `vendor/qrcode.js` | QR code drawing, vendored (licence in `vendor/LICENSE-qrcode.txt`) |
-| `icons.js` | The icons the app uses (herds, buttons, route), Phosphor duotone, copied from Phosphor Icons; drawn by `icon()` in `app.js`, coloured in `styles.css`. The sidebar icons are the same set, inline in `index.html` (licence in `vendor/LICENSE-phosphor.txt`) |
+| `icons.js` | The icons the app uses (herds, buttons, route, ticks and arrows), Phosphor duotone, copied from Phosphor Icons; drawn by `icon()` in `app.js`, coloured in `styles.css`. The sidebar icons are the same set, inline in `index.html` (licence in `vendor/LICENSE-phosphor.txt`) |
 | `ACCESSIBILITY.md` | Accessibility and inclusion features, implemented and planned |
 | `LICENSE` | MIT licence for the code |
 | `NOTICE.md` | Which licence covers which files (code, programme data, font, QR library, logos) |
@@ -168,7 +168,7 @@ The server only answers to `localhost` and `127.0.0.1`. The iOS Simulator works 
 
 After changing any colour, run `node scripts/check_contrast.js`; it exits with an error if a pair fails WCAG AA.
 
-**Every deploy:** bump the number in `CACHE` in `sw.js` (e.g. `chimo-v10` → `chimo-v11`), so phones swap the whole saved copy at once
+**Every deploy:** bump the number in `CACHE` in `sw.js` (e.g. `chimo-v11` → `chimo-v12`), so phones swap the whole saved copy at once
 instead of mixing old and new files. When you add a file the app needs offline (a new data file, image or font),
 also add it to `CORE`. Floor maps listed in the programme are picked up on their own. Only caches named `chimo-…` are
 ever deleted, so other apps on the same GitHub Pages domain keep theirs.

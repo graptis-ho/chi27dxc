@@ -224,6 +224,15 @@
     : '');
   // "Today I'm…": a plain green dot for "Open to chat", an icon for the others (filled while pressed).
   const moodIcon = (m) => (m.icon ? icon(m.icon, { states: true }) : '<span class="dot-open"></span>');
+  // Icons in place of text symbols (✓ ▸ → ← ⌘), so none of them depends on the phone's fonts or turns into an emoji.
+  // tickMark: on pressed chips and ticked Bingo squares (styles.css shows it only then); silent, the button says "pressed".
+  // caret: the open/closed arrow of a <summary> (styles.css turns it when open); silent, the summary says "expanded".
+  // arrowSaid: an arrow inside a sentence ("A → B"), which screen readers hear as a word ("to", ", then").
+  // keyIcon: a key in a keyboard hint, with its name for screen readers.
+  const tickMark = () => `<span class="tick" aria-hidden="true">${icon('check-bold')}</span>`;
+  const caret = () => `<span class="caret" aria-hidden="true">${icon('caret-right')}</span>`;
+  const arrowSaid = (said) => `<span class="arrow">${icon('arrow-right')}<span class="sr-only">${said}</span></span>`;
+  const keyIcon = (name, said) => `<span class="key">${icon(name)}<span class="sr-only">${said}</span></span>`;
   // Herd icons inside their coloured circle: the light layer in a lighter shade of the circle's colour, as light as it
   // can be while the white or navy outline keeps 3:1 against it (WCAG 1.4.11).
   const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.length === 4 ? h[(i + 1) / 2].repeat(2) : h.slice(i, i + 2), 16));
@@ -970,7 +979,7 @@
     main.innerHTML = `
       ${chimoSays('<h2>What are you into?</h2><p>Pick a few. I\'ll learn the rest as we go.</p>')}
       <ul role="list" class="topics">${TOPICS.map(([name]) =>
-        `<li><button type="button" class="chip" data-topic="${esc(name)}" aria-pressed="${state.topics.includes(name)}">${esc(name)}</button></li>`).join('')}</ul>
+        `<li><button type="button" class="chip" data-topic="${esc(name)}" aria-pressed="${state.topics.includes(name)}">${tickMark()}${esc(name)}</button></li>`).join('')}</ul>
       <button class="btn primary" data-act="topics-done" ${state.topics.length ? '' : 'disabled'} style="width:100%">Show me sessions</button>
       <p class="hint">Pick at least one. You can change these later with “Start over”.</p>`;
   }
@@ -1044,7 +1053,7 @@
         const ok = j.done(), cur = i === next;
         return `<li class="${ok ? 'ok' : cur ? 'cur' : ''}">
           <span class="j-icon" aria-hidden="true">${ok ? icon('check') : cur ? icon('sailboat') : '·'}</span>
-          <span class="j-body"><strong>${esc(j.task)}</strong><span class="small"> → ${esc(j.place)}${ok ? ' · done' : ''}</span></span>
+          <span class="j-body"><strong>${esc(j.task)}</strong><span class="small"> ${arrowSaid(', sails me to')} ${esc(j.place)}${ok ? ' · done' : ''}</span></span>
           ${!ok ? `<button class="btn small-btn${cur ? ' primary' : ''}" data-journey="${i}">Go<span class="sr-only">: ${esc(j.task)}</span></button>` : ''}
         </li>`;
       }).join('')}</ol>
@@ -1070,8 +1079,8 @@
       <ul role="list" class="bingo-grid" aria-label="Bingo card, 4 by 4">${BINGO.map((b) => {
         const on = bingoOn(b);
         return b.auto
-          ? `<li class="bingo-sq auto${on ? ' on' : ''}"><span aria-hidden="true">${icon('wand-sparkles')}</span> ${esc(b.text)}<span class="sr-only">${on ? ': done' : ': not yet, ticks itself'}</span></li>`
-          : `<li><button type="button" class="bingo-sq${on ? ' on' : ''}" data-bingo="${b.id}" aria-pressed="${on}">${esc(b.text)}</button></li>`;
+          ? `<li class="bingo-sq auto${on ? ' on' : ''}">${tickMark()}<span aria-hidden="true">${icon('wand-sparkles')}</span> ${esc(b.text)}<span class="sr-only">${on ? ': done' : ': not yet, ticks itself'}</span></li>`
+          : `<li><button type="button" class="bingo-sq${on ? ' on' : ''}" data-bingo="${b.id}" aria-pressed="${on}">${tickMark()}${esc(b.text)}</button></li>`;
       }).join('')}</ul>
     </section>`;
   }
@@ -1171,7 +1180,7 @@
       ${answered
         ? `<button class="btn primary block" data-act="quiz-next">${quiz.i === n - 1 ? 'See my score' : 'Next card'}</button>`
         : `<div class="row"><button class="btn no" data-act="quiz-myth"><span aria-hidden="true">${icon('x')}</span> Myth</button><button class="btn yes" data-act="quiz-fact"><span aria-hidden="true">${icon('check')}</span> Fact</button></div>
-          <p class="hint kbd-hint">Swipe the card, or keyboard: ← myth · → fact</p>`}
+          <p class="hint kbd-hint">Swipe the card, or keyboard: ${keyIcon('arrow-left', 'Left arrow:')} myth · ${keyIcon('arrow-right', 'Right arrow:')} fact</p>`}
       ${quiz.from === 'onboarding' && !answered ? '<p class="hint"><button class="link" data-act="quiz-skip">Skip the game</button></p>' : ''}`;
   }
 
@@ -1236,7 +1245,7 @@
     const full = (c) => `<li><strong>${esc(c.t)}</strong>${c.au ? `<span class="au">${esc(c.au)}</span>` : ''}
       <span class="abs">${esc(c.a)}</span>${safeLink(c.doi) ? ` <a href="${esc(c.doi)}" target="_blank" rel="noopener">Open in ACM DL<span class="sr-only"> (new tab)</span></a>` : ''}</li>`;
     return `<ul class="items">${items.slice(0, limit).map(li).join('')}</ul>
-      <details><summary class="more">Read more (${items.length} ${items.length === 1 ? 'item' : 'items'})</summary><ul class="items">${items.map(full).join('')}</ul></details>`;
+      <details><summary class="more">${caret()}Read more (${items.length} ${items.length === 1 ? 'item' : 'items'})</summary><ul class="items">${items.map(full).join('')}</ul></details>`;
   }
 
   function renderFeed() {
@@ -1279,7 +1288,7 @@
       <div class="row" style="margin-top:10px">
         <button class="btn primary" data-act="lucky"><span aria-hidden="true">${icon('clover')}</span> Surprise me, CHImo</button>
       </div>
-      <p class="hint kbd-hint">Swipe the card, or keyboard on the card: ← not for me · → interested · Ctrl/⌘+Z undo</p>
+      <p class="hint kbd-hint">Swipe the card, or keyboard on the card: ${keyIcon('arrow-left', 'Left arrow:')} not for me · ${keyIcon('arrow-right', 'Right arrow:')} interested · Ctrl/${keyIcon('command', 'Command')}+Z undo</p>
       <p class="small source">Source: ${esc(data.conference.name)} programme, ${groups.length} sessions. Suggestions come from the words in titles and abstracts, matched to your topics and to what you rate.</p>`;
   }
 
@@ -1412,13 +1421,13 @@
   function legBetween(prev, stop) {
     const gap = Math.round((stop.start - prev.end) / 60000);
     const wait = gap >= 5 ? ` · ${gap} min break` : '';
-    if (prev.s.room === stop.s.room) return { move: false, text: `Stay in ${roomShort(stop.s.room)}${wait}` };
+    if (prev.s.room === stop.s.room) return { move: false, html: `Stay in ${esc(roomShort(stop.s.room))}${wait}` };
     const gentle = state.prefs.gentle;
     const floors = prev.s.floor === stop.s.floor
       ? 'same floor'
-      : `change floor: ${floorShort(prev.s.floor) || '?'} → ${floorShort(stop.s.floor) || '?'}${gentle ? ' (lift or stairs, take your time)' : ''}`;
+      : `change floor: ${esc(floorShort(prev.s.floor) || '?')} ${arrowSaid('to')} ${esc(floorShort(stop.s.floor) || '?')}${gentle ? ' (lift or stairs, take your time)' : ''}`;
     const hurry = gap < 5 ? (gentle ? ' · no rush: coming in after the first talk is fine' : ' · slip out between talks') : '';
-    return { move: true, text: `Walk to ${roomShort(stop.s.room)} · ${floors}${wait}${hurry}` };
+    return { move: true, html: `Walk to ${esc(roomShort(stop.s.room))} · ${floors}${wait}${hurry}` };
   }
 
   // Gentle route: how much a floor change costs when choosing between two sessions in the same slot
@@ -1563,7 +1572,7 @@
   function floorNote(r) {
     if (r.floorChange) {
       const a = floorShort(r.from.s.floor), b = floorShort(r.slot.stop.s.floor) || '?';
-      return `<p class="why">Honest answer: nothing you saved, and no good unplanned session, is left today on your floor (${esc(a)}). Your next saved stop is on <strong>${esc(floorName(r.slot.stop.s.floor) || 'another floor')}</strong>, so this means a floor change: ${esc(a)} → ${esc(b)}.</p>`;
+      return `<p class="why">Honest answer: nothing you saved, and no good unplanned session, is left today on your floor (${esc(a)}). Your next saved stop is on <strong>${esc(floorName(r.slot.stop.s.floor) || 'another floor')}</strong>, so this means a floor change: ${esc(a)} ${arrowSaid('to')} ${esc(b)}.</p>`;
     }
     if (r.floorUnknown) return '<p class="why">I don\'t know which floor you\'re on yet (no earlier stop today, or its floor isn\'t announced), so I picked your next stop.</p>';
     if (r.sameFloor) return `<p class="small">Same floor as your last stop (${esc(floorShort(r.from.s.floor))}).</p>`;
@@ -1587,7 +1596,7 @@
       ? `<ul role="list" class="missed-list">${missed.map((x) => `
           <li><p><span class="when">${time(x.start)}</span> ${esc(x.c.t)}</p>
             <p class="small">${esc(x.stop.s.name)}</p>
-            <button type="button" class="chip" data-act="catch-toggle" data-cid="${x.cid}" aria-pressed="${state.catchUp.includes(x.cid)}">Catch up later<span class="sr-only">: ${esc(x.c.t)}</span></button></li>`).join('')}</ul>
+            <button type="button" class="chip" data-act="catch-toggle" data-cid="${x.cid}" aria-pressed="${state.catchUp.includes(x.cid)}">${tickMark()}Catch up later<span class="sr-only">: ${esc(x.c.t)}</span></button></li>`).join('')}</ul>
         ${missed.length > 1 ? `<button type="button" class="btn small-btn" data-act="catch-all" data-cids="${missed.map((x) => x.cid).join(',')}">Save all for later<span class="sr-only"> (${missed.length} talks)</span></button>` : ''}
         <p class="small">Talk times are estimated from the order within each session.</p>`
       : '<p>Nothing. Your break fits between talks.</p>';
@@ -1701,7 +1710,7 @@
     const s = stop.s;
     const cls = typeCls(s.type);
     const talks = stop.talks
-      ? `<details><summary class="more">${stop.talks.length} ${stop.talks.length === 1 ? 'talk' : 'talks'} here</summary>
+      ? `<details><summary class="more">${caret()}${stop.talks.length} ${stop.talks.length === 1 ? 'talk' : 'talks'} here</summary>
           <ul role="list" class="talks">${stop.talks.map((x) => `<li><span class="when">${time(x.start)}</span> ${esc(x.c.t)}</li>`).join('')}</ul>
           <p class="small">Talk times are estimated from the order within the session.</p></details>`
       : '';
@@ -1775,13 +1784,13 @@
     for (const [d, list] of days) {
       const rooms = list.map((st) => roomShort(st.s.room)).filter((r, i, a) => i === 0 || r !== a[i - 1]);
       html += `<h3 class="day">${d}</h3>
-        <p class="route-strip"><span class="sr-only">Rooms in order: </span>${rooms.map((r) => `<span class="room-chip">${esc(r)}</span>`).join('<span class="arrow" aria-hidden="true">→</span><span class="sr-only">, then </span>')}</p>
+        <p class="route-strip"><span class="sr-only">Rooms in order: </span>${rooms.map((r) => `<span class="room-chip">${esc(r)}</span>`).join(arrowSaid(', then '))}</p>
         <ol role="list" class="timeline">`;
       const rests = state.prefs.gentle ? restAfter(list) : new Set();
       list.forEach((st, i) => {
         if (i > 0) {
           const leg = legBetween(list[i - 1], st);
-          html += `<li class="leg${leg.move ? ' move' : ''}"><span aria-hidden="true">${icon(leg.move ? 'footprints' : 'pause')}</span> ${esc(leg.text)}</li>`;
+          html += `<li class="leg${leg.move ? ' move' : ''}"><span aria-hidden="true">${icon(leg.move ? 'footprints' : 'pause')}</span> ${leg.html}</li>`;
         }
         html += stopHtml(st, state.brk && st.end > brkFrom && st.start < brkTo);
         if (rests.has(i)) {
@@ -2572,7 +2581,7 @@
   // "What if nobody from my herd turns up?" A herd of one is still a herd: CHImo always has a plan B.
   function planBHtml(m, h) {
     const b = planB(m, h);
-    return `<details class="plan-b"><summary>Nobody there? Plan B</summary>
+    return `<details class="plan-b"><summary>${caret()}Nobody there? Plan B</summary>
       <ol class="items">
         <li>Keep your sign up for 5 minutes. People are often a bit late from the last talk.</li>
         <li>Still alone? Say hi to someone else standing alone: “Standing alone?” below has a first sentence ready.</li>
@@ -2594,13 +2603,13 @@
     for (const m of meetups()) { const d = day(m.at); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(m); }
     let meet = '';
     for (const [d, ms] of byDay) {
-      meet += `<details class="meet-day"${next && day(next.at) === d ? ' open' : ''}><summary>${d}</summary><ul role="list" class="meet-list">${ms.map((m) => `
+      meet += `<details class="meet-day"${next && day(next.at) === d ? ' open' : ''}><summary>${caret()}${d}</summary><ul role="list" class="meet-list">${ms.map((m) => `
         <li><p class="time">${time(m.at)}<span class="small"> · until ${time(m.until)}</span></p>
           <p><span aria-hidden="true">${h.symbol}</span> ${esc(topicOf(h))}: <strong>${esc(h.point)}</strong></p>
           ${others.length ? `<p class="small">${others.map((x) => `<span aria-hidden="true">${x.symbol}</span> ${esc(topicOf(x))}: ${esc(x.point)}`).join(' · ')}</p>` : ''}
           <div class="stop-actions">
-            <button class="chip" data-going="${m.key}" aria-pressed="${state.going.includes(m.key)}">I'll be there<span class="sr-only">: ${esc(day(m.at))}, ${time(m.at)}</span></button>
-            <button class="chip" data-went="${m.key}" aria-pressed="${state.went.includes(m.key)}">I went<span class="sr-only">: ${esc(day(m.at))}, ${time(m.at)}</span></button>
+            <button class="chip" data-going="${m.key}" aria-pressed="${state.going.includes(m.key)}">${tickMark()}I'll be there<span class="sr-only">: ${esc(day(m.at))}, ${time(m.at)}</span></button>
+            <button class="chip" data-went="${m.key}" aria-pressed="${state.went.includes(m.key)}">${tickMark()}I went<span class="sr-only">: ${esc(day(m.at))}, ${time(m.at)}</span></button>
           </div></li>`).join('')}</ul></details>`;
     }
 
@@ -2617,8 +2626,8 @@
         <div class="herd-badge" style="background:${h.bg};color:${h.fg}"><span class="herd-symbol" aria-hidden="true">${h.symbolOn}</span><span id="herd-h">${esc(h.name)}</span></div>
         ${next ? `<p class="next-meet"><span class="kicker">${next.at <= t ? 'Meeting now' : 'Next meetup'}</span>
             <strong>${next.at <= t ? `until ${time(next.until)}` : esc(relTime(next.at, t))}</strong> · ${esc(h.point)}</p>
-          <button class="chip" data-going="${next.key}" aria-pressed="${state.going.includes(next.key)}">I'll be there<span class="sr-only">: next meetup, ${time(next.at)}</span></button>
-          <button class="chip" data-went="${next.key}" aria-pressed="${state.went.includes(next.key)}">I went<span class="sr-only">: next meetup, ${time(next.at)}</span></button>
+          <button class="chip" data-going="${next.key}" aria-pressed="${state.going.includes(next.key)}">${tickMark()}I'll be there<span class="sr-only">: next meetup, ${time(next.at)}</span></button>
+          <button class="chip" data-went="${next.key}" aria-pressed="${state.went.includes(next.key)}">${tickMark()}I went<span class="sr-only">: next meetup, ${time(next.at)}</span></button>
           ${others.length ? `<div class="other-herds">
             <p class="kicker" id="oh-h">Your other herds meet at the same time</p>
             <ul role="list" aria-labelledby="oh-h">${others.map((x) => `<li>
@@ -2634,7 +2643,7 @@
         </div>
         <p class="kicker" id="mood-h">Today I'm…</p>
         <div class="topics social-pick" role="group" aria-labelledby="mood-h">${socialChips('meet')}
-          <button class="chip" data-act="first-toggle" aria-pressed="${state.firstTimer === true}"><span aria-hidden="true">${icon('sprout', { states: true })}</span> My first CHI</button></div>
+          <button class="chip" data-act="first-toggle" aria-pressed="${state.firstTimer === true}">${tickMark()}<span aria-hidden="true">${icon('sprout', { states: true })}</span> My first CHI</button></div>
         <p class="small">Shown on your sign and in your code, so people know how to approach you.</p>
       </section>
 
@@ -2650,7 +2659,7 @@
         ${qr ? `<div class="qr-box">${qr}</div>` : ''}
         <button class="btn" data-act="copy-link" style="width:100%">Copy my handshake link</button>
         <details class="paste-hi">
-          <summary>Got someone's link instead? Paste it</summary>
+          <summary>${caret()}Got someone's link instead? Paste it</summary>
           ${IN_HOME_APP ? '<p class="small">Scanned a code and it opened in Safari? Tap “Copy this link for the app” there and paste it here, so the donkey joins this app\'s herd.</p>' : ''}
           <label for="hi-in">Their handshake link</label>
           <textarea id="hi-in" class="move-code" aria-describedby="hi-msg" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#hi=v2~…"></textarea>
@@ -2668,14 +2677,14 @@
       </section>
 
       <details class="card fold">
-        <summary>All herd meetups</summary>
+        <summary>${caret()}All herd meetups</summary>
         <p class="small">Every break in the paper programme. Times from the ${esc(data.conference.name)} schedule.</p>
         <p class="first-hint"><span aria-hidden="true">${icon('sprout')}</span> First time? Look for the <span aria-hidden="true">${icon('sprout')}</span><span class="sr-only">seedling</span> on herd signs: other first-timers are there too.</p>
         ${meet || '<p>No breaks found in this programme.</p>'}
       </details>
 
       <details class="card fold">
-        <summary>How herds work</summary>
+        <summary>${caret()}How herds work</summary>
         <p>A herd is a handful of people into the same thing, meeting at the same spot every break. No sign-up. Just turn up.
           You're in one herd for every topic you picked${hs.length > 1 ? ` (${hs.length} for you)` : ''}. They all meet at every break,
           each at its own spot, so pick the one you feel like that day: the sign, your code and Plan B follow the herd you're joining.</p>
@@ -2794,7 +2803,7 @@
       ${IS_IOS && !IN_HOME_APP ? `<section class="card move-card" aria-labelledby="app-hi-h">
         <h3 id="app-hi-h">Using CHImo from your Home Screen?</h3>
         <p class="small">The camera opened this in Safari, which keeps its own herd. Copy the link, open the CHImo app, and paste it in
-          Meet → “Got someone's link instead?”.</p>
+          Meet ${arrowSaid(', then')} “Got someone's link instead?”.</p>
         <button class="btn" data-act="copy-their-link" data-code="${esc(hi.code)}" style="width:100%">Copy this link for the app</button>
       </section>` : ''}`;
   }
@@ -2841,11 +2850,11 @@
 
   function verdict(v) {
     const r = growth(v);
-    if (r >= 1.25) return { cls: 'up', arrow: '↑', text: `Rising: ${times(r)} since ${since()}` };
-    if (r <= 0.8) return { cls: 'down', arrow: '↓', text: `Fading: down to ${times(r)} its ${since()} share` };
-    return { cls: 'flat', arrow: '→', text: `Steady since ${since()}` };
+    if (r >= 1.25) return { cls: 'up', icon: 'trend-up', text: `Rising: ${times(r)} since ${since()}` };
+    if (r <= 0.8) return { cls: 'down', icon: 'trend-down', text: `Fading: down to ${times(r)} its ${since()} share` };
+    return { cls: 'flat', icon: 'arrow-right', text: `Steady since ${since()}` };
   }
-  const verdictHtml = (v) => { const d = verdict(v); return `<p class="verdict ${d.cls}"><span aria-hidden="true">${d.arrow}</span> ${esc(d.text)}</p>`; };
+  const verdictHtml = (v) => { const d = verdict(v); return `<p class="verdict ${d.cls}">${icon(d.icon)} ${esc(d.text)}</p>`; };
 
   // The same numbers as the chart, for screen readers.
   function trendTable(caption, v) {
@@ -2900,7 +2909,7 @@
   function risingBadge(word) {
     const v = trends && trends.terms[word];
     if (!v || !counted(v) || growth(v) < 1.5) return '';
-    return ` <span class="rising"><span aria-hidden="true">↑</span> rising at CHI<span class="sr-only">: “${esc(word)}” appears in a bigger share of CHI contributions than in ${esc(since())}</span></span>`;
+    return ` <span class="rising">${icon('trend-up')} rising at CHI<span class="sr-only">: “${esc(word)}” appears in a bigger share of CHI contributions than in ${esc(since())}</span></span>`;
   }
 
   function renderTrends() {
@@ -2933,7 +2942,7 @@
       const v = trends.terms[w];
       return `<li class="tm-word">
         <div class="tm-word-head"><strong>${esc(w)}</strong>${sparkBars(v)}</div>
-        <p class="small">${pct(shareOf(v, 0))} in ${trends.years[0]} → ${pct(shareOf(v, v.length - 1))} in ${trends.years[v.length - 1]}</p>
+        <p class="small">${pct(shareOf(v, 0))} in ${trends.years[0]} ${arrowSaid('to')} ${pct(shareOf(v, v.length - 1))} in ${trends.years[v.length - 1]}</p>
         ${verdictHtml(v)}
         ${trendTable(`Share of CHI contributions that mention “${w}”, by year`, v)}
       </li>`;
@@ -2941,7 +2950,7 @@
 
     const rising = risingTerms(5).map(([t, v, r]) => `
       <li class="tm-rise">
-        <p><strong>${esc(t)}</strong> <span class="small">${times(r)} since ${esc(since())} · ${pct(shareOf(v, 0))} → ${pct(shareOf(v, v.length - 1))}</span></p>
+        <p><strong>${esc(t)}</strong> <span class="small">${times(r)} since ${esc(since())} · ${pct(shareOf(v, 0))} ${arrowSaid('to')} ${pct(shareOf(v, v.length - 1))}</span></p>
         <button class="btn small-btn" data-act="time-pick" data-term="${esc(t)}">Show me a session<span class="sr-only"> on ${esc(t)}</span></button>
       </li>`).join('');
 
@@ -2953,7 +2962,7 @@
         ${topicCards || '<p>Pick some topics with “Start over” and I\'ll trace them.</p>'}
       </section>
       <details class="card fold" id="tm-words-box">
-        <summary id="tm-words">Your words, year by year</summary>
+        <summary id="tm-words">${caret()}Your words, year by year</summary>
         ${wordRows ? `<p class="small">The words I've picked up from what you liked.</p><ul role="list" class="tm-words">${wordRows}</ul>`
           : '<p class="small">Rate a few sessions in Discover and I\'ll trace your words too.</p>'}
       </details>
@@ -2963,7 +2972,7 @@
         <ul role="list" class="tm-rises">${rising}</ul>
       </section>
       <details class="card method">
-        <summary>How is this measured?</summary>
+        <summary>${caret()}How is this measured?</summary>
         <ul class="items">
           <li>Each percentage is the share of contributions (papers and everything else in the programme) whose title or abstract mentions the word.
             Shares, not counts, because the conferences differ in size:
