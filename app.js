@@ -204,6 +204,7 @@
   const $ = (sel) => document.querySelector(sel);
   const main = $('#main');
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const plural = (n, one, many) => (n === 1 ? one : many);
   // An icon from icons.js (Phosphor duotone), 1em, in the text colour, decorative (hidden from screen readers).
   // Its light layer (.t) takes a CHImo colour from styles.css; tint overrides that colour, alpha its strength (solid: full).
   // states: also carry the filled shape, which styles.css shows instead while the chip around it is pressed.
@@ -652,7 +653,7 @@
       <button type="button" class="face" data-act="chimo-tip" aria-label="Ask CHImo for a tip">${CHIMO_PLAIN}</button>
       <div class="bubble">${html}</div></div>`;
 
-  let tipAt = -1;
+  let tipAt = Math.floor(Math.random() * TIPS.length); // the first tip can be any of them, the next never repeats it
   function chimoTip(btn) {
     tipAt = (tipAt + 1 + Math.floor(Math.random() * (TIPS.length - 1))) % TIPS.length;
     const box = btn.closest('.chimo'), bubble = box.querySelector('.bubble');
@@ -1325,10 +1326,13 @@
     box.innerHTML = `<span class="explain-face" aria-hidden="true">${CHIMO_PLAIN}</span>
       <p><strong>${esc(type)}:</strong> ${esc(text)}<br><span class="small">${esc(ROOM_HINT)}</span></p>`;
     host.after(box);
-    if (!state.seen.types.includes(type)) { state.seen.types.push(type); state.seen.words++; save(); checkJourney(); } // journey: "learn 3 programme words"
+    const learned = !state.seen.types.includes(type);
+    if (learned) { state.seen.types.push(type); state.seen.words++; save(); }
     btn.setAttribute('aria-expanded', 'true');
     btn.setAttribute('aria-controls', box.id);
     announce(`${type}: ${text}`);
+    // Journey "learn 3 programme words" and Bingo "Learned a CHI word": the step and any ribbon show now, after the word.
+    if (learned) { checkJourney(); checkRibbons(); }
   }
 
   const roomShort = (name) => { const m = /Room\s+(.+)$/.exec(name || ''); return m ? m[1] : (name || '?'); };
@@ -1671,9 +1675,14 @@
     </section>`;
   }
 
-  function catchUpHtml() {
+  // emptied: the last talk was just removed. Keep the heading for one render, so focus stays here (not at the top).
+  function catchUpHtml(emptied) {
     const items = state.catchUp.map((cid) => [cid, data.contents[cid]]).filter(([, c]) => c);
-    if (!items.length) return '<div id="catchup"></div>';
+    if (!items.length) {
+      return emptied ? `<section id="catchup" aria-labelledby="catchup-h">
+        <h3 id="catchup-h" class="day">Catch-up reading</h3>
+        <p class="small">All read. Talks you step out of on a break land here.</p></section>` : '<div id="catchup"></div>';
+    }
     return `<section id="catchup" aria-labelledby="catchup-h">
       <h3 id="catchup-h" class="day">Catch-up reading</h3>
       <p class="small">Talks you stepped out of. Read them when you have a quiet moment.</p>
@@ -1980,7 +1989,7 @@
     let pinch = null, lastTap = 0, lastTapAt = [0, 0], moved = 0;
     const local = (e) => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     view.addEventListener('pointerdown', (e) => {
-      if (e.button > 0) return;
+      if (e.button > 0 || e.target.closest('a')) return; // the "Open the map image" link of a failed map stays a link
       stop();
       view.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, local(e));
@@ -2026,7 +2035,7 @@
     view.addEventListener('gesturestart', (e) => e.preventDefault(), on);
 
     view.addEventListener('keydown', (e) => {
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.target !== view) return; // keys on the link inside are the link's
       const step = e.shiftKey ? 120 : 40;
       const move = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
       if (move) { stop(); tx += move[0]; ty += move[1]; apply(); }
@@ -2476,7 +2485,7 @@
       ${chimo}
       ${bingoLines().length ? `<g transform="rotate(-6 180 290)"><rect x="80" y="262" width="200" height="58" rx="12" fill="#8a2f00" stroke="#f8dc86" stroke-width="4"/>${T(180, 304, 34, '#f8dc86', 'BINGO!', 'font-weight="900" text-anchor="middle" letter-spacing="4"')}</g>` : ''}
       <rect x="40" y="400" width="1000" height="890" rx="36" fill="#ffffff"/>
-      ${stat(220, f.liked.length, 'sessions picked')}${stat(540, f.ribbons, 'ribbons')}${stat(860, f.metCount, f.metCount === 1 ? 'donkey met' : 'donkeys met')}
+      ${stat(220, f.liked.length, plural(f.liked.length, 'session picked', 'sessions picked'))}${stat(540, f.ribbons, plural(f.ribbons, 'ribbon', 'ribbons'))}${stat(860, f.metCount, plural(f.metCount, 'donkey met', 'donkeys met'))}
       <path d="M90 600 H990" stroke="#e3e5ee" stroke-width="3"/>
       ${T(90, 650, 26, '#56607a', 'MY TOPICS', 'font-weight="800" letter-spacing="3"')}
       ${topicLines.map((l, i) => T(90, 698 + i * 46, 38, '#1b2a4a', l, 'font-weight="700"')).join('')}
@@ -2491,8 +2500,8 @@
 
   function postcardAlt() {
     const f = postcardFacts();
-    return `Postcard: Greetings from CHI, Pittsburgh, with CHImo${state.firstTimer ? ', my first CHI' : ''}. ${f.liked.length} sessions picked, `
-      + `${f.ribbons} ribbons, ${f.metCount} donkeys met. Topics: ${f.topics.join(', ') || 'none yet'}. `
+    return `Postcard: Greetings from CHI, Pittsburgh, with CHImo${state.firstTimer ? ', my first CHI' : ''}. ${f.liked.length} ${plural(f.liked.length, 'session', 'sessions')} picked, `
+      + `${f.ribbons} ${plural(f.ribbons, 'ribbon', 'ribbons')}, ${f.metCount} ${plural(f.metCount, 'donkey', 'donkeys')} met. Topics: ${f.topics.join(', ') || 'none yet'}. `
       + (f.liked.length ? `Sessions: ${f.liked.slice(0, 4).map((g) => g.name).join('; ')}. ` : '')
       + `${f.herd.name}.${bingoLines().length ? ' A BINGO! sticker.' : ''}`;
   }
@@ -3082,7 +3091,7 @@
     }
     save();
     const box = $('#catchup');
-    if (box) box.outerHTML = catchUpHtml();
+    if (box) box.outerHTML = catchUpHtml(!on);
   }
 
   function setDemoTime(ms, msg) {
@@ -3271,12 +3280,14 @@
         const cid = Number(t.dataset.cid), on = !state.catchUp.includes(cid);
         setCatch([cid], on);
         announce(`${on ? 'Saved to' : 'Removed from'} Catch-up reading: ${data.contents[cid].t}`);
+        if (on) checkRibbons(); // Bingo "Saved a talk for later" can finish a line: the ribbon shows now, not on the next page
         break;
       }
       case 'catch-all': {
         const cids = t.dataset.cids.split(',').map(Number).filter((id) => data.contents[id]);
         setCatch(cids, true);
         announce(`Saved ${cids.length} talks to Catch-up reading.`);
+        checkRibbons();
         break;
       }
       case 'catch-remove': {
@@ -3317,7 +3328,7 @@
   // CHImo's journey: "skim an abstract" = opening "Read more" on a Discover card. (toggle doesn't bubble: capture it.)
   document.addEventListener('toggle', (e) => {
     if (view !== 'feed' || state.seen.abstract || !e.target.open || !e.target.closest('main article.card')) return;
-    state.seen.abstract = true; save(); checkJourney();
+    state.seen.abstract = true; save(); checkJourney(); checkRibbons(); // the last journey step also earns Voyager
   }, true);
 
   document.addEventListener('keydown', (e) => {
