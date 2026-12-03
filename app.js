@@ -128,7 +128,8 @@
     // Tab badges count what's new: ribbons not yet seen on the Badge page, CHI 101 until you first open it.
     ribbonsSeen: [], learnSeen: false,
     // Newcomers and meeting people: first CHI or not (null = not asked), Myth or Fact, how social you feel today.
-    firstTimer: null, quizDone: false, quizBest: 0, social: 'open',
+    // quizFull: a full round finished (the 3-card warm-up of the first visit earns the ribbon, not a best score).
+    firstTimer: null, quizDone: false, quizFull: false, quizBest: 0, social: 'open',
     // Small things you did once (for CHImo's journey), and the Bingo squares you ticked yourself.
     seen: { abstract: false, words: 0, types: [], sign: false, ice: false }, bingo: [], journeyAt: 0,
     // Find my way back: remembered break preferences, the active break, saved talks, demo clock anchor.
@@ -179,6 +180,7 @@
     state.ribbonsSeen = (Array.isArray(state.ribbonsSeen) ? state.ribbonsSeen : []).filter((n, i, a) => typeof n === 'string' && a.indexOf(n) === i);
     state.learnSeen = state.learnSeen === true; // set by opening CHI 101 only: the onboarding quiz doesn't count
     state.quizBest = Number.isInteger(state.quizBest) && state.quizBest >= 0 && state.quizBest <= CULTURE.length ? state.quizBest : 0;
+    state.quizFull = state.quizFull === true || state.quizBest > 0; // saved before quizFull existed: a best score means a full round
     state.journeyAt = Number.isInteger(state.journeyAt) && state.journeyAt >= 0 && state.journeyAt <= JOURNEY.length ? state.journeyAt : 0;
     if (!Object.prototype.hasOwnProperty.call(SOCIAL, state.social)) state.social = 'open'; // not Object.hasOwn: iOS 15.0–15.3
     const d = state.demo;
@@ -324,7 +326,13 @@
 
   // ---------- Formatting ----------
 
-  const fmt = (opts) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: data.conference.timeZone }, opts));
+  // Formatters are slow to build and time() runs hundreds of times per render (plan, breaks), so each is made once.
+  const fmtCache = new Map();
+  const fmt = (opts) => {
+    const k = JSON.stringify(opts);
+    if (!fmtCache.has(k)) fmtCache.set(k, new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: data.conference.timeZone }, opts)));
+    return fmtCache.get(k);
+  };
   const day = (ms) => fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(ms);
   const time = (ms) => fmt({ hour: '2-digit', minute: '2-digit' }).format(ms);
   const range = (s) => `${time(s.start)}–${time(s.end)}`;
@@ -801,7 +809,9 @@
   const hideNavTip = () => { navTip.hidden = true; };
   $('#sidebar').addEventListener('focusin', (e) => {
     const b = e.target.closest('button');
-    if (!b || !document.body.classList.contains('nav-collapsed') || !matchMedia('(min-width: 900px)').matches || !b.matches(':focus-visible')) return hideNavTip();
+    let keyboard = true; // :focus-visible throws in Safari before 15.4: show the tip there
+    try { keyboard = b ? b.matches(':focus-visible') : false; } catch (err) { /* keep true */ }
+    if (!b || !document.body.classList.contains('nav-collapsed') || !matchMedia('(min-width: 900px)').matches || !keyboard) return hideNavTip();
     const label = b.querySelector('.tab-label, .sb-text');
     const text = ((label && label.textContent) || b.title || b.textContent).replace(/\s+/g, ' ').trim();
     if (!text) return hideNavTip();
@@ -918,7 +928,7 @@
       <p class="sb-kicker" id="sb-herds-h">${many ? `My herds (${hs.length})` : 'My herd'}${state.firstTimer ? ` · <span aria-hidden="true">${icon('sprout')}</span> First CHI` : ''}</p>
       <button type="button" class="sb-herd" data-herd="${esc(topicOf(h))}"
         style="background:${h.bg};color:${h.fg}" title="${esc(h.name)}${many ? ', joining at the next break' : ''}">
-        <span class="sb-herd-symbol" aria-hidden="true">${h.symbolOn}</span><span class="sb-text">${esc(h.name)}${many ? '<span class="sb-going">Joining next break</span>' : ''}</span></button>
+        <span class="sb-herd-symbol" aria-hidden="true">${h.symbolOn}</span><span class="sb-text">${esc(h.name)}${many ? '<span class="sr-only">, </span><span class="sb-going">Joining next break</span>' : ''}</span></button>
       ${many ? `<div class="sb-herd-row">${hs.slice(1).map((x) => `<button type="button" class="sb-herd-chip" data-herd="${esc(topicOf(x))}"
           style="--herd:${x.bg}" title="${esc(x.name)}: join this one at the next break">
           <span aria-hidden="true">${x.symbol}</span><span class="sb-text"><span class="sr-only">Join </span> ${esc(topicOf(x))}<span class="sr-only"> herd at the next break</span></span></button>`).join('')}</div>` : ''}
@@ -1079,7 +1089,7 @@
   }
 
   function renderLearn() {
-    const played = state.quizDone, n = journeyDone();
+    const played = state.quizFull, warmUp = state.quizDone && !played, n = journeyDone();
     main.innerHTML = `
       ${chimoSays('<h2>CHI 101</h2><p>Everything I wish someone had told me before my first CHI. Well, before my first <em>attempt</em>.</p>')}
       <section class="card journey-card" aria-labelledby="jr-h">
@@ -1092,8 +1102,9 @@
       <section class="card quiz-intro" aria-labelledby="mof-h">
         <h3 id="mof-h">Myth or Fact?</h3>
         <p>${CULTURE.length} things people believe about CHI. Guess, then I'll tell you how it really works. About two minutes.</p>
-        ${played ? `<p class="small">Your best: ${state.quizBest} of ${CULTURE.length}.</p>` : ''}
-        <button class="btn primary block" data-act="quiz-start">${played ? 'Play again' : 'Play Myth or Fact'}</button>
+        ${played ? `<p class="small">Your best: ${state.quizBest} of ${CULTURE.length}.</p>`
+          : warmUp ? `<p class="small">You played the 3-card warm-up. The full game has ${CULTURE.length}.</p>` : ''}
+        <button class="btn primary block" data-act="quiz-start">${played ? 'Play again' : warmUp ? `Play all ${CULTURE.length}` : 'Play Myth or Fact'}</button>
       </section>
       <section class="card" aria-labelledby="gl-h">
         <h3 id="gl-h">Words in the programme</h3>
@@ -1133,7 +1144,7 @@
       const line = great ? 'You know CHI better than I did after three of them.' : s >= n / 2 ? 'Not bad at all. You\'ll fit right in.' : 'That\'s why we play. Now you know more than most first-timers.';
       main.innerHTML = `
         ${chimoSays(`<h2>${s} of ${n}!</h2><p>${line}</p>`, true, 'party')}
-        <section class="card"><p><strong>Culture-savvy</strong> ribbon earned. It's on your badge.</p>
+        <section class="card">${quiz.newRibbon ? '<p><strong>Culture-savvy</strong> ribbon earned. It\'s on your badge.</p>' : ''}
           <p class="small">${short ? `There are ${CULTURE.length - n} more cards in CHI 101 (in the menu), with what the programme words mean.`
             : 'CHI 101 in the menu has all the answers, and what the programme words mean.'}</p></section>
         <div class="row">
@@ -1384,10 +1395,11 @@
       const picked = hopPlan(list);
       const kept = new Set(picked.map((x) => x.s));
       const skipped = list.filter((s) => !kept.has(s));
+      let first = true; // the skipped sessions (clash note + Remove buttons) go on the slot's first stop only
       for (const x of picked) {
         const last = stops[stops.length - 1];
-        if (last && last.talks && last.s === x.s) { last.end = x.end; last.talks.push(x); }
-        else stops.push({ start: x.start, end: x.end, s: x.s, talks: [x], others: skipped, partial: kept.size > 1 });
+        if (!first && last && last.talks && last.s === x.s) { last.end = x.end; last.talks.push(x); }
+        else { stops.push({ start: x.start, end: x.end, s: x.s, talks: [x], others: first ? skipped : [] }); first = false; }
       }
     }
     return { stops, clashes };
@@ -1523,7 +1535,8 @@
   const floorText = (f) => esc(floorName(f) || 'floor not announced yet');
   const mapBtn = (s) => (s.floor >= 0 && data.floors && data.floors[s.floor] && data.floors[s.floor].map
     ? `<button type="button" class="btn small-btn" data-map="${s.floor}" data-room="${esc(s.room)}">Show floor map<span class="sr-only"> for ${roomText(s)}</span></button>` : '');
-  const entryLine = (r) => (r.at === r.slot.stop.s.start || r.at === r.slot.stop.start
+  // A hop stop starts mid-session (stop.start after s.start): walking in then is between talks, not at the start.
+  const entryLine = (r) => (r.at === r.slot.stop.s.start
     ? 'The session starts then.'
     : `You slip in between talks, just before “${esc(r.slot.c.t)}”.`);
   const travelLine = (r) => `About ${r.travel} min to get there${state.prefs.extraMin ? `, including your ${state.prefs.extraMin} extra minutes` : ''}. Walking times are estimates.`;
@@ -1789,7 +1802,11 @@
     if (!positionsLoading) {
       positionsLoading = fetch('data/room-positions.json')
         .then((r) => (r.ok ? r.json() : null)).catch(() => null)
-        .then((p) => { positions = p && typeof p.maps === 'object' && p.maps ? p : { maps: {} }; return positions; });
+        .then((p) => {
+          if (p && typeof p.maps === 'object' && p.maps) return (positions = p);
+          positionsLoading = null; // a failed load (offline, bad file) is tried again next time a map opens
+          return { maps: {} };
+        });
     }
     return positionsLoading;
   }
@@ -1855,7 +1872,7 @@
 
     const pos = posFor(floor, room), short = roomShort(room);
     const where = pos ? whereOnMap(floor, room, pos) : '';
-    const entry = positions.maps[mapIdOf(f.map)];
+    const entry = positions && positions.maps[mapIdOf(f.map)]; // null when room-positions.json didn't load this time
     dlg.innerHTML = `<h2 id="map-h" tabindex="-1">${esc(f.name)}</h2>
       <p id="map-where">Look for <strong>${esc(short)}</strong> on the map.${where ? ` ${esc(where)}` : ''}</p>
       <div class="map-view" tabindex="0" role="group" aria-label="Floor map, zoomable" aria-describedby="map-keys">
@@ -2125,7 +2142,7 @@
   function readHi(text) {
     const src = text === undefined ? location.hash : String(text).trim();
     // v1 links (before flags) still work.
-    const m = /[#&]hi=(v1~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*|v2~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*~[flr]{0,3})(?=[\s.,;:!?)\]>"']|$)/.exec(src); // a pasted link may have more text, or a full stop, after it
+    const m = /[#&]hi=(v1~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*|v2~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*~[flr]{0,3})(?=[\s.,;:!?)\]>"'”’»]|$)/.exec(src); // a pasted link may have more text, a full stop or a closing quote after it
     if (!m) return null;
     const [ver, uid, h, topics, likes, flags = ''] = m[1].split('~');
     const old = ver === 'v1'; // a v1 code says nothing about first CHI or mood: null = unknown
@@ -2731,6 +2748,7 @@
     const isNew = !state.met.some((m) => m.id === hi.uid);
     if (isNew) { state.met.push({ id: hi.uid, herd: hi.herd, at: Date.now(), ...(hi.firstTimer ? { f: true } : {}) }); save(); }
     if (isNew) announce(`${donkeyFor(hi.uid, hi.herd).name} the donkey joined your herd.`);
+    if (isNew) checkRibbons(); // show() checked before this handshake was added: a "First handshake" ribbon shows now, not on the next page
     const them = herd(hi.herd);
     const sharedTopics = hi.topics.map((i) => TOPICS[i][0]).filter((n) => state.topics.includes(n));
     const sharedLikes = hi.likes.filter((id) => state.liked.includes(id)).map((id) => byId.get(id));
@@ -2776,7 +2794,10 @@
     const hi = readHi();
     if (!hi || !data) return;
     pendingHi = hi; // during onboarding it waits until the topics are picked
-    if (state.onboarded) show('hi');
+    if (!state.onboarded) return;
+    // A floor map or herd sign left open would sit over the new page, and give focus back to a button that's gone.
+    for (const d of document.querySelectorAll('dialog[open]')) d.close();
+    show('hi');
   });
 
   // ---------- Topic time machine ----------
@@ -3171,8 +3192,9 @@
       case 'quiz-next': {
         quiz.i++; quiz.answer = null;
         if (quiz.i >= quiz.cards.length) { // a full round counts for the best score; any finished round earns the ribbon
+          quiz.newRibbon = !state.quizDone; // the end screen says "ribbon earned" only the first time
           state.quizDone = true;
-          if (quiz.cards.length === CULTURE.length) state.quizBest = Math.max(state.quizBest, quiz.score);
+          if (quiz.cards.length === CULTURE.length) { state.quizFull = true; state.quizBest = Math.max(state.quizBest, quiz.score); }
           save();
         }
         show('quiz');
