@@ -8,7 +8,8 @@
 // The whole programme costs a few cents. Stops and resumes: sessions already in data/llm.json are skipped.
 //
 // Setup (once):     npm install --save-dev @anthropic-ai/sdk zod
-// Key:              $env:ANTHROPIC_API_KEY = "…"   (PowerShell; never in a file. Some keys go in ANTHROPIC_AUTH_TOKEN.)
+// Key:              $env:ANTHROPIC_API_KEY = "…"   (PowerShell; macOS/Linux: export ANTHROPIC_API_KEY="…")
+//                   Never in a file. Some keys go in ANTHROPIC_AUTH_TOKEN.
 // Preview, no API:  node scripts/build_llm.mjs --dry
 // Try 5 sessions:   node scripts/build_llm.mjs --limit 5
 // Everything:       node scripts/build_llm.mjs
@@ -51,9 +52,12 @@ const sessionPrompt = (g) => {
 };
 
 // Candidate glossary words: frequent words in titles that aren't everyday English. The model picks the hard ones.
+// "mixed" and "augmented" are left out: a single meaning (mixed / augmented reality) is wrong for titles such as
+// "mixed-methods", "mixed-ability" or "retrieval-augmented generation".
 const STOP = new Set(('a an and are as at be by for from in into is it of on or our the their this to toward towards using via with '
   + 'what when where how why who we you your can not more than through across between about after over under its these those '
-  + 'study studies understanding exploring designing design designs towards case new based use users user people human').split(' '));
+  + 'study studies understanding exploring designing design designs towards case new based use users user people human '
+  + 'mixed augmented').split(' '));
 function termCandidates() {
   const count = new Map();
   const titles = [...sessions.map((g) => g.name), ...Object.values(data.contents).map((c) => c.t || '')];

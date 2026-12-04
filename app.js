@@ -368,11 +368,19 @@
     ? `<button type="button" class="btn small-btn plain-btn" data-act="plain" data-id="${esc(String(id))}" aria-expanded="false">`
       + `<span aria-hidden="true">${icon('lightbulb')}</span> In plain words</button>` : '');
 
-  // Glossary words that appear in the session's titles, at most four.
+  // Glossary words that appear in the session's titles, at most four. One word per root, so "visualization" and
+  // "visualizations" (or "co-design" and "co-designing") aren't both listed; the glossary's first form wins.
   function wordsToKnow(g) {
     if (!llm || !g) return [];
     const text = [g.name, ...g.items.map((i) => (data.contents[i] || {}).t || '')].join(' ').toLowerCase();
-    return Object.keys(llm.terms).filter((k) => new RegExp(`(^|[^a-z])${k}([^a-z]|$)`).test(text)).slice(0, 4);
+    const roots = new Set();
+    return Object.keys(llm.terms).filter((k) => {
+      if (!new RegExp(`(^|[^a-z])${k}([^a-z]|$)`).test(text)) return false;
+      const root = k.replace(/-/g, '').replace(/(s|ing)$/, '');
+      if (roots.has(root)) return false;
+      roots.add(root);
+      return true;
+    }).slice(0, 4);
   }
 
   function togglePlain(btn) {
