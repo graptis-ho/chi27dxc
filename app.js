@@ -309,7 +309,22 @@
 
   // ---------- Data ----------
 
+  // data/llm.json (scripts/build_llm.mjs): plain-language notes per session and a small glossary, written once by
+  // Claude Haiku before the conference. Optional: without the file the app simply shows no "In plain words" button.
+  let llm = null;
+  function readLlm(j) {
+    if (!j || typeof j !== 'object' || !j.sessions || typeof j.sessions !== 'object') return null;
+    const str = (v) => typeof v === 'string' && v.trim().length > 0 && v.length < 600;
+    const sessions = {};
+    for (const [id, n] of Object.entries(j.sessions)) if (n && str(n.plain)) sessions[id] = { plain: n.plain, ask: str(n.ask) ? n.ask : '', ice: str(n.ice) ? n.ice : '' };
+    const terms = {};
+    if (j.terms && typeof j.terms === 'object') for (const [k, v] of Object.entries(j.terms)) if (/^[a-z][a-z-]{2,40}$/.test(k) && str(v)) terms[k] = v;
+    return { sessions, terms, note: str(j.note) ? j.note : 'Written by an AI model from the abstracts. It may miss nuance.' };
+  }
+  const noteFor = (id) => (llm && llm.sessions[id]) || null;
+
   async function load() {
+    const llmLoad = fetch('data/llm.json').then((r) => (r.ok ? r.json() : null)).then(readLlm).catch(() => null);
     let res, tres;
     try { [res, tres] = await Promise.all([fetch('data/programme.json'), fetch('data/topics.json')]); } catch (e) {
       throw new Error('I couldn\'t download the programme. Check your connection and try again.'); // offline on the first visit
@@ -345,6 +360,41 @@
     for (const g of groups) for (const i of g.items) if (!groupOf.has(i)) groupOf.set(i, g);
     $('#attribution').innerHTML = `${esc(data.conference.name)} programme, shown as a stand-in for CHI 2027. ${esc(data.attribution)}
       <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">About the licence<span class="sr-only"> (CC BY-NC-SA 4.0, new tab)</span></a>`;
+    llm = await llmLoad;
+  }
+
+  // "In plain words": a button that opens the session's AI-written note under it (toggle).
+  const plainBtn = (id) => (noteFor(id)
+    ? `<button type="button" class="btn small-btn plain-btn" data-act="plain" data-id="${esc(String(id))}" aria-expanded="false">`
+      + `<span aria-hidden="true">${icon('lightbulb')}</span> In plain words</button>` : '');
+
+  // Glossary words that appear in the session's titles, at most four.
+  function wordsToKnow(g) {
+    if (!llm || !g) return [];
+    const text = [g.name, ...g.items.map((i) => (data.contents[i] || {}).t || '')].join(' ').toLowerCase();
+    return Object.keys(llm.terms).filter((k) => new RegExp(`(^|[^a-z])${k}([^a-z]|$)`).test(text)).slice(0, 4);
+  }
+
+  function togglePlain(btn) {
+    const host = btn.closest('.plain-row, .stop-actions') || btn.parentElement;
+    const open = host.nextElementSibling;
+    if (open && open.classList.contains('plain')) { open.remove(); btn.setAttribute('aria-expanded', 'false'); btn.removeAttribute('aria-controls'); return; }
+    const id = btn.dataset.id, n = noteFor(id), g = byId.get(Number(id));
+    if (!n) return;
+    const terms = wordsToKnow(g);
+    const box = document.createElement('div');
+    box.className = 'explain plain';
+    box.id = `plain-${id}`;
+    box.innerHTML = `<span class="explain-face" aria-hidden="true">${CHIMO_PLAIN}</span>
+      <div>
+        <p><strong>In plain words:</strong> ${esc(n.plain)}</p>
+        ${n.ask ? `<p class="small"><strong>Ask the authors:</strong> “${esc(n.ask)}”</p>` : ''}
+        ${terms.length ? `<p class="small"><strong>Words to know:</strong> ${terms.map((k) => `<em>${esc(k)}</em>: ${esc(llm.terms[k])}`).join(' · ')}</p>` : ''}
+        <p class="small ai-note"><span aria-hidden="true">${icon('sparkles')}</span> ${esc(llm.note)}</p>
+      </div>`;
+    host.after(box);
+    btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-controls', box.id);
+    announce(`In plain words: ${n.plain}`);
   }
 
   // ---------- Formatting ----------
@@ -1232,7 +1282,7 @@
       if (!e.isPrimary) { reset(); return; } // a second finger means pinch-zoom, not a swipe
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (e.pointerType !== 'mouse' && zoomedIn()) return; // zoomed in: one finger moves around the page, it doesn't rate
-      if (e.target.closest('a, button, summary, details[open]')) return;
+      if (e.target.closest('a, button, summary, details[open], .plain')) return; // the plain-words note can be selected and read
       x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId;
     });
     card.addEventListener('pointermove', (e) => {
@@ -1311,6 +1361,7 @@
       <article class="card${current.lucky ? ' lucky' : ''}" aria-labelledby="card-title" tabindex="-1">
         <div class="meta">${tag(g.type)}${factsHtml(g)}</div>
         <h2 id="card-title">${esc(g.name)}</h2>
+        ${noteFor(g.id) ? `<p class="plain-row">${plainBtn(g.id)}</p>` : ''}
         <div class="why">
           <p class="why-h">Why this?</p>
           ${current.lucky ? '<p>Few people have saved this one. <span class="small">(Crowd numbers are simulated in this prototype.)</span></p>' : ''}
@@ -1776,6 +1827,7 @@
         ${talks}${others}
         <div class="stop-actions">
           ${mapBtn(s)}
+          ${plainBtn(s.gid)}
           ${remove}
         </div>
       </div>
@@ -2792,7 +2844,11 @@
       if (hi.firstTimer && state.firstTimer) out.push('You\'re both at your first CHI. What surprised you most so far?');
       else if (hi.firstTimer) out.push('It\'s their first CHI. Ask: what are you most curious about here? Then share your best tip.');
       else if (state.firstTimer && hi.firstTimer === false) out.push('They\'ve been to CHI before. Ask: what\'s your best tip for a first-timer?');
-      for (const g of sharedLikes.slice(0, 2)) out.push(`You both saved “${g.name}”. Ask: what made you pick it?`);
+      // With data/llm.json, the opener comes from what the session is about; otherwise a general one.
+      for (const g of sharedLikes.slice(0, 2)) {
+        const n = noteFor(g.id);
+        out.push(n && n.ice ? `You both saved “${g.name}”. ${n.ice}` : `You both saved “${g.name}”. Ask: what made you pick it?`);
+      }
       for (const t of sharedTopics.slice(0, 2)) out.push(`You're both into ${t}. Ask: what's the most exciting thing in ${t} right now?`);
       if (!sharedLikes.length && !sharedTopics.length) out.push('Your trails don\'t cross yet. Ask: what is the one session I shouldn\'t miss?');
     } else {
@@ -3333,6 +3389,7 @@
       }
       case 'chimo-tip': chimoTip(t); break;
       case 'explain': explain(t); break;
+      case 'plain': togglePlain(t); break;
       case 'quiz-start': startQuiz(state.onboarded ? 'learn' : 'onboarding'); break;
       case 'quiz-myth': answerQuiz(false); break;
       case 'quiz-fact': answerQuiz(true); break;

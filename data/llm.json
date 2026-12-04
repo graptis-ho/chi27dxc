@@ -1,0 +1,1877 @@
+{
+ "model": "claude-haiku-5-5",
+ "note": "Written by Claude Haiku from the programme's titles and abstracts. It may miss nuance.",
+ "made": "2026-12-04",
+ "sessions": {
+  "214933": {
+   "plain": "This opening keynote, given by a leader of the theatre group La Fura dels Baus, looks back over more than forty years of stage work. It shows how new technology has changed the role of the audience member.",
+   "ask": "Which early stage experiment do you think changed how audiences interact with technology most, and why?",
+   "ice": "Are you here for the opening keynote too? I am curious about the theatre and technology talk."
+  },
+  "214935": {
+   "plain": "This workshop looks at using AI language model agents to simulate social situations, so policy ideas can be tested before they are used in real life. It may interest people who want safer ways to explore how rules affect communities.",
+   "ask": "How do you check whether simulated agents behave realistically enough to trust their results for real policy decisions?",
+   "ice": "Are you here for the policy simulations too, or mainly for the AI agent side?"
+  },
+  "214936": {
+   "plain": "This workshop looks at how people can keep watch over AI systems, especially in risky areas like healthcare, driving, and criminal justice. It matters because human checks may help stop AI mistakes from harming people.",
+   "ask": "What kinds of human oversight do you think work best in practice, and how can we tell if they are really effective?",
+   "ice": "Are you here for the AI oversight workshop too? What brought you to this session?"
+  },
+  "214937": {
+   "plain": "This workshop looks at how different political beliefs and values shape the research and design work in Human-Computer Interaction. It asks why the field feels split, and how ideas about society affect the technology we build.",
+   "ask": "How do you see your own research values shaping which problems the HCI community chooses to study?",
+   "ice": "Did you come here expecting debate about politics, or something more practical about how design is done?"
+  },
+  "214938": {
+   "plain": "This workshop looks at how computer interfaces can use more of our senses, such as touch, sound and sight, instead of mostly screens. It matters because richer senses can make technology easier and more natural to use.",
+   "ask": "Which sensory combinations do you think will be most practical for everyday interfaces in the next five years, and why?",
+   "ice": "Are you here for the senses-in-interfaces ideas too? What drew you to this workshop?"
+  },
+  "214939": {
+   "plain": "This workshop looks at sensemaking, which is how people make sense of large or complex information, and how AI tools can help or get in the way. It asks how people find data and build understanding, and what designers should do about it.",
+   "ask": "How do you think AI tools change the way people build their own understanding of complex information?",
+   "ice": "Have you worked on tools for making sense of lots of information, or are you new to this topic?"
+  },
+  "214940": {
+   "plain": "This workshop looks at how to test and audit language models, the AI systems behind chatbots, with people in the loop. It covers a newer idea: using AI agents to help with that evaluation work.",
+   "ask": "How do you decide when an AI agent's judgment can be trusted in place of a human evaluator?",
+   "ice": "Have you seen any AI agents used to test chatbots yourself, or is this your first time?"
+  },
+  "214941": {
+   "plain": "This workshop looks at empathy, the ability to understand how others feel, in human-computer interaction work. It asks how empathy connects to physical things, tools, and social settings, which can shape how designers and researchers use it.",
+   "ask": "How do you think physical objects and everyday settings change the way empathy works in design?",
+   "ice": "Have you read earlier EmpathiCH papers, or is this your first one?"
+  },
+  "214942": {
+   "plain": "This workshop looks at how people and AI agents work together. AI agents can start actions and solve complex problems on their own, so the talks explore how workers can keep clear oversight.",
+   "ask": "How can workers still see and trace what each AI agent did when many agents work behind one interface?",
+   "ice": "Have you seen any AI agents used at your work or school yet?"
+  },
+  "214943": {
+   "plain": "This workshop looks at how AI and computer tools are often built around rich countries and major languages, leaving many cultures and low-resource languages behind. It invites people to design AI together with diverse communities so the technology fits more fairly.",
+   "ask": "How would you involve communities with few digital resources in the co-design process from the very start?",
+   "ice": "Have you worked on AI tools for languages or cultures beyond English?"
+  },
+  "214944": {
+   "plain": "This workshop looks at how generative AI chatbots can be made safe for young people, since kids use them for homework, creativity, and emotional talks. It asks how designers can protect youth while still supporting learning.",
+   "ask": "How would you measure whether a youth-focused AI environment is actually safe for different developmental ages?",
+   "ice": "Do you think AI chatbots should be designed differently for kids than for adults?"
+  },
+  "214945": {
+   "plain": "This workshop looks at engagement, meaning how much people actually use and stick with digital health tools like apps. It asks why these tools work well for some people and not others, and how designers and researchers can improve them.",
+   "ask": "How would your team measure engagement in a way that works across psychology, implementation science, and HCI?",
+   "ice": "Have you noticed why some people stick with health apps and others quit?"
+  },
+  "214946": {
+   "plain": "This workshop looks at the ethics of what users see and click in AI products, such as the interface itself. It asks how designers can avoid misleading or unfair designs that affect people.",
+   "ask": "What is one practical way designers can spot a deceptive pattern in their own AI interface before users are harmed?",
+   "ice": "Did you come for the AI ethics part, or the interface design side of this workshop?"
+  },
+  "214947": {
+   "plain": "This workshop looks at wearable devices, like smart watches and garments, that track health during everyday life. It asks how such tools can be personalized, scalable, and inclusive for many different people.",
+   "ask": "How would you make wearable health tools fair and useful for people who do not own smartphones or expensive devices?",
+   "ice": "Are you here for the wearable health workshop too? What kind of device are you hoping to learn about?"
+  },
+  "214948": {
+   "plain": "This workshop asks what counts as a robot now, since robots include drones, inflatable structures, smart garments, and AI agents. It looks at how people interact with these different forms.",
+   "ask": "How should designers decide where a robot's boundary ends when it takes such different forms?",
+   "ice": "Did you come for the robot definition question, or something more specific?"
+  },
+  "214949": {
+   "plain": "This workshop looks at using AI-made personas, which are simulated users that can role-play stakeholders, suggest ideas, and test designs. It asks how to use them responsibly, since they can save time but may not reflect real people.",
+   "ask": "How would you check whether an AI persona really represents the real users it is meant to stand in for?",
+   "ice": "Have you tried using AI personas in your own design work, or are you here to learn more?"
+  },
+  "214950": {
+   "plain": "This workshop looks at how people might work with LLM agents as real collaborators, not just tools. It draws on research about how humans work together to suggest a framework for building good partnerships.",
+   "ask": "Which parts of human teamwork research do you think transfer most directly to working with LLM agents, and which do not?",
+   "ice": "Do you think AI agents can really work like remote teammates? I'm curious what you expect."
+  },
+  "214951": {
+   "plain": "This workshop explores how movement and sound affect each other, such as using sound to guide how people move. It brings together sound researchers, musicians, and movement experts for hands-on, playful exchange.",
+   "ask": "How could sound guidance be designed so people feel helped rather than distracted during movement?",
+   "ice": "Have you tried any movement-to-sound projects before, or is this your first one?"
+  },
+  "214952": {
+   "plain": "This workshop asks why many digital fabrication tools from HCI research stay in papers or lab prototypes. It explores how such work can reach real people and have real impact.",
+   "ask": "What single step would most help your fabrication tool move from a lab prototype into everyday use?",
+   "ice": "Have you seen any fabrication tools from research actually used outside a lab?"
+  },
+  "214953": {
+   "plain": "This workshop is about Bio-HCI, where biology, such as living materials and organisms, meets computer interaction design. It shares materials, tools, and methods to help the area grow in sustainable ways.",
+   "ask": "Which biological materials or tools do you think are most ready for use in everyday interface design?",
+   "ice": "Have you worked with living materials in design before, or is this your first bio-focused session?"
+  },
+  "214954": {
+   "plain": "This workshop looks at recorded traces of how people work during creative tasks, such as logs of their actions in creativity software. It asks how these records can show the effects of tools, including AI tools, on the creative process.",
+   "ask": "What kinds of activity traces do you think best reveal how an AI tool changes someone's creative process?",
+   "ice": "Have you worked with logs of how people use creative software before?"
+  },
+  "214955": {
+   "plain": "This workshop looks at how people who make open source hardware share design and manufacturing know-how. It asks whether current support is enough, which matters for anyone building physical devices openly.",
+   "ask": "What kinds of support have you found most useful for turning open source hardware files into real, working products?",
+   "ice": "Have you ever tried building an open source hardware project? What was the hardest part for you?"
+  },
+  "214956": {
+   "plain": "This workshop looks at how people can feel and control extra body parts, such as robotic arms or tails, both in virtual reality and in real wearable devices. It matters for anyone designing tools that let the body grow new abilities.",
+   "ask": "How could insights from virtual body experiments be tested safely on real wearable robots?",
+   "ice": "Are you here for the extra limbs and robotic tails, or the virtual reality side?"
+  },
+  "214957": {
+   "plain": "This workshop looks at how people's identities are fluid and shaped by context, while many HCI tools like surveys and default settings use rigid categories. It asks how designers can respect complex, real identities instead of flattening them.",
+   "ask": "How might designers move beyond fixed categories in surveys and defaults without making systems harder to use?",
+   "ice": "Have you seen any survey or form that fit your own identity well?"
+  },
+  "214958": {
+   "plain": "This workshop looks at how technology that uses several senses can change how people feel about their own bodies. It is useful for anyone curious about body perception, health, or interactive design.",
+   "ask": "How might body transformation experiences be measured fairly, so that results are reliable across different people?",
+   "ice": "Are you here for the body perception work too? What drew you to this workshop?"
+  },
+  "214959": {
+   "plain": "This workshop looks at deceptive design, where websites trick or pressure people into choices they did not want. It explores how businesses and designers can align profit goals with ethical design practice.",
+   "ask": "How can companies be rewarded for honest design instead of tricky design choices in practice?",
+   "ice": "Have you seen any sneaky website buttons lately? What did you think of them?"
+  },
+  "214960": {
+   "plain": "This workshop looks at how people test generative AI systems for problems, a practice called red teaming. It asks how to scale this work while still protecting the well-being and expertise of the people doing it.",
+   "ask": "How can red teaming scale up without putting too much strain on the human testers involved?",
+   "ice": "Have you done any red teaming work yourself, or are you mostly here to learn?"
+  },
+  "214961": {
+   "plain": "This workshop explores how people and AI systems can shape each other over time, rather than AI just following human values. It is useful for anyone curious about designing AI that fits real human needs and values.",
+   "ask": "How would you measure whether humans and AI are actually adapting to each other over time?",
+   "ice": "Have you noticed how AI tools are changing the way you work or study lately?"
+  },
+  "214962": {
+   "plain": "This workshop looks at how people interact with user interfaces that are now also used by AI agents acting for users, and with interfaces that go beyond flat screens into extended reality. It matters because designers must rethink how humans, AI, and interfaces work together across different input and output types.",
+   "ask": "How do you decide which interface changes should be designed for people and which for AI agents acting for them?",
+   "ice": "Are you here for the AI agents part, or more the extended reality and multimodal side?"
+  },
+  "214963": {
+   "plain": "This workshop explores how generative AI, the kind that creates text and images, can be shared more fairly and responsibly. It uses participatory futuring, where groups imagine and shape possible futures together.",
+   "ask": "How did participants' imagined futures differ across education, health, and art, and what did you do with those differences?",
+   "ice": "Are you curious how generative AI could be shared more fairly across communities?"
+  },
+  "214964": {
+   "plain": "This workshop looks at why current privacy consent, like cookie banners and long privacy policies, often fails users. It asks how people could get real control over their data as AI uses more of it.",
+   "ask": "What would a consent design look like that users actually feel gives them real control over their data?",
+   "ice": "Have you ever clicked 'accept' on a cookie banner without reading it? Why do you think that happens?"
+  },
+  "214965": {
+   "plain": "This workshop looks at augmented reality, where digital images appear over the real world, especially when people are moving around, like on trains, while shopping, or while sightseeing. It asks what problems remain before AR glasses can be used well in everyday life.",
+   "ask": "Which everyday situation do you think AR glasses are least ready for, and why?",
+   "ice": "Have you tried AR glasses outside the lab yet, or is this your first time thinking about them?"
+  },
+  "214966": {
+   "plain": "This workshop looks at how governments bring in AI systems for decisions about benefits, housing, and child welfare. It asks how the public can take part and how to prove these systems really help people.",
+   "ask": "How can communities take part in choosing public sector AI before a contract is signed?",
+   "ice": "Have you seen any public agency AI tools you think should have asked residents first?"
+  },
+  "214967": {
+   "plain": "This workshop looks at how communities can take part in decisions about data they produce or use. It focuses on structures like data trusts and cooperatives that act as go-betweens.",
+   "ask": "How do you decide which community members should have a real say in data decisions, and who gets left out?",
+   "ice": "Have you seen data trusts or cooperatives work well in a real community setting?"
+  },
+  "214968": {
+   "plain": "This workshop looks at how AI tools that edit, add to, or write our messages can change whether people feel their communication is genuine. It matters because more of our everyday conversations now pass through AI.",
+   "ask": "How might we tell when AI help in a message makes it more useful versus less genuinely the person's own?",
+   "ice": "Do you think AI-written messages still feel like they come from the real person?"
+  },
+  "214969": {
+   "plain": "This workshop looks at how Extended Reality (XR, virtual and mixed reality) can make social contact better, not just copy face-to-face talk. It may matter to anyone curious about how future tools could help people share feelings and intentions across distances.",
+   "ask": "Which social or emotional cues do you think XR can add that video calls currently miss, and how would you measure that?",
+   "ice": "Are you here for the XR social connection workshop too? What drew you to it?"
+  },
+  "214970": {
+   "plain": "This workshop brings researchers together to discuss how people use generative AI for social and emotional support. It looks at the risks and at how HCI researchers can help design and guide these tools safely.",
+   "ask": "What do you think is the most important risk to study first when people turn to AI for emotional support?",
+   "ice": "Have you noticed people turning to AI chatbots for comfort or advice lately?"
+  },
+  "214971": {
+   "plain": "This workshop looks at how children and young people can keep control when they use generative AI tools, instead of letting automated systems take over their decisions. It matters for anyone designing tools for kids or studying how young people learn to make their own choices.",
+   "ask": "How might designers tell when an AI tool is helping a child think, and when it is thinking for them?",
+   "ice": "Do you think kids can really stay in control when AI tools do tasks for them?"
+  },
+  "214973": {
+   "plain": "This workshop looks at money as a kind of interface, meaning the way people interact with it. It treats money as a social tool and asks how design can shape its meaning in real settings.",
+   "ask": "How might designers make the social and relational side of money visible in everyday digital payment systems?",
+   "ice": "Are you here because you're curious how money itself can be designed, not just used?"
+  },
+  "214974": {
+   "plain": "This workshop explores how people can show data as physical objects made with crafts like knitting or weaving. It brings together visualization and HCI researchers to share ideas and challenges.",
+   "ask": "Which craft techniques do you think work best for showing data, and why?",
+   "ice": "Have you made any physical data objects with craft materials before?"
+  },
+  "214975": {
+   "plain": "This workshop brings disabled researchers together to discuss how technology, especially cyborg tools, connects to disability justice and everyday life with disability. It asks whose experiences should shape the design of technology.",
+   "ask": "How do you think cyborg perspectives could change the way designers approach disability justice in their own projects?",
+   "ice": "Are you here for the cyborg perspectives too? What drew you to this workshop?"
+  },
+  "214976": {
+   "plain": "This workshop looks at how designers can build online tools that reduce gender-based harm, such as abuse aimed at women and girls online. It asks how shared visions of the future shape responsible design choices.",
+   "ask": "How do you think shared visions of the future should change the way designers handle online harm in practice?",
+   "ice": "Why did you pick this workshop? I'm curious how designers can reduce online harm against women."
+  },
+  "214977": {
+   "plain": "This workshop is about interactive AI for robots that work with people. It looks at how people can guide, control, and understand AI systems in real time, which matters for safe and useful human-centered robots.",
+   "ask": "How can people in everyday settings easily understand and steer a robot's AI decisions during real-time interaction?",
+   "ice": "Are you here for the robotics side or the interactive AI side of this workshop?"
+  },
+  "214978": {
+   "plain": "This workshop looks at how generative AI tools could help create deceptive designs, like tricks that mislead users in apps and websites. It matters because it asks how designers can spot and prevent these risks.",
+   "ask": "How might designers use AI tools while still protecting users from misleading design patterns?",
+   "ice": "Have you noticed any sneaky design tricks in apps lately? What do you think about AI helping create them?"
+  },
+  "214979": {
+   "plain": "This workshop looks at how people might live with mixed reality, where virtual and physical things blend in everyday life. It matters because AI-powered wearables may soon make this blending a normal daily routine.",
+   "ask": "What everyday routines do you think would benefit most from blending virtual and physical elements, and why?",
+   "ice": "Are you curious how mixed reality might fit into everyday life, too?"
+  },
+  "214980": {
+   "plain": "This workshop looks at tracking your own thinking, such as stress and focus, using wearable devices. It also asks how generative AI might make this kind of cognitive data easier to understand.",
+   "ask": "Which cognitive factors do you think people will actually want to track day to day, and why?",
+   "ice": "Have you tried any wearables that claim to track focus or stress?"
+  },
+  "214981": {
+   "plain": "This workshop asks what makes speculative design good, since the method is widely used in HCI to explore possible futures but its standards are still unclear. It invites researchers and designers to work together on shared ways to judge quality.",
+   "ask": "How would you tell whether a speculative design piece is good, and what standards should we agree on?",
+   "ice": "Are you also curious how we should judge whether speculative design work is good?"
+  },
+  "214982": {
+   "plain": "This workshop asks how generative AI tools can help people think better without weakening their own thinking skills. It brings together researchers, designers, and practitioners to turn ideas about these 'tools for thought' into practical design and evaluation methods.",
+   "ask": "How would you measure whether an AI tool is strengthening someone's thinking rather than slowly weakening it?",
+   "ice": "Are you hoping to find practical ways to design AI that supports thinking, not replaces it?"
+  },
+  "214983": {
+   "plain": "This workshop looks at how AI tools in healthcare can support, rather than weaken, the trust and personal connections between patients and care providers. It is useful for anyone designing health technology or thinking about how people feel when machines join their care.",
+   "ask": "How can designers tell when an AI tool is helping patient connection rather than replacing it?",
+   "ice": "Do you think AI can ever really support trust between patients and their doctors?"
+  },
+  "214984": {
+   "plain": "This workshop brings researchers together to build new theory on preventing online toxicity, harassment, and abuse before harm happens, across social media, gaming, dating, and social VR. It matters because most current tools only react after people are already hurt.",
+   "ask": "What would a proactive intervention look like in practice, and how would you test whether it prevents harm earlier?",
+   "ice": "Have you seen any tools that stop online harassment before it starts, rather than after?"
+  },
+  "214985": {
+   "plain": "This workshop looks at why students and teachers push back against generative AI in classrooms, such as worries about losing skills and trust. It asks how that pushback can be understood and taken seriously rather than dismissed.",
+   "ask": "What kinds of resistance from students and teachers do you think deserve the most attention in schools?",
+   "ice": "Have you noticed teachers or students pushing back on AI tools? What did you think of it?"
+  },
+  "214986": {
+   "plain": "This workshop looks at interfaces that AI models can generate on their own, and how they might change the way designers and researchers work. It is open to researchers, designers, developers, and practitioners who want to shape that future.",
+   "ask": "Which current design methods do you think will need the biggest changes when AI generates the interface?",
+   "ice": "Are you new to generative UI too? What drew you to this workshop?"
+  },
+  "214987": {
+   "plain": "This workshop asks how teachers can prepare future HCI designers to question endless economic growth and its harms. It gives educators and students a space to reflect on new ways of teaching about technology and sustainability.",
+   "ask": "What concrete teaching activities could help students practice questioning growth-focused design goals in their own projects?",
+   "ice": "Have you taught or studied sustainability topics in your HCI courses before, or is this your first time thinking about it?"
+  },
+  "214988": {
+   "plain": "This workshop brings together people from visualization, cognitive science, AI, and education to discuss data literacy, the skill of reading, understanding, and questioning data. It aims to connect groups that have been working separately.",
+   "ask": "How could researchers from different fields share their methods to measure data literacy more consistently?",
+   "ice": "Do you think data literacy should be taught more in schools or at work?"
+  },
+  "214989": {
+   "plain": "This workshop looks at how to get climate tools and solutions actually used by local communities, especially vulnerable ones. It matters because good technology often fails at the final step of reaching people.",
+   "ask": "What did you find works best for getting community members to actually adopt climate tools in practice?",
+   "ice": "Are you here because you're interested in climate tools reaching real communities?"
+  },
+  "214990": {
+   "plain": "This workshop asks how technology can help people relate to forests in positive ways, and what it means for forest tech to be done well. It uses stories about forests as a starting point for design ideas.",
+   "ask": "What would it look like, in practice, for a forest technology to be considered as having gotten it right?",
+   "ice": "Are you here for the forest stories too? What kind of forest do you know best?"
+  },
+  "214991": {
+   "plain": "This workshop shows how UX researchers can use generative AI to build Points of View, which are short, focused summaries of user needs that help teams make product decisions. It may help practitioners work faster and turn research data into clearer advice.",
+   "ask": "Which parts of the POV pyramid did you find AI helped most, and where did human judgment still matter most?",
+   "ice": "Are you hoping to use AI tools in your own UX research work, or just exploring?"
+  },
+  "214992": {
+   "plain": "This workshop asks how our bodies, and the way we sense the world, can be part of designing AI systems. It looks at the tensions and new chances that come up when mixing AI with somatic design.",
+   "ask": "How might designers practically include bodily sensing in AI systems without making them feel intrusive or unsafe?",
+   "ice": "Have you tried designing with your body in mind before, or is this your first somatic design session?"
+  },
+  "214993": {
+   "plain": "This workshop looks at how virtual and augmented reality tools can help professionals work well under stress, such as in emergency response or public safety. It asks how to keep people in control while the technology helps them.",
+   "ask": "How do you measure whether an XR tool truly keeps a professional in control under high stress?",
+   "ice": "Are you here for the stress and XR topic too? What brought you to this workshop?"
+  },
+  "214994": {
+   "plain": "This workshop looks at how AI and haptics, which means touch-based feedback like vibrations, can help each other. It may matter if you want to design devices that people can feel and understand.",
+   "ask": "Which haptic design problem do you think AI could solve first, and what data would it need?",
+   "ice": "Have you tried any touch-based feedback devices, and what did they feel like to you?"
+  },
+  "214995": {
+   "plain": "This workshop asks HCI researchers to think about how AI tools, especially generative AI, use lots of energy and water. It invites ideas for making AI more environmentally responsible.",
+   "ask": "How could HCI designers measure the energy and water cost of an AI tool before people start using it?",
+   "ice": "Are you here because you're also curious about the energy and water costs of AI tools?"
+  },
+  "214996": {
+   "plain": "This workshop looks at how to explain AI systems to people, now that AI agents plan multi-step tasks and use tools on their own. It asks who needs explanations and why, which matters for anyone building or using AI.",
+   "ask": "How should an AI agent explain a multi-step plan so that ordinary users can follow and check it?",
+   "ice": "Have you worked on explaining AI decisions to everyday users, or is this your first explainable AI session?"
+  },
+  "214997": {
+   "plain": "This workshop looks at why speech AI, like voice assistants and transcription tools, often works poorly for people with different speech patterns. It asks how we should measure that fairness problem, and who should be involved.",
+   "ask": "Which groups of people with speech differences do you think current measurements miss most, and why?",
+   "ice": "Have you run into voice assistants or transcription tools that struggled to understand your speech?"
+  },
+  "214998": {
+   "plain": "This workshop looks at how AI systems now help people create comics, story worlds, and animated characters together. It asks who gets credit for the story and how culture and the future might shape that work.",
+   "ask": "How do you decide when an AI system should share authorship of a story, and when should it stay a tool?",
+   "ice": "Have you tried making comics or stories with an AI tool before, or is this your first time?"
+  },
+  "214999": {
+   "plain": "This workshop explores how researchers should use large language models to stand in for human participants in studies like interviews and surveys. It aims to create shared standards and documentation so the work is clear and trustworthy.",
+   "ask": "What minimum documentation would you require before accepting results from an LLM-simulated participant study?",
+   "ice": "Have you tried using AI tools to simulate survey or interview answers in your own work?"
+  },
+  "215000": {
+   "plain": "This hands-on workshop explores how tangible objects you can touch, called Tangible User Interfaces, can shape how people relate to each other when they are in the same room. It suits designers and researchers curious about people, not just tasks.",
+   "ask": "How might tangible objects change the way people in the same room treat each other, not just how they finish tasks?",
+   "ice": "Are you excited to get hands-on with physical objects here, or more curious about the ideas?"
+  },
+  "215001": {
+   "plain": "This workshop looks at how computer design research can include the many adults around a child, such as teachers, peers, therapists, and schools, not just parents. It also discusses challenges like finding participants and balancing different views.",
+   "ask": "How do you decide whose voice matters most when teachers, parents, and therapists see a child's needs differently?",
+   "ice": "Have you worked with children's teachers or therapists in your own design research before?"
+  },
+  "215002": {
+   "plain": "This workshop looks at new tools, many powered by AI, that change texts to help people read, understand, and summarize them. It asks how these tools affect readers, both the good and the bad.",
+   "ask": "How can we measure whether a reading tool helps people understand more, rather than just making reading feel easier?",
+   "ice": "Are you curious how AI tools are changing the way people read?"
+  },
+  "215003": {
+   "plain": "This workshop looks at how mental shortcuts, called cognitive biases, make people trust AI too much or too little. It explores ways to help people trust AI at the right level.",
+   "ask": "Which cognitive biases do you see most often when people judge whether an AI system is trustworthy?",
+   "ice": "Have you noticed how often people trust AI tools more than they should?"
+  },
+  "215019": {
+   "plain": "This meet-up brings together people who care about pets and technology, mainly HCI researchers who own pets. It is a relaxed chance to share stories about balancing pet life with academic work.",
+   "ask": "What tips would you give someone thinking about getting a pet while starting a research career?",
+   "ice": "Do you have a pet, or are you here because you're curious about animals and tech?"
+  },
+  "215020": {
+   "plain": "This Meet-Up brings together researchers, practitioners, and students from the Mediterranean region to plan shared priorities and projects for human-computer interaction work there. It is a chance to learn about regional values like heritage, hospitality, and sustainability, and to help shape the community.",
+   "ask": "What kind of near-term project would be most useful for you to join or start in the Mediterranean region?",
+   "ice": "Have you been to a Mediterranean CHI event before, or is this your first one?"
+  },
+  "215029": {
+   "plain": "This meet-up brings together people who use different research styles in HCI, such as computer-based, people-focused, theory-based, and mixed approaches. It aims to reduce misunderstandings between these groups and help the field work together better.",
+   "ask": "How can researchers from different methodological traditions find common ground when judging what counts as good work?",
+   "ice": "Which research style do you usually use, and what drew you to this meet-up?"
+  },
+  "215030": {
+   "plain": "This meet-up brings researchers and working designers together to talk about the gap between academic research and everyday design work. It is a good place to share experiences and find possible partners.",
+   "ask": "What is one concrete way researchers and practitioners could work together on a project after this meet-up?",
+   "ice": "Have you worked on the research side, the practice side, or both?"
+  },
+  "215031": {
+   "plain": "This meet-up looks at how local cultures help HCI research communities grow in different parts of the world. Organizers from regional SIGCHI committees share how they bring in and support new people.",
+   "ask": "What concrete steps have your regional committees taken to attract and keep new members in their communities?",
+   "ice": "Are you here to learn how regional HCI communities grow? I'm curious what brought you to this one."
+  },
+  "215032": {
+   "plain": "This meet-up looks at how technology can include people with disabilities, not just meet rules. It asks whether accessibility laws like the EU Accessibility Act lead to real inclusion or only to box-ticking.",
+   "ask": "How can teams move beyond a checklist approach to accessibility and really include disabled people in design?",
+   "ice": "Have you worked on accessibility rules or inclusive design in your own projects or studies?"
+  },
+  "215033": {
+   "plain": "This meet-up is a hands-on, body-focused gathering where people explore how our bodies connect with technology, nature, and other living things. It may help newcomers see that design can start with physical experience, not only abstract ideas.",
+   "ask": "How did you decide which bodily experiences to share, and how did participants respond differently to them?",
+   "ice": "Have you tried any body-based design activities before, or is this your first hands-on session?"
+  },
+  "215034": {
+   "plain": "This Meet-Up is about the changes in life and work that shape researchers, like new career stages or big life events. Attendees join small groups for relaxed hands-on activities: beadwork and making soundscapes together.",
+   "ask": "How did the beadwork and soundscape activities help your group talk about personal changes in your work?",
+   "ice": "Are you here for the beadwork, the soundscapes, or the topic of life changes?"
+  },
+  "215035": {
+   "plain": "This meet-up looks at smell as a material designers can work with to shape how people experience technology. It suits anyone curious about using scent alongside sight and sound.",
+   "ask": "What would you most like designers to try first when working with scent in an interface?",
+   "ice": "Are you here for the smell session too? What drew you to scent as a design material?"
+  },
+  "215036": {
+   "plain": "This meet-up looks at how AI tools such as generative design and vibe coding are changing who builds user interface prototypes, and how designers and developers work together. It may matter if you want faster, more inclusive ways to test ideas.",
+   "ask": "How do you decide when to trust AI-generated prototype code, and who should own the final design decisions?",
+   "ice": "Have you tried using AI tools to make a quick interface prototype yet?"
+  },
+  "215037": {
+   "plain": "This meet-up asks how the wider supply chains behind AI, including materials, money, politics and organizations, could shape HCI research. It suggests looking beyond end users and developers to the whole life of AI systems.",
+   "ask": "Which parts of the AI supply chain do you think HCI researchers could study most directly, and how would they start?",
+   "ice": "Hi, I chose this too. Have you thought much about how AI gets built behind the scenes?"
+  },
+  "215038": {
+   "plain": "This meet-up is a open, hands-on gathering where researchers and practitioners share challenges and ideas about designing for engagement, which is a central but scattered topic in human-computer interaction. It helps people from different areas connect and keep talking after the conference.",
+   "ask": "Which engagement design challenges do you see most often in your own field, and where could they be shared?",
+   "ice": "Hi, I'm also curious about engagement design. What brings you to this meet-up?"
+  },
+  "215039": {
+   "plain": "This meet-up asks what research can look like beyond academic papers, such as documentaries, zines, exhibitions, and podcasts. It matters because these forms can share findings with people outside academia.",
+   "ask": "How do you decide which alternative research outcome best fits the insights you want to share?",
+   "ice": "Have you made or seen any research shared as a zine, podcast, or exhibition before?"
+  },
+  "215040": {
+   "plain": "This meet-up asks how teachers should teach human-computer interaction now that AI tools are easy for everyone to use. It is a chance to share ideas and start a community around teaching HCI in the AI era.",
+   "ask": "Which parts of HCI teaching do you think will change most as AI tools become everyday items for students?",
+   "ice": "Are you teaching HCI yourself, or are you a student curious about how AI changes learning?"
+  },
+  "215041": {
+   "plain": "This meet-up brings together the CHIIR community, which studies how people search for information, and the wider CHI audience. It aims to build links between search research and human-computer interaction through activities and brainstorming.",
+   "ask": "What shared research questions do you think search interface designers and HCI researchers could tackle together?",
+   "ice": "Are you here to meet people working on search, or are you new to CHIIR?"
+  },
+  "215042": {
+   "plain": "This Meet-Up is a casual gathering about how arts and creative practice fit with HCI, the field that studies people and computers. It may interest newcomers curious about making, reflecting, and working across disciplines.",
+   "ask": "How do you see art and creative process changing the way HCI researchers measure success?",
+   "ice": "Are you here because you're curious how art and computing connect?"
+  },
+  "215043": {
+   "plain": "This meet-up looks at how AI is changing sports human-computer interaction, the field that studies how people and computers work together in sports. It brings together several research communities to share ideas and build connections.",
+   "ask": "Which AI tools do you think will matter most for athletes or coaches in the next few years, and why?",
+   "ice": "Are you into sports tech too? What got you interested in this meet-up?"
+  },
+  "215044": {
+   "plain": "This meet-up talks about feminist research in human-computer interaction (how people use technology) in East Asia. It looks at what helps this work grow and what makes it hard to keep going.",
+   "ask": "What support do you think early-career feminist HCI researchers in East Asia most need to keep their work going?",
+   "ice": "Are you new to feminist HCI too? What drew you to this meet-up?"
+  },
+  "215045": {
+   "plain": "This meet-up explains ACM Transactions on Computer-Human Interaction, a journal in the field. You can learn how to submit papers, how papers get accepted, and how to join its editorial team.",
+   "ask": "What kinds of research papers does the journal most want to see in the coming years, and why?",
+   "ice": "Have you ever submitted a paper to a journal, or are you hoping to try it?"
+  },
+  "215046": {
+   "plain": "This meetup is a space for students and early-career researchers who work where computer design meets health research. Participants discuss career challenges and get advice from mentors through structured conversations.",
+   "ask": "What kind of career challenge do you hear about most often from students in HCI and health research?",
+   "ice": "Are you hoping to find a mentor here, or just looking to meet others in health research?"
+  },
+  "215047": {
+   "plain": "This meet-up is an informal gathering about reflection, meaning looking closely at how researchers do their own work. It asks how to make this reflection more deliberate, which matters for careful and responsible research.",
+   "ask": "How can researchers make reflection a visible, regular part of their papers rather than leaving it in the margins?",
+   "ice": "Hi, are you also curious about how researchers reflect on their own work?"
+  },
+  "215048": {
+   "plain": "This session looks at dark patterns, which are tricks in apps and websites that nudge people into choices they did not mean to make. It asks how such tricks could work through touch, sound, and other senses, not just what we see.",
+   "ask": "Which non-visual sense do you think is most likely to be misused for deception, and how could designers guard against it?",
+   "ice": "Have you noticed any sneaky sounds or vibrations in apps that pushed you to do something?"
+  },
+  "215049": {
+   "plain": "This meet-up brings together people who study the brain and people who design computer interaction. They talk about new brain sensors and how they could change design, plus the ethical questions they raise.",
+   "ask": "Which brain-sensing method do you think is most ready for everyday design work, and why?",
+   "ice": "Are you here for the brain sensors too? What got you interested in NeuroHCI?"
+  },
+  "215050": {
+   "plain": "This Meet-Up is a gathering for neurodiverse people at CHI, the human-computer interaction conference, and their allies. It aims to build a welcoming community and look at how the field can be more neuro-affirming, both in universities and beyond.",
+   "ask": "What practices in our own research or conference work do you think could be made more welcoming to neurodiverse people?",
+   "ice": "Did you come to this neurodiversity meet-up hoping to find people with similar experiences?"
+  },
+  "215051": {
+   "plain": "This Meet-Up talks about using body signals, like heart rate and skin response, in computer research. It shares lessons on the tricky technical parts, such as data collection and making results repeatable.",
+   "ask": "What single step would you recommend first to make physiological data collection more standardized across labs?",
+   "ice": "Are you here to learn how body signals like heartbeat get used in computer research?"
+  },
+  "215052": {
+   "plain": "This meet-up asks how HCI researchers can make their data practices sustainable, given limits on the planet's resources. It is a chance for newcomers to share ideas and help shape what sustainable data work could look like.",
+   "ask": "What is one concrete data practice you think HCI researchers could change first to respect planetary limits?",
+   "ice": "Why did you choose this meet-up? I'm curious how data connects to sustainability for you."
+  },
+  "215053": {
+   "plain": "This meet-up brings together HCI researchers from many countries to talk about responsible AI, meaning AI built with care for people and society. It matters because AI is spreading fast and needs thoughtful, human-centred design.",
+   "ask": "How do you see responsible AI guidelines differing across countries, and what should researchers share between regions?",
+   "ice": "Are you here for the responsible AI talks too? What brought you to this meet-up?"
+  },
+  "215054": {
+   "plain": "This meet-up looks at technology for deaf communities and asks who gets to shape that research. It focuses on including deaf scholars and users, who are often left out of design decisions.",
+   "ask": "How can hearing researchers meaningfully involve deaf scholars and users in shaping technology projects from the start?",
+   "ice": "Are you here because you're interested in designing technology with deaf communities rather than just for them?"
+  },
+  "215055": {
+   "plain": "This meet-up invites attendees to make a small hand-made gift and swap it with a stranger. It explores how giving to others can build new connections at the conference.",
+   "ask": "How did you decide what kind of small gift would work best for a stranger you had never met?",
+   "ice": "Have you made anything by hand for someone else before, or is this your first gift swap?"
+  },
+  "215056": {
+   "plain": "This closing keynote is about designing technology with the human body, not just for it, such as extra limbs and prosthetics. The speakers are a neuroscientist and a designer who have worked together for over seven years.",
+   "ask": "How do you decide when a wearable body extension should adapt to the person, and when the person should adapt to it?",
+   "ice": "Are you here for the body-focused augmentation talk? I'm curious what drew you to it."
+  },
+  "215057": {
+   "plain": "This meetup gathers architects attending CHI to talk about how building and design training has shaped their work in human-computer interaction. It may interest newcomers who want to see how architecture and interaction design connect.",
+   "ask": "What architectural skill or way of seeing has helped you most when designing interactive systems?",
+   "ice": "Did you come from architecture too, or something else entirely?"
+  },
+  "215058": {
+   "plain": "This meet-up asks how AI tools affect a person's sense of self, their freedom to choose, and their relationships with others. It looks at people as whole individuals, not only by their health or limits, which matters for anyone designing AI.",
+   "ask": "How can designers make AI support people's identity and growth without reducing them to their health or vulnerabilities?",
+   "ice": "Are you here because you're curious how AI changes how people see themselves?"
+  },
+  "215059": {
+   "plain": "This meetup is a relaxed craft session where people sew or knit together, with informal talk about feminist research and building community in HCI. Beginners are welcome, so no skills are needed.",
+   "ask": "What kinds of community-building have worked best for your feminist HCI group, and what would you change?",
+   "ice": "Have you ever tried knitting or stitching before, or is this your first crafting session?"
+  },
+  "215406": {
+   "plain": "This workshop looks at how people working together on data can use large language models, the AI tools that understand and write text, to share goals, translate terms, and make decisions. It matters for teams that mix different skills and trust AI to different degrees.",
+   "ask": "Which kinds of team decisions do you think an LLM should help with, and which should stay fully with people?",
+   "ice": "Have you worked on a team where people used data differently? What helped you agree?"
+  },
+  "223540": {
+   "plain": "This panel asks how technology could connect people across time, not just distance. It looks at remembering the past, reconnecting with it, and imagining futures beyond a person's lifetime.",
+   "ask": "How might we design remote-time connections so that future people can respond to us, not just remember us?",
+   "ice": "Did you come for the telepresence history, or the idea of talking across time?"
+  },
+  "223541": {
+   "plain": "This panel asks whether AI is changing how HCI research is done, and whether AI itself can be made more human-centred. Panelists will discuss what HCI should decide about using AI in its work.",
+   "ask": "How should HCI researchers decide when AI helps their research and when it gets in the way?",
+   "ice": "Do you think AI is changing HCI for the better, or creating new problems?"
+  },
+  "223542": {
+   "plain": "This panel looks at how people affected by AI, especially marginalised communities, can take part in designing it. It matters because AI can cause harm when the people it touches are not heard.",
+   "ask": "How can communities most affected by AI be given real power, not just a voice, in decisions about it?",
+   "ice": "Have you seen any real examples of communities helping to design AI tools?"
+  },
+  "223543": {
+   "plain": "This panel looks at how AI agents, like chatbots and simulated groups, could help people discuss issues and make decisions together in a democracy. It asks how to design these tools so they support fair, informed conversation.",
+   "ask": "How can we make sure AI helpers support fair debate instead of quietly steering what people believe?",
+   "ice": "Are you here because you're curious whether AI can help people talk through political disagreements?"
+  },
+  "223545": {
+   "plain": "This panel looks at how AI is now used in biology labs, where it suggests experiments and learns from living things. It matters because designers, scientists, and artists are sharing decisions with machines and organisms.",
+   "ask": "How do you decide when to trust an AI's experiment suggestion over a researcher's own judgment in the lab?",
+   "ice": "Have you worked with AI tools in a lab, or is this your first time seeing it?"
+  },
+  "223546": {
+   "plain": "This panel discusses how generative AI is changing HCI worldwide, including teaching, jobs in industry, and how research gets funded. It asks what these changes mean for the whole field, not just one research topic.",
+   "ask": "How do you think generative AI will change HCI teaching or funding differently in different countries?",
+   "ice": "Are you here for the generative AI discussion too? What part of AI's effect on HCI interests you?"
+  },
+  "223547": {
+   "plain": "This panel talks about technologies that change how people feel and use their bodies. It asks how such changes can last over time in a healthy, lasting way.",
+   "ask": "How can body-changing technologies be designed so the benefits last after people stop using them?",
+   "ice": "Have you noticed how much technology is changing the way we feel our bodies?"
+  },
+  "223560": {
+   "plain": "This panel asks whether CHI should adopt reporting standards and checklists, like those used in medicine and psychology, to make research clearer and easier to review. It matters because it could change how papers are written and judged, especially with AI in the mix.",
+   "ask": "Which parts of a reporting checklist would you adapt first for CHI research, and why those?",
+   "ice": "Have you read much about reporting checklists, or is this your first panel on peer review?"
+  },
+  "224925": {
+   "plain": "This session covers tools and studies that help blind and low-vision people use phones, drones, images, computers, and digital whiteboards. It matters because many everyday technologies are still hard for these users to access.",
+   "ask": "How did you decide which accessibility issues matter most to real screen reader users?",
+   "ice": "Which of these talks are you most curious about, and why did you pick this session?"
+  },
+  "224926": {
+   "plain": "This session covers tools that make video, sound, and scenes easier to access for deaf, hard-of-hearing, blind, and low-vision people. Talks include captions, audio descriptions, and sign language translation.",
+   "ask": "How did you decide which users to involve, and what would you change for people with different needs?",
+   "ice": "Have you tried any of the caption or audio description tools mentioned in this session?"
+  },
+  "224927": {
+   "plain": "This session shows how researchers design technology together with disabled and neurodivergent people, such as those with noise sensitivity, stuttering, or Down syndrome. It matters because the people who will use a tool help shape it from the start.",
+   "ask": "How did you decide which community members should take part in the co-design, and how did you share decisions with them?",
+   "ice": "Hi, I also chose this session. Which talk are you most curious about?"
+  },
+  "224928": {
+   "plain": "This session features research on technology for older adults, including smartphone learning help, values, mindfulness with AI, home-based care, and Deaf students in VR classrooms. It shows how design can better fit real people's lives and needs.",
+   "ask": "How did you make sure your design reflected what older participants actually wanted, rather than what designers assumed?",
+   "ice": "Hi, I also picked this session. Which talk are you most curious about so far?"
+  },
+  "224929": {
+   "plain": "This session looks at how power, fairness, and values shape accessibility work for disabled people. Talks cover hiring tools, AI images, AI assistants, and XR design, asking who gets included and who gets left out.",
+   "ask": "How do you decide whose needs count most when a fair design for one group might limit another?",
+   "ice": "Which talk in this session are you most curious about, and why did you choose it?"
+  },
+  "224931": {
+   "plain": "This session shares new ideas for virtual reality and games, such as helping teens with feelings, supporting children with ADHD, and making games more inclusive. It shows how games can support wellbeing and learning.",
+   "ask": "How did you measure whether the game actually helped people manage their emotions over time?",
+   "ice": "Which talk are you most excited about, and why did you pick this session?"
+  },
+  "224932": {
+   "plain": "This session covers virtual and augmented reality, plus new ways to use the body and senses in design. Talks include VR for learning about wetland animals and a mouth-controlled interface built with disabled artists.",
+   "ask": "How did you decide which sensory or body-based designs to test with your participants first?",
+   "ice": "Which talk in this session caught your interest, and why did you choose it?"
+  },
+  "224933": {
+   "plain": "This session covers tools that make computers, apps, coding, and tours easier to use for people with paralysis, blindness, low vision, or mobility limits. It shows how designers can adapt interfaces to each person's needs.",
+   "ask": "How did you decide which parts of the interface to personalize, and how did users respond over time?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "224934": {
+   "plain": "This session brings together seven papers on fairness and bias in accessibility and aging technology, including how older adults use the internet, how designers check accessibility, and how AI handles ableist language. It may matter to anyone who wants technology that works fairly for older people and disabled people.",
+   "ask": "How did you decide which biases to focus on, and what would change if you studied them differently?",
+   "ice": "Did you find the ableist language and AI talk as interesting as I did?"
+  },
+  "224935": {
+   "plain": "This session covers conversational and non-visual ways people use computers, such as blind and low-vision users navigating virtual reality, voting, and research tools. It shows how design can make everyday digital tasks fair for everyone.",
+   "ask": "How did you decide which accessibility barriers to focus on, and what would you test next?",
+   "ice": "Did you find the blind and low-vision accessibility talks as interesting as I did?"
+  },
+  "224936": {
+   "plain": "This session covers how people with disabilities read, write, and check information, including blind users, dyslexic writers, and people who read easy-to-read text. It shows where tools like AI and forums help or fall short, which matters for designing fairer tech.",
+   "ask": "What could designers change first so that AI-rewritten instructions feel reliable to blind users?",
+   "ice": "Are you here for the blind users and AI tools talks? I am curious what you think."
+  },
+  "224937": {
+   "plain": "This paper session looks at how technology and design can help blind, low-vision, Deaf, and hard-of-hearing people access maps, nature, sound, music, sign language learning, and play. It shows the range of sensory access work at CHI.",
+   "ask": "How did you decide which access needs mattered most to the people you worked with?",
+   "ice": "Have you seen any of the talks on sound or music access yet?"
+  },
+  "224938": {
+   "plain": "This session covers how AI and new tools help people with disabilities express themselves and communicate, such as speech devices, gestures, and personal AI. It matters because it shows how design can fit real personal needs.",
+   "ask": "How did you decide which personal details the AI should learn, and how did you protect user privacy?",
+   "ice": "Hi, which talk in this session are you most curious about, and why did you choose it?"
+  },
+  "224939": {
+   "plain": "This session covers accessibility tools for sound, music, speech, and dance, aimed at Deaf, hard-of-hearing, aphasia, blind, and physically disabled people. Each talk shows how technology can help people take part in listening, music, and movement.",
+   "ask": "How did you decide which accessibility needs to design for first in your project?",
+   "ice": "Hi, are you here for the music or the speech talks? I'm curious about both."
+  },
+  "224940": {
+   "plain": "This session covers how people with neurodivergent minds, dementia, hearing implants, or intellectual disabilities use everyday technology like chatbots, voice assistants, and video learning. It shows that good design should start from their real experiences.",
+   "ask": "What did you find surprising about how participants used these tools in their daily lives?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "224941": {
+   "plain": "This session covers how disabled people and others use technology in daily life, including gaming, teamwork, shopping, music, hiring and money. It shows where current tools help and where they still fall short.",
+   "ask": "What changes would you most like to see in tools so people with disabilities can take part more easily?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "224942": {
+   "plain": "This session is a set of papers on diversity and inclusion in computing. Talks cover topics like Deaf audiences, blind users, car dwellers, and fairness in research.",
+   "ask": "What would make it easier for researchers to recruit diverse participants in their own studies?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "224943": {
+   "plain": "This session brings together papers on designing technology with older adults, such as AI for memory sharing, chatbot explanations, robots at home, and mental health support. It matters because it shows how to build tools that fit older people's real lives and preferences.",
+   "ask": "How did you decide which older adults' preferences mattered most when designing your system?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "224944": {
+   "plain": "This session covers papers on how people and AI systems work together, such as AI helping group brainstorming, storytelling, and art. It matters because it shows where AI helps teams and where it can get in the way.",
+   "ask": "In your study, what did people find hardest about sharing work with an AI partner?",
+   "ice": "Which of these AI collaboration talks are you most curious about, and why?"
+  },
+  "224945": {
+   "plain": "This paper session shows new tools that use AI and language models to help people think, browse, sketch, and design more easily. It is useful if you want to see how people can guide AI rather than just accept its output.",
+   "ask": "How do you decide how much control users should keep when AI does part of the work?",
+   "ice": "Which tool in this session did you find most interesting, and why?"
+  },
+  "224946": {
+   "plain": "This session covers computer tools that help people learn skills and concepts, such as motor skills, coding, notebooks, and visual design. Talks show how these tools give feedback and guide learners step by step.",
+   "ask": "How well do your tools work for learners who have little experience with the subject or the technology?",
+   "ice": "Which of these talks caught your eye, and what do you hope to learn from it?"
+  },
+  "224947": {
+   "plain": "This session covers tools that help people look inside and understand complex systems, such as AI judges, visual search on screens, and editing data for privacy. It matters because clearer views make it easier to find and fix problems.",
+   "ask": "How might your tool help a non-expert user see which part of the system caused a problem?",
+   "ice": "Have you seen any of these tools for checking how AI or design systems behave?"
+  },
+  "224948": {
+   "plain": "This session looks at chatbots and voice assistants that talk with people, from search tools to car assistants and support for caregivers. It shows how design choices affect trust, feelings, and how well people get their tasks done.",
+   "ask": "How did you decide which design choices to test, and would the results change for people outside your study group?",
+   "ice": "Have you noticed how differently chatbots and voice assistants make you feel when you use them?"
+  },
+  "224949": {
+   "plain": "This session brings together seven papers on how people use and feel about generative AI in creative and personal life, such as webtoons, photos, micro-dramas, and acting. It asks how AI changes creativity, memory, identity, and values.",
+   "ask": "How might the AI tools you studied change what people remember or feel is their own creative work over time?",
+   "ice": "Which talk in this session surprised you most, and why did you pick it?"
+  },
+  "224950": {
+   "plain": "This session features papers on using AI to help people write, including SQL queries, stories, interactive narratives, feedback on writing, and README files. It matters because it shows how AI can support writers while keeping their own intent and voice.",
+   "ask": "How do you make sure the AI feedback still respects the writer's own voice and goals?",
+   "ice": "Which of these writing tools would you most want to try in your own work?"
+  },
+  "224951": {
+   "plain": "This session shows mixed-reality systems that help people hear, see, move, and create in virtual or real spaces. Talks cover sound separation, colorful projection, AI-aided storytelling, urban search, mobile filmmaking, and comfort during VR movement.",
+   "ask": "How well did your system work for people who are new to XR or who find it hard to focus on sound?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "224952": {
+   "plain": "This session looks at tools where several AI agents, each playing a different role or expert, work together on tasks like brainstorming, storytelling, design critique, and understanding failures. It shows how people can steer and judge these AI teams.",
+   "ask": "How much control should users have over which AI experts join the discussion, and how do you test whether it helps?",
+   "ice": "Which of these multi-agent AI tools do you think would work best for your own everyday projects?"
+  },
+  "224953": {
+   "plain": "This session covers tools where people and AI systems work together, with the person staying in control. Papers range from writing help in classrooms to tuning mouse pointing and capturing design decisions.",
+   "ask": "How did you decide when the AI should ask the person for input, rather than acting on its own?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "224954": {
+   "plain": "This session covers how technology can support learning, from AI helpers in programming and math groups to videos made for deaf and hard-of-hearing learners. The talks look at how people learn together and how tools can fit into classrooms and teamwork.",
+   "ask": "How did you decide when the AI should step back so the human learners could work things out themselves?",
+   "ice": "Which talk in this Educational Support session are you most curious about, and why?"
+  },
+  "224955": {
+   "plain": "This session covers six papers about how people experience technology, from collecting feedback in virtual reality to AI icon tools and web browsing agents. It suits newcomers curious about real user experiences and design choices.",
+   "ask": "How did you decide which real-world situations to capture, and how did participants react to being asked during them?",
+   "ice": "Which of these six talks are you most curious about, and why did you pick this one?"
+  },
+  "224956": {
+   "plain": "This paper session looks at how AI is changing people's work, from meeting helpers and coding agents to AI hiring and robots that break down. It matters because it shows how AI affects workers' feelings, fairness, and daily tasks.",
+   "ask": "How might your findings change if the AI helper made more mistakes during real work?",
+   "ice": "Which talk in this session did you find most surprising, and why?"
+  },
+  "224957": {
+   "plain": "This session covers tools that help people build electronics, papercraft, shelves, and art with hands-on making. It matters because it shows how new software and hardware can make physical making easier for beginners.",
+   "ask": "How did your tool change the way beginners learned when they got stuck during a build?",
+   "ice": "Which talk in this session are you most excited to hear about, and why?"
+  },
+  "224958": {
+   "plain": "This session features seven papers on how people communicate, including reading tables in science papers, helping non-native speakers learn while they talk, firefighters using drones with radio, and voice assistants in homes. It shows how new tools can support everyday conversation and teamwork.",
+   "ask": "How might your design work for people who use it over many months rather than just once?",
+   "ice": "Which of these talks caught your eye, and why did you pick this session?"
+  },
+  "224959": {
+   "plain": "This session covers how people see and understand charts and maps, such as colors, shapes, depth, axis cuts, forecasts, and uncertainty. It helps designers make charts that are clearer and easier to trust.",
+   "ask": "How would your findings change for people who are not experts in data or statistics?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "224960": {
+   "plain": "This paper session shows new ways to draw and explore data, such as tools for literature reviews, network maps, and data videos. It matters because clearer charts help people understand information faster and more accurately.",
+   "ask": "How might your tools help newcomers who have little experience with data analysis to get started?",
+   "ice": "Which of these data visualization talks are you most curious about, and why?"
+  },
+  "224961": {
+   "plain": "This session shows new AI tools that help people make videos, sounds, stories, images, and designs. Each tool aims to give creators more control than simple text prompts.",
+   "ask": "How do you decide when a creator should guide the AI tool directly versus letting it generate ideas on its own?",
+   "ice": "Which of these creative AI tools caught your eye, and why did you pick this session?"
+  },
+  "224962": {
+   "plain": "This session shares papers on creating with AI, like making images from text, co-writing with AI, and designing rooms with AI. It is useful for anyone curious how AI changes the way people make things.",
+   "ask": "How did you decide what counts as the human's own work when the AI helped write or design something?",
+   "ice": "Which talk here caught your eye most, and what made you choose this session today?"
+  },
+  "224963": {
+   "plain": "This session covers wearable and body-based ways to feel, smell, and be guided in virtual and mixed reality, such as haptic belts, odor displays, and muscle sensing. It matters because these tools aim to make virtual experiences feel more real and easier to learn from.",
+   "ask": "How would your device work for people who move differently or have limited mobility in everyday use?",
+   "ice": "Which talk in this session surprised you most, and why did it catch your attention?"
+  },
+  "224964": {
+   "plain": "This session covers tools and studies for checking whether AI systems are fair, correct, and understandable. It includes work on letting ordinary people, not only AI experts, judge AI results.",
+   "ask": "How well did people without AI expertise understand the tools, and what would make them easier to use?",
+   "ice": "Which talk in this session are you most curious about, and why?"
+  },
+  "224965": {
+   "plain": "This session covers how people steer and interact with AI tools on phones, webpages, and in daily tasks. It matters because it shows ways to keep people in control while AI helps them.",
+   "ask": "How do you decide when an AI agent should check with the user before it continues a task?",
+   "ice": "Have you noticed how hard it is to find hidden gestures on your phone?"
+  },
+  "224966": {
+   "plain": "This session covers ways computers can create feelings of heat, wetness, and hand gestures. Talks include illusions on the skin, hand-based agent conversations in VR, and tracking objects by watching hands.",
+   "ask": "Could these skin illusions work well for people with different skin sensitivity or in everyday settings?",
+   "ice": "Which talk about heat or gestures are you most curious about?"
+  },
+  "224967": {
+   "plain": "This session covers touch-based feedback from computers, such as vibrations that help people feel virtual objects or sounds. It shows how machines can create physical sensations, which can make digital experiences more real and useful.",
+   "ask": "How did you decide which vibration patterns felt right to people, and would that change for different users?",
+   "ice": "Which talk in this session are you most curious about, the vibration or the ring?"
+  },
+  "224968": {
+   "plain": "This session looks at how people work together with AI systems, such as planning tasks, negotiating, counseling, and reading contracts. It shows designs that try to keep people in control and help them understand what the AI is doing.",
+   "ask": "How did you decide which parts of the task should stay with the human and which should go to the AI agent?",
+   "ice": "Which talk in this session caught your interest most, and why did you pick it?"
+  },
+  "224969": {
+   "plain": "This session covers how people behave when they talk with AI chatbots, including trusting them too much, being swayed by their personalities, and forming bonds with them. It helps show where AI can mislead or influence people.",
+   "ask": "How did you tell apart healthy trust in an AI from overreliance, and which behaviors were the clearest signs?",
+   "ice": "Which of these talks surprised you most, the one on sycophancy or the one on misinformation?"
+  },
+  "224970": {
+   "plain": "This session covers ways to let people understand and steer AI systems, such as explaining decisions with examples, editing explanations, and giving feedback. It matters because it asks how AI can fit people's goals and workflows better.",
+   "ask": "How might your approach work for people who are not experts in the domain they are using AI for?",
+   "ice": "Have you noticed how hard it is to see why an AI made a choice? What do you think?"
+  },
+  "224971": {
+   "plain": "This session covers ways to make interactive systems and designs work better, such as predicting how people point and search, and choosing which prototypes to build. The talks use models and computer methods to guide design decisions.",
+   "ask": "How well do your models hold up when you test them with people outside your original study group?",
+   "ice": "Which talk in this session did you find most useful for your own design work?"
+  },
+  "224972": {
+   "plain": "This session covers papers on guiding and checking generative AI, such as how it is reported, how its errors are judged, and how tools can help people steer it. It suits anyone curious about making AI more reliable and easier to control.",
+   "ask": "How did you decide which kinds of AI errors matter most to the experts you worked with?",
+   "ice": "Have you seen any of the talks on checking AI errors or guiding image generation yet?"
+  },
+  "224973": {
+   "plain": "This session covers ways to show information in 3D space, such as augmented reality, immersive web tools, and tracking where people look. It matters for anyone designing tools that help people understand complex data in the real world.",
+   "ask": "How do you decide when a 3D or augmented reality view helps people more than a simple flat screen?",
+   "ice": "Hi, are you here for the augmented reality or 3D tracking talks too?"
+  },
+  "224974": {
+   "plain": "This session looks at how people trust and judge AI systems, from recommendations and web agents to AI-edited videos. It matters because these tools shape everyday decisions and what we believe.",
+   "ask": "How might your findings change the way designers show users when an AI system is uncertain or might be wrong?",
+   "ice": "Did you find the AI video or trust talks more surprising? I'm curious what drew you here."
+  },
+  "224975": {
+   "plain": "This session shows AI tools built to help people reach their goals, such as analyzing Reddit posts, labeling emotions, and supporting creative teamwork. Talks cover both new systems and reviews of past research.",
+   "ask": "How did you decide which real-world goals your AI tool should support, and who was involved in that choice?",
+   "ice": "Which talk in this session caught your interest most, and why did you pick it?"
+  },
+  "224976": {
+   "plain": "This paper session looks at how AI can support creative design work, such as industrial, fashion, and CAD design. The talks cover saving design knowledge, how students and professionals use AI, and who owns creative output.",
+   "ask": "How might your findings change for novice designers who rely on AI tools from the very start of their work?",
+   "ice": "Which talk in this session caught your interest most, and why did you pick it?"
+  },
+  "224977": {
+   "plain": "This session covers technology for care, disability, and health, including chatbots, robots, and tracking tools. It looks at how these systems can be designed with people who use them, and what risks come with that.",
+   "ask": "How did you decide which voices from disabled or underrepresented communities should shape your design decisions?",
+   "ice": "Which talk in this session are you most curious about, and why?"
+  },
+  "224978": {
+   "plain": "This session looks at how the body shapes our interactions with technology, from wearable sensing and exoskeletons to virtual bodies and shared movement. It matters because designers need to treat bodies as varied and personal, not as neutral or standard.",
+   "ask": "How might your design change for people whose bodies feel very different from the ones you studied?",
+   "ice": "Which talk in this session made you rethink how your own body feels when using technology?"
+  },
+  "224979": {
+   "plain": "This session covers making things with fabric, 3D printers, and modular parts, from modular robots to wearable fashion tech. It shows how designers can build items that fit people better and use fewer fixed, one-size designs.",
+   "ask": "How did you decide which modules participants could combine, and did any new designs surprise you?",
+   "ice": "Which talk in this session caught your eye, the robots, the wearables, or the 3D-printed fabrics?"
+  },
+  "224980": {
+   "plain": "This paper session covers how AI is used to create, reimagine, and reflect on heritage, memory, and personal history, such as museum previews, family memories, and historic buildings. It asks how these AI tools shape what we remember and how people feel about the past.",
+   "ask": "How did you decide which AI-generated memories or histories were worth changing, and who should make that choice?",
+   "ice": "Did you find the museum preview idea or the memory printer more interesting than the other talks?"
+  },
+  "224981": {
+   "plain": "This session explores design work that treats plants, animals, and nature as active partners rather than just tools or backdrops. It shows how people might build technology that respects other living beings.",
+   "ask": "How did you decide which non-human beings should have a voice in your design, and who spoke for them?",
+   "ice": "Which talk in this session made you rethink how non-human beings can take part in design?"
+  },
+  "224982": {
+   "plain": "This session looks at how AI and digital products can push people into choices they did not intend, and how policies and design ethics can respond. It covers toolkits, frameworks, and laws, so it suits anyone curious about fairer technology.",
+   "ask": "Which parts of your toolkit or framework would you most want policymakers to try first, and why?",
+   "ice": "Are you here for the dark patterns talks too? Which one caught your eye?"
+  },
+  "224983": {
+   "plain": "This session looks at how people interact with AI in social and everyday settings, from chatbots and AI agents to how leaders decide on AI projects. It asks how such AI can be designed to fit human social needs and protect things like privacy and autonomy.",
+   "ask": "What did you find most surprising about how participants reacted to the AI agents in your study?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "224984": {
+   "plain": "This paper session looks at how people work with generative AI in everyday tasks like writing, drawing, annotating feedback, and brainstorming. It shows new interface ideas that aim to make AI help more understandable and easier to steer.",
+   "ask": "How did you decide which AI actions to show users, and did people understand what the AI was doing?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "224985": {
+   "plain": "This session covers how people spot lies and fakes online, including deepfake videos and images, and how better tools and training might help. It also looks at legal contracts and misinformation. Many talks use user studies to test ideas.",
+   "ask": "Which kinds of deepfake cues did your participants rely on most, and did those cues actually help them?",
+   "ice": "Have you seen any of the deepfake videos in this session? What did you notice first?"
+  },
+  "224986": {
+   "plain": "This session covers games and training tools that get people moving, such as VR exergames, co-op play, sports training games, and esports coaching. It matters for anyone designing fun ways to build physical activity or skills.",
+   "ask": "Which kind of feedback did you find most helpful for players, and why do you think it worked best?",
+   "ice": "Are you here for the VR exergames or the sports training games? I'm curious what drew you."
+  },
+  "224987": {
+   "plain": "This paper session looks at how people use gestures, touch, speech, and physical space when working with mixed reality and data objects. It shows how these details can shape comfort, meaning, and teamwork.",
+   "ask": "How did you decide which gestures or touches to focus on when observing people using the physical data object?",
+   "ice": "Which talk in this session are you most curious about, and why?"
+  },
+  "224988": {
+   "plain": "This session is a set of paper talks about how computers can read, show, and reflect feelings. Topics include emotion feedback from virtual characters, thermal warmth for mood, and privacy and AI companions.",
+   "ask": "How might your findings change the way designers choose emotional intensity for virtual companions?",
+   "ice": "Which talk in this session surprised you the most so far?"
+  },
+  "224989": {
+   "plain": "This session covers papers on care for bodies, health, and the living world, including cancer survivors, dementia, flexible work, and fungi. It shows how design can support people and places in caring, human-centered and more-than-human ways.",
+   "ask": "How did you decide which everyday places or people to include in your study, and what did participants say they valued most?",
+   "ice": "Which talk in this session are you most curious about, and why did you choose it?"
+  },
+  "224990": {
+   "plain": "This session covers how people help shape new technology, from e-paper phone screens and dance movement AI to emergency calls and safety-critical air traffic control. It shows how design choices can depend on the people who use these systems.",
+   "ask": "How did you decide which stakeholders had real influence over design decisions when safety rules limited their input?",
+   "ice": "Which talk in this session made you rethink how users should shape a design?"
+  },
+  "224991": {
+   "plain": "This session looks at how AI tools can help people with creative and professional work, such as architects, journalists, designers, and students learning English. Talks cover both the benefits and the risks, like trust, authorship, and keeping human judgment in the loop.",
+   "ask": "In your study, how did you decide when the AI should step back and let the person make the final choice?",
+   "ice": "Which talk in this session caught your eye, and what made you pick it?"
+  },
+  "224992": {
+   "plain": "This session covers creative tools that mix textiles, sound, music and movement, such as fabric circuit boards, flute-like kits and sound devices. It shows how hands-on making can help people learn and express themselves.",
+   "ask": "How did you decide which parts of the design process to document, and what did you learn that surprised you?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "224993": {
+   "plain": "This session presents papers that review and organize how HCI researchers study people and design technology. Topics include memory tools, older adults, robots, and ethical futures, which may help newcomers see how the field plans its work.",
+   "ask": "How did you decide which studies to include, and what gaps surprised you most in the field?",
+   "ice": "Are you here for the reviews on memory tech or the ethics and futures work?"
+  },
+  "224994": {
+   "plain": "This session shows new ways to make touch and physical feedback work in devices, from surfaces that appear on demand to wrist and palm feedback for gaming and VR. It matters for anyone curious how computers can be felt, not just seen.",
+   "ask": "How well do these touch and force systems work for people who use them over long periods, and what limits did you notice?",
+   "ice": "Which of these touch and haptic talks are you most excited to see first?"
+  },
+  "224995": {
+   "plain": "This session shows new tools that help people design and make physical objects, such as measuring, previewing 3D prints, and knitting solid shapes. It matters because these tools aim to make making easier for everyone.",
+   "ask": "How did you decide which parts of the tool should be automatic, and which should stay under the user's control?",
+   "ice": "Have you tried making anything with 3D printing or knitting tools before this session?"
+  },
+  "224996": {
+   "plain": "This session covers new sensors and ways to make objects, such as smart glasses, 3D printed parts, and knitted sensors. It shows how everyday devices and makers could sense movement or sound more easily.",
+   "ask": "How well would your approach work outside the lab, in real conditions with changing weather or noise?",
+   "ice": "Which talk in this session are you most curious about, the 3D printing ones or the sensing ones?"
+  },
+  "224997": {
+   "plain": "This session covers shape-changing systems: objects that move, bend, or reshape themselves, such as wearables, pneumatic parts, and wooden forms. It matters because these ideas could make custom products and interfaces that adapt to people's bodies and needs.",
+   "ask": "How would your method perform on a real person over a full day of wear, and what would you change first?",
+   "ice": "Which of these shape-changing projects surprised you most, and why did you choose this session?"
+  },
+  "224998": {
+   "plain": "This session covers using small electrical signals on the skin or muscles to give people touch, movement help, or feedback. It may matter for designing tools for people who are visually impaired or for more realistic virtual experiences.",
+   "ask": "How do you decide when electrical stimulation feels helpful to a user rather than confusing or uncomfortable?",
+   "ice": "Have you noticed how electrical touch could help or surprise people in different ways?"
+  },
+  "224999": {
+   "plain": "This session covers small wearable and audio devices, such as camera earbuds, smart glasses, and silent speech sensors. It also looks at privacy and safety concerns when people wear cameras or sensors on their bodies.",
+   "ask": "How would your wearable devices handle privacy for bystanders who never agreed to be recorded or sensed?",
+   "ice": "Which talk in this session are you most curious about, the earbuds, the glasses, or the privacy one?"
+  },
+  "225000": {
+   "plain": "This paper session looks at how games can be designed around player experience, including rule changes, group play, game mods, and resonance. It also covers AI tools in game making, useful for anyone curious about how players and developers feel about games.",
+   "ask": "How might designers balance giving players freedom to change rules with keeping the game fun for everyone?",
+   "ice": "Which talk in this session surprised you most, and why did you choose it?"
+  },
+  "225001": {
+   "plain": "This session covers how children, teens, and families play games together and stay safe. Talks look at fair play across ages, easy ways to stop playing, and child-made safety ideas.",
+   "ask": "How did you decide which children's safety ideas were practical enough to build into real games?",
+   "ice": "Have you noticed how hard it is for kids to stop playing games?"
+  },
+  "225002": {
+   "plain": "This session brings together seven papers on how technology can encourage healthier habits and protect wellbeing, such as phone use, fatigue, and motivation. It matters to anyone designing apps or studying how people really use digital tools.",
+   "ask": "How do you expect your findings to hold up for people who use these tools for many months or years?",
+   "ice": "Which talk in this session surprised you the most, and why?"
+  },
+  "225003": {
+   "plain": "This session covers how technology and design can support sustainability, from flood-resilience games and greener coding tools to farming tech and smart buildings. It shows how design choices can help or hurt the environment and communities.",
+   "ask": "How did you decide which community members and groups should shape the design of your approach?",
+   "ice": "Which of these talks are you most curious about, and why did you pick this session?"
+  },
+  "225004": {
+   "plain": "This session covers how computer tools can give learners useful feedback and assessment, from math tasks to essays and teacher training. It matters for anyone designing learning technology or wanting to understand how students stay motivated.",
+   "ask": "How did you decide which kinds of feedback were most helpful to learners in your study?",
+   "ice": "Which talk in this session caught your interest most, and why?"
+  },
+  "225005": {
+   "plain": "This session covers games that mix digital play with real spaces, such as AR escape rooms, 3D puzzle games, and location-based games. It looks at how players move, talk, trust, and feel while playing.",
+   "ask": "How did you decide which spatial configurations to compare in the AR escape room, and what surprised you most?",
+   "ice": "Have you played any AR or location-based games? I'm curious what made them fun for you."
+  },
+  "225006": {
+   "plain": "This session features papers on how games shape identity, culture, and social good, including gender expression, dialect bias, and rehabilitation. Each talk looks at how players and designers use games to explore who they are or to build understanding.",
+   "ask": "How did you decide which game features mattered most for players when they expressed gender or identity?",
+   "ice": "Which of these talks caught your eye, and what drew you to games for social impact?"
+  },
+  "225007": {
+   "plain": "This session shows papers on data you can touch, feel, or build by hand, such as physical objects, toys, and haptic fingertip feedback. It matters because touch can help people understand information in ways that screens alone may not.",
+   "ask": "How did participants' hands-on experience change the way they understood the data compared with viewing it on screen?",
+   "ice": "Have you ever tried understanding data by touching or building something? What did you notice?"
+  },
+  "225008": {
+   "plain": "This session shows how people build tools together with the people who will use them, such as freelancers, teens, musicians, and online communities. It matters because the users' own ideas shape better designs.",
+   "ask": "How did you decide which participants' ideas made it into the final design, and how did you handle disagreements?",
+   "ice": "Which of these co-design projects caught your eye, and what made you pick this session?"
+  },
+  "225009": {
+   "plain": "This session covers touch and body-based feedback in virtual reality and games, such as vibrations, muscle stimulation, and hand illusions. It shows how computers can make digital experiences feel more physical and real.",
+   "ask": "How well do these touch effects work for people who are new to VR or have less sensitivity in their hands?",
+   "ice": "Which of these touch-feedback talks are you most excited to hear about today?"
+  },
+  "225010": {
+   "plain": "This session looks at toxic behaviour, such as insults and hostility, in online multiplayer games and how games can respond to it. Papers cover automated bans, frustration support, and why players act the way they do.",
+   "ask": "How do you think players would react if the game explained a ban in a different way?",
+   "ice": "Have you ever played a match where toxic chat made the game feel worse?"
+  },
+  "225011": {
+   "plain": "This session covers how AI tools explain health information and support decisions in healthcare, from patient chatbots to clinician dashboards. It matters because people need AI that is understandable and trustworthy when health is at stake.",
+   "ask": "How did you decide which explanation features were actually helpful for patients or clinicians in your studies?",
+   "ice": "Which talk in this healthcare AI session are you most curious about?"
+  },
+  "225012": {
+   "plain": "This session brings together talks about chatbots and AI agents that talk with people about health, feelings, and daily life. It shows how these tools can help, and where they may cause emotional harm or fail to build trust.",
+   "ask": "How did you decide which signs would show that a chatbot was causing harm to someone's feelings?",
+   "ice": "Are you here for the talk about health chatbots too? Which one are you most curious about?"
+  },
+  "225013": {
+   "plain": "This session features seven papers on how teenagers and young adults use apps like Discord, BeReal, social media, and AI chatbots, including their safety, friendships, feelings, and possible harms. It matters because it shows how young people's online lives shape their wellbeing and safety.",
+   "ask": "How did you decide which emotional or safety concerns mattered most to the young people you interviewed?",
+   "ice": "Which of these talks about teens and online life are you most curious about?"
+  },
+  "225014": {
+   "plain": "This session looks at apps, chatbots, and games that help people move more and stick with healthy habits. Several talks test whether AI partners or small daily goals actually keep people motivated over time.",
+   "ask": "How did you decide which motivation signals the AI coach should respond to, and what would you change next?",
+   "ice": "Have you tried any of these step or activity apps yourself, and which one kept you going?"
+  },
+  "225015": {
+   "plain": "This session looks at technology that helps family members who care for sick, aging, or new-parent loved ones. Talks cover caregiver stress, shared care, postpartum support, and ethics of tracking family life.",
+   "ask": "How did you decide which caregivers' needs your design should focus on first?",
+   "ice": "Have you worked with family caregivers before, or is this your first time studying care technology?"
+  },
+  "225016": {
+   "plain": "This session covers ways computers can guess a person's internal state, such as mood, mental workload, or performance, from signals like smiles, eye movements, and heart activity. It matters because such guesses could help design apps that notice when someone is struggling.",
+   "ask": "How reliable would your predictions be for people in everyday settings, outside the lab?",
+   "ice": "Which talk in this session caught your interest most, and why?"
+  },
+  "225017": {
+   "plain": "This session shows new tools that help people practice mindful breathing and relaxation, such as wearables that give gentle feedback on the body. It matters because many people stop using wellness apps, so these designs try to keep them going.",
+   "ask": "How did you decide which breathing signals to show users, and did people keep using the device after the study ended?",
+   "ice": "Have you tried any of the breathing or wearable tools in this session yet?"
+  },
+  "225018": {
+   "plain": "This session covers robots and physical tasks, such as a robot dog helping autistic children learn shared attention, and tools that help people design robots and touch feedback. It shows how robots and AI can work in the real world, not only on a desk.",
+   "ask": "How did you decide which real-world settings were safe and useful for the robot dog during training?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225019": {
+   "plain": "This session shares CHI papers on technology for health and care, such as rehabilitation, posture, vision health, and treatment for people with serious consciousness disorders. It shows how design can support people's real needs and daily lives.",
+   "ask": "How did you make sure your design fit the everyday needs of the people you studied, not just the clinical goals?",
+   "ice": "Which of these care technology talks are you most curious about, and why?"
+  },
+  "225020": {
+   "plain": "This paper session covers apps and tools that help people track their health, habits, time, and babies' routines. It looks at what makes people keep using these tools, or stop, and how doctors explain personal health data.",
+   "ask": "What would make people keep using a self-tracking tool after the first few months, and what makes them give up?",
+   "ice": "Have you tried any health or habit tracking apps yourself? What made you stick with one?"
+  },
+  "225021": {
+   "plain": "This session covers technology for sexual and reproductive health, such as menstrual apps, abortion care tools, chatbots, and smart sex toys. It looks at how these tools help people and where privacy, stigma, and culture create problems.",
+   "ask": "How did your findings change when you looked at privacy claims versus what the policies actually say?",
+   "ice": "Have you seen the smart sex toy privacy talk? I'm curious what the policies revealed."
+  },
+  "225022": {
+   "plain": "This session has seven paper talks about managing stress and emotions with technology, such as AI helpers, voice tools, wearable sensors, and virtual reality. It shows how designers try to support people's feelings in daily life and at work.",
+   "ask": "How did you decide when a system should step back and let people handle their emotions on their own?",
+   "ice": "Which talk in this session caught your interest, and what made you pick it?"
+  },
+  "225023": {
+   "plain": "This session looks at new computer tools for health care, from operating rooms to doctor visits and medicine lists. The talks ask how technology can help busy clinicians and patients work together more safely and smoothly.",
+   "ask": "How did you decide which parts of the surgical workflow the new tools should support first?",
+   "ice": "Which talk in this session are you most curious about, and why?"
+  },
+  "225024": {
+   "plain": "This session shares studies on technology in emergency rooms, serious illness talks, cancer survivor support, and PTSD care. It shows how digital tools might help patients and clinicians, while also raising care and trust concerns.",
+   "ask": "How did you decide which parts of the AI support should stay in the hands of the clinicians?",
+   "ice": "Which talk in this emergency and serious illness care session caught your attention most, and why?"
+  },
+  "225025": {
+   "plain": "This session covers how doctors use AI tools to help diagnose patients and plan care, including cancer case prep, heart tests, and trust in AI. It matters because it shows where AI helps clinicians and where it needs careful checking.",
+   "ask": "How do you make sure doctors can check the AI's advice before they act on it?",
+   "ice": "Have you tried any AI tools for diagnosis, or do you prefer doctors checking everything themselves?"
+  },
+  "225026": {
+   "plain": "This session covers virtual reality and augmented reality tools that help people with stress, anxiety, and emotional well-being, such as breathing, meditation, and self-talk exercises. It matters because it shows how immersive technology can support calm and healing in real life.",
+   "ask": "How did you decide which body signals or sensory cues to use, and how did participants respond to them?",
+   "ice": "Have you tried any VR relaxation apps, or are you curious about them too?"
+  },
+  "225027": {
+   "plain": "This session brings together papers on how technology can support wellbeing, from fitness wearables and nudges to reflection and immersive tools. It helps newcomers see the different ways designers try to help people build healthier habits.",
+   "ask": "How did you decide when a nudge should give way to reflection, and what would change your design choice?",
+   "ice": "Have you noticed which wellbeing design approach you find most helpful, nudges or reflection?"
+  },
+  "225028": {
+   "plain": "This session shares research on how people facing health barriers, such as North Korean defectors, Black adults, and patients with limited English, experience healthcare and AI tools. The talks aim to guide designers toward fairer, more trusted health technology.",
+   "ask": "How did you decide which design changes would help participants most, and did they agree with your suggestions?",
+   "ice": "Which talk in this session surprised you most, and why did it stand out to you?"
+  },
+  "225029": {
+   "plain": "This session looks at how people work together in shared extended reality, such as augmented and virtual reality. Talks cover shared gaze, shared gestures, avatars, memes, and learning, which can help teams collaborate better.",
+   "ask": "How did you decide which gaze cues to show, and did people notice them during the task?",
+   "ice": "Which talk in this shared XR session caught your interest the most, and why?"
+  },
+  "225030": {
+   "plain": "This session covers how robots work with people, from creative teamwork to safe close-body help and handling mistakes together. It matters for anyone who wants robots to feel more like helpful partners than simple tools.",
+   "ask": "Which robot behaviors did you find most helpful for keeping people feeling supported after a mistake?",
+   "ice": "Hi, are you here for the robot partner talks too? Which one caught your eye?"
+  },
+  "225031": {
+   "plain": "This session shows new ways to interact with phones, watches, rings, yarns and touch screens using touch, feel and movement. It matters because these ideas could make everyday devices more useful and easier to control.",
+   "ask": "How well would your touch or haptic ideas work for people using them every day outside the lab?",
+   "ice": "Which of these devices, the ring, watch, or foldable phone, caught your interest most?"
+  },
+  "225032": {
+   "plain": "This session covers how people move their hands, bodies, and attention when using computers, phones, and robots. The talks show ways to model and measure these movements so designers can build easier, less tiring interfaces.",
+   "ask": "How well would your method work for people with different hand sizes or motor abilities?",
+   "ice": "Which talk in this session caught your interest most, and why did you pick it?"
+  },
+  "225033": {
+   "plain": "This session shows new tools that help people learn and make music, such as sensors that show hidden singing muscles, wearable piano and guitar helpers, and AI systems for soundtracks and live performance. It may interest anyone who wants to learn music or design creative tools.",
+   "ask": "How did you decide which learners would benefit most from seeing or feeling the music cues?",
+   "ice": "Which talk in this music session caught your interest the most, and why?"
+  },
+  "225034": {
+   "plain": "This session covers how people point, write, and move in virtual and mixed reality, plus sketching tools for design. It matters because better input methods can make these tools easier and more natural to use.",
+   "ask": "How do you think your findings would change for users who have never used VR or mid-air input before?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225035": {
+   "plain": "This session shows how eye movement, or gaze, can be used as a way to control computers and headsets without hands. Talks cover zooming, gestures, accuracy, speech pairing, object selection, and secure identification.",
+   "ask": "How might your gaze method work for people who wear glasses or have unusual eye movements?",
+   "ice": "Have you tried using your eyes instead of your hands to control something?"
+  },
+  "225036": {
+   "plain": "This session looks at technology and work inclusion, including typing for people with cerebral palsy, relatedness support for healthcare staff, and blind TikTokers building careers. It shows how tools can help more people take part in professional life.",
+   "ask": "What would make the typing tools you studied easier for CP typists to use day to day?",
+   "ice": "Did the blind TikTokers' career stories change how you think about professional development?"
+  },
+  "225037": {
+   "plain": "This session covers how people use XR (virtual and augmented reality) in real rooms and everyday places. Talks look at hand movements, gaze selection, turning rooms into virtual stories, air quality, and switching between virtual worlds.",
+   "ask": "How might your findings change for people who are new to VR or use it only for short periods?",
+   "ice": "Which talk in this session are you most curious about, the hand study or the room-based VR work?"
+  },
+  "225038": {
+   "plain": "This session covers how people move and interact inside VR, AR and other XR spaces, such as reading comfortably, comparing 360 videos, and using virtual tools. It matters because better designs can reduce eye strain and make virtual work feel more natural.",
+   "ask": "How did you decide which rate control function felt most natural for moving the view with head movement?",
+   "ice": "Which talk in this session caught your eye, and why did you choose it?"
+  },
+  "225039": {
+   "plain": "This session covers how people find their way in virtual and mixed reality, such as climbing routes, multi-floor buildings, and hospitals. The talks test tools like audio guidance, stylus teleportation, and walking around virtual objects, which can help design safer and easier navigation.",
+   "ask": "How might your navigation design change for people who cannot rely on seeing the screen?",
+   "ice": "Which talk in this XR navigation session caught your attention first, and why?"
+  },
+  "225040": {
+   "plain": "This session shares new ways to pick objects in virtual and augmented reality, such as using bare hands, voice, gaze, or light pointers. Picking things easily and comfortably is basic to making these headsets useful for everyday work.",
+   "ask": "How did you decide which cues to combine, and what happens when one cue fails for a user?",
+   "ice": "Did you come for the hand-based selection talks, or the voice and gaze ones?"
+  },
+  "225041": {
+   "plain": "This session covers ways technology can sense, share, or change feelings, using body signals, voice, touch, and textures. It shows how such systems might help people understand emotions or feel closer to others.",
+   "ask": "How do you think people would feel about a system that changes their emotions without them noticing?",
+   "ice": "Which talk in this session surprised you most, and why did it catch your attention?"
+  },
+  "225042": {
+   "plain": "This session covers hand pose and gesture systems, where computers read finger and hand movements using earphones, rings, watches, or cameras. It matters because it points to ways of controlling devices without touching a screen.",
+   "ask": "How well do your ring and earphone systems work for people with very different hand sizes or movement styles?",
+   "ice": "Have you tried any of the ring or earphone gesture systems yet, or is this your first one?"
+  },
+  "225043": {
+   "plain": "This session looks at how AI is governed and kept safe, through studies of regulators, freelancers, youth, and users of AI companions. It helps show how people's real experiences shape rules and safeguards for AI.",
+   "ask": "How did you decide which safeguards parents and experts would find most necessary for youth AI companions?",
+   "ice": "Which of these AI governance talks caught your interest the most, and why?"
+  },
+  "225044": {
+   "plain": "This session looks at how AI chatbots and tools are changing romance, couples, and close relationships. Talks cover chatbot-guided sharing for couples, drawing together, faster messaging, and how people judge messages written with AI help.",
+   "ask": "How did you decide what level of AI help would still feel genuine to the person receiving the message?",
+   "ice": "Hi, are you here for the AI and romance talks too? Which one caught your eye?"
+  },
+  "225045": {
+   "plain": "This session looks at how social media feeds and their hidden ranking algorithms shape what people see, believe, and feel. Talks cover AI summaries, TikTok recommendations, and tools that let users control their own feeds.",
+   "ask": "How might people's trust in feed algorithms change if they could see and edit the rules themselves?",
+   "ice": "Did you come for the AI summaries talk or the feed control tools? I'm curious about both."
+  },
+  "225046": {
+   "plain": "This session shares six papers about how people work, play, and talk with AI systems, including robots, chatbots, and AI streamers. The studies look at trust, team roles, fandom, and how AI can help people join groups.",
+   "ask": "How did you decide which AI behaviors counted as helpful versus intrusive for the people you observed?",
+   "ice": "Which talk are you most curious about, the robots at the airport or the AI streamer?"
+  },
+  "225047": {
+   "plain": "This session covers how people work, learn, and interact together in virtual reality. Talks look at team editing, group practice, bystanders meeting VR users, and live streaming.",
+   "ask": "How did you decide which parts of the VR experience to change, and what did participants say worked best?",
+   "ice": "Which talk in this session are you most curious about, and why did you choose it?"
+  },
+  "225048": {
+   "plain": "This session looks at how people use avatars, their digital bodies, in social VR, the shared virtual reality spaces where people meet. Talks cover feeling present, trust, identity, language practice, and older adults.",
+   "ask": "Which part of your findings do you think would change most if the platform or the avatar design were different?",
+   "ice": "Have you tried social VR yet, or is this your first time seeing these papers?"
+  },
+  "225049": {
+   "plain": "This session covers how people build and protect software and data, including security habits, privacy in shared datasets, and tools that help experts find problems. It is useful for anyone curious about keeping digital systems safe and fair.",
+   "ask": "How did you decide which signals or tasks were best for spotting AI-assisted answers without making screening too hard?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225050": {
+   "plain": "This session looks at how AI is changing work life, from AI copies of managers to AI help with tough emails and teamwork in newsrooms. It asks what helps workers and what risks new tools might bring.",
+   "ask": "What would make you feel comfortable or uncomfortable if your manager's AI clone made decisions for you?",
+   "ice": "Hi, which talk here are you most curious about, the AI manager clones or the email one?"
+  },
+  "225051": {
+   "plain": "This session shows seven papers on different tools and topics, from robot programming in augmented reality to ride-hailing choices. It is a good mix for newcomers curious about how people design and use computer systems in daily life.",
+   "ask": "How did you decide which parts of your study matter most for people outside your own field?",
+   "ice": "Which talk in this session caught your interest most, and why did you pick it?"
+  },
+  "225052": {
+   "plain": "This session looks at how groups work together through shared technology, such as disabled students organizing for access, people editing shared files, and online communities. It shows how collective effort can shape better systems than individual fixes alone.",
+   "ask": "How could universities or platforms better support groups working together instead of relying on individual requests?",
+   "ice": "Which talk in this session surprised you most, and why did you pick it?"
+  },
+  "225053": {
+   "plain": "This session looks at how online communities and platforms make rules and moderate content, from volunteer-run social networks to crowdsourced fact notes. It matters because it asks who should decide how online spaces are run.",
+   "ask": "Where do you think the line should be between community decisions and platform or AI decisions in moderation?",
+   "ice": "Have you seen any community rules you thought worked especially well or badly online?"
+  },
+  "225054": {
+   "plain": "This session covers online creators and communities, including people leaving tight groups, AI streamers, crypto influencers, and VR music scenes. It shows how people make and share content online, and why that matters for fairness and trust.",
+   "ask": "How did your findings differ between creators who leave communities and those who stay, and what might explain that?",
+   "ice": "Which talk in this session surprised you most, and why did you choose it today?"
+  },
+  "225055": {
+   "plain": "This session covers how people talk in online discussions, including groups that include AI, comment threads, and fact-checking among friends. It matters because it shows how design choices shape what people believe and how they respond.",
+   "ask": "How did the interface design you tested change who felt heard in the discussion?",
+   "ice": "Which talk in this session did you find most surprising, and why?"
+  },
+  "225056": {
+   "plain": "This session covers how people think about their own feelings, opinions, and digital habits online, including screen use, family stress, and unsent messages. It matters for anyone designing apps or studying how online life affects wellbeing.",
+   "ask": "How did you decide which signs of self-awareness or emotional change your tools should show people, and why?",
+   "ice": "Did you find the talk about unsent messages as interesting as I did?"
+  },
+  "225057": {
+   "plain": "This session looks at how people work together in teams, including software teams, hospital care teams, and mixed teams with AI helpers. Talks explore trust, communication breakdowns, and tools that help teams share ideas.",
+   "ask": "How did your tool or model decide when to step in, and how did teams react to that help?",
+   "ice": "Have you seen a team struggle with AI tools? What helped them work better together?"
+  },
+  "225058": {
+   "plain": "This paper session looks at how AI tools can help people learn English and other languages, including speaking, writing, and sign language. It asks how such tools can support learners without taking away their own voice or confidence.",
+   "ask": "How did you decide when the AI should step in, and when should learners struggle on their own?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225059": {
+   "plain": "This session looks at how people learn and build skills with AI tools, such as chatbots, games, and virtual reality. It covers students, teachers, children, and programmers, and asks whether AI helps or hurts real learning.",
+   "ask": "How did you measure whether students still learned to think for themselves when they used ChatGPT for essays?",
+   "ice": "Are you here for the AI learning talks too? Which one are you most curious about?"
+  },
+  "225060": {
+   "plain": "This session looks at how people, especially children, parents, older adults and teachers, learn to understand and use AI and other technology wisely. It covers topics like spotting false information and AI bias, which matters for everyday safety and fairness.",
+   "ask": "How did you decide which kinds of support helped children spot AI mistakes most clearly in your study?",
+   "ice": "Hi, are you here for the talks on children and AI? What drew you to this session?"
+  },
+  "225061": {
+   "plain": "This session covers AI tutors that help people learn, from campus course bots to tools for teachers and students. It looks at how to support learning without just handing over answers.",
+   "ask": "How did you decide when the AI tutor should give hints instead of direct answers?",
+   "ice": "Which talk in this AI tutoring session are you most curious about so far?"
+  },
+  "225062": {
+   "plain": "This session brings together papers on families, learning at home, and everyday life with technology, such as AI tools for schools and homework, smart homes, and family health tracking. It matters because these studies show how technology fits into real family routines and what those families need.",
+   "ask": "How might your findings change if the design were shaped more by children than by parents?",
+   "ice": "Which talk in this session surprised you the most so far?"
+  },
+  "225063": {
+   "plain": "This session shares papers on using AI and new tools to help children learn, play, and build skills. Talks cover data literacy, creative teamwork with AI, and emotional support for young people.",
+   "ask": "How did you decide which children and teachers should be involved in your design work, and why?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225064": {
+   "plain": "This paper session covers how generative AI is being used and studied in classrooms, from chatbots and tutoring tools to AI sensing student attention and emotions. It matters because teachers and students need to know what really helps learning and what raises ethical concerns.",
+   "ask": "How might your findings change if the chatbots were used by students over a whole semester instead of one session?",
+   "ice": "Hi, which talk in this session are you most curious about, and why did you choose it?"
+  },
+  "225065": {
+   "plain": "This session features papers about how children and families interact with technology and nature, from food gardens to classrooms, artwork, remixing, and baby monitors. It matters for anyone designing tools that respect children's views, needs, and everyday life.",
+   "ask": "How did you make sure the children's own ideas, not just the adults' ideas, shaped your designs?",
+   "ice": "Which talk in this session surprised you most, and why did it catch your attention?"
+  },
+  "225066": {
+   "plain": "This paper session shows new ways to make cars safer and easier to use, such as smart screens, car cabin sensors, and AI assistants that talk while driving. It matters because drivers and passengers need interfaces that help without distracting them.",
+   "ask": "How might your findings change if the driver is tired, stressed, or using the system for the first time?",
+   "ice": "Are you here for the in-car AI assistant talk, or the car touchscreen one?"
+  },
+  "225067": {
+   "plain": "This session covers technology for eating, including grocery planning for low-income households, support for eating disorders, teen views on future food tech, and digital ways to change taste, throat and gut feelings. It shows how computers can shape what and how we eat.",
+   "ask": "How might your findings help people who lack access to affordable, healthy groceries in their own communities?",
+   "ice": "Which talk in this session surprised you most, and why did you pick it?"
+  },
+  "225068": {
+   "plain": "This session brings together papers on how people use online tools and communities for health, mental wellbeing, body goals, and beliefs. It shows how health experts, AI chatbots, and peer groups shape what people trust and how they cope.",
+   "ask": "How did you decide which everyday moments or situations mattered most for people's health and support needs?",
+   "ice": "Which talk in this session caught your eye, and why did you pick it?"
+  },
+  "225069": {
+   "plain": "This session has seven papers that look critically at AI, including how AI is described in news and social media, how it shapes people's values, how writers feel about it, and whether certification builds trust. It helps show that AI's effects go beyond the technology itself.",
+   "ask": "How do you think the way AI is described in the news might change what ordinary people expect from it?",
+   "ice": "Which of these AI talks are you most curious about, and why did you pick this session?"
+  },
+  "225070": {
+   "plain": "This session features talks on how AI systems express personality, such as chatbot voices, humor, and emotional companionship. It matters because these choices shape how people feel, trust, and open up to machines.",
+   "ask": "How did you decide which personality traits or voice features to test, and would results change for other cultures?",
+   "ice": "Have you seen any chatbot whose personality surprised you? I wonder what made it feel that way."
+  },
+  "225071": {
+   "plain": "This session covers how technology can support movement and getting around, such as gait recognition, robot navigation for blind people, and walking and dance support for older adults. It shows how design can help people move more independently and stay active.",
+   "ask": "How did you decide which movement goals mattered most to the people you designed with?",
+   "ice": "Which talk in this session are you most curious about, and why?"
+  },
+  "225072": {
+   "plain": "This session looks at how AI touches family life, dating, and private choices, such as helping parents judge videos, guiding kids' chatbot use, and shaping dating profiles. It matters because these tools affect people's trust, privacy, and relationships.",
+   "ask": "How do you think parents and daters should decide when they can trust AI advice about their family or relationship?",
+   "ice": "Did you come here because the dating app or parenting talks caught your eye too?"
+  },
+  "225073": {
+   "plain": "This session covers how touch and vibration can be designed, described, and used in computing. It shows ways to help people who are blind or Deaf, and ways to make virtual experiences feel more real.",
+   "ask": "How did you decide which touch or vibration qualities to include in your taxonomy or tools?",
+   "ice": "Which talk in this haptics session are you most curious about, and why?"
+  },
+  "225074": {
+   "plain": "This session looks at how digital tools like apps, VR, and wearables affect our time in nature, from city parks to Arctic ships. It asks whether technology helps people connect with nature or gets in the way.",
+   "ask": "Did participants feel that using digital tools in nature changed how much they noticed their surroundings?",
+   "ice": "Do you think phones help or hurt how we experience nature?"
+  },
+  "225075": {
+   "plain": "This session covers how online communities work, including volunteer moderators, farmers using short video apps, and diaspora groups organizing across borders. Talks look at how people take part, and how platforms and volunteers shape those experiences.",
+   "ask": "What would change in your findings if you studied a different platform or a different community?",
+   "ice": "Which talk in this session surprised you most, and why?"
+  },
+  "225076": {
+   "plain": "This session has six paper talks about how people experience time and identity, including dementia care, life changes, and focus at work. It shows how design can respect personal and subjective experiences rather than only clocks and calendars.",
+   "ask": "How might your approach change if the people using the system were not the ones who chose it?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225077": {
+   "plain": "This session looks at how timing and waiting affect people using computers and AI chat tools, such as delays before an AI answers. It also covers how AI personality and fairness in writing shape what people think and trust.",
+   "ask": "How would your findings change if the delays were shorter or longer than the ones you tested?",
+   "ice": "Have you noticed how much slow AI replies change how you feel about them?"
+  },
+  "225078": {
+   "plain": "This session features talks on how technology can respect and support Black, Indigenous, and other communities of color. Topics include Indigenous data tools, safety, online identity, and fairer AI in classrooms.",
+   "ask": "How did you make sure the community, not only the researchers, shaped what the final tool does?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225079": {
+   "plain": "This session looks at ethics and fairness in technology, including online government services, harassment in virtual reality, deceptive designs, and chatbot risks. It matters because these studies show how digital tools can exclude or harm people, and how designers might do better.",
+   "ask": "How could your findings help designers reduce barriers for users with lower digital literacy in real-world settings?",
+   "ice": "Which talk in this session surprised you the most, and why?"
+  },
+  "225080": {
+   "plain": "This session covers virtual reality (VR) experiences, from how interaction shapes emotions to training doctors under stress. It shows how design choices like presence, hand control and physics can change how people feel and learn.",
+   "ask": "How might your findings change if participants used a different VR headset or a longer session?",
+   "ice": "Which talk in this session surprised you most, and why?"
+  },
+  "225081": {
+   "plain": "This session covers virtual, mixed, and augmented reality tools for work, health, and everyday life. Talks look at ways to switch tasks smoothly, guide neck stretches, use sound in daily life, and give facial training feedback.",
+   "ask": "How did you decide which everyday situations to test, and what would you change for a different group of users?",
+   "ice": "Which talk are you most curious about, the neck stretching one or the sound-based reality one?"
+  },
+  "225082": {
+   "plain": "This session looks at how AI tools can help people make art, such as turning sketches into images, building photo collages, and writing stories. It matters because it shows ways to make creative work faster and less frustrating.",
+   "ask": "How do you decide when an AI suggestion helps a creator and when it gets in the way of their own ideas?",
+   "ice": "Have you tried any AI image or story tools yet, and how did they feel for your creative work?"
+  },
+  "225083": {
+   "plain": "This session covers wearable and touch-based ways to communicate with people through the body, such as vibration, heat, movement, and foot gestures. It shows how body feelings can affect mood, typing, and shopping experiences.",
+   "ask": "How did you decide which body spots and feelings were best for changing people's moods?",
+   "ice": "Which talk are you most excited about, the vibration music one or the foot typing one?"
+  },
+  "225084": {
+   "plain": "This session covers how people interact with robots in everyday spaces, like walking outdoors, riding elevators, and sharing roads. It matters because good robot design helps people feel safe, understood, and comfortable.",
+   "ask": "How did participants' comfort with the robot change over time, and would that change if the robot looked different?",
+   "ice": "Have you seen any robots out in the real world? I'm curious what you think of them."
+  },
+  "225085": {
+   "plain": "This session shows how AI is used in real work: planning, making art, coding, and public sector decisions. Talks look at what helps people, and where AI can get in the way.",
+   "ask": "Which part of your study do you think would change most if the AI tool were replaced by a different one?",
+   "ice": "Hi, are you here for the artists' AI talks or the workplace ones?"
+  },
+  "225086": {
+   "plain": "This session looks at risks from AI in everyday work: shared writing with AI agents, AI feedback in peer review, how people remember their AI use, and how AI energy use affects choices. It matters because AI is now part of how we write, review, and decide.",
+   "ask": "How did you decide which AI risks or situations to test, and what would change your results most?",
+   "ice": "Which of these AI risk talks are you most curious about, and why did you pick this session?"
+  },
+  "225087": {
+   "plain": "This session looks at how AI can push people in unhelpful ways, such as through persuasion, manipulative design, addictive chatbot use, and stress at work. It matters because these risks affect everyday users and the people who build AI.",
+   "ask": "What would you change in AI design first to help users notice and resist manipulative behavior?",
+   "ice": "Did you come here for the AI manipulation talks too? Which one caught your eye?"
+  },
+  "225088": {
+   "plain": "This session brings together papers on how people talk with AI chat assistants and conversational agents. It covers trust, privacy, emotional support, and training, which matter for anyone designing or using these tools.",
+   "ask": "Which design cues helped users most when they decided whether to trust the AI's reasoning, and why?",
+   "ice": "Have you seen any of these chat assistant papers yet? Which one caught your eye?"
+  },
+  "225089": {
+   "plain": "This session looks at how cars, ferries and in-car systems talk to people around them and to passengers, such as through lights, sounds, voice agents and motion feedback. It matters because self-driving vehicles need clear, safe and inclusive ways to communicate with everyone.",
+   "ask": "How might your eHMI designs work for Deaf and Hard-of-Hearing people in very different real-world settings?",
+   "ice": "Have you seen how self-driving cars and ferries are being designed to talk to people?"
+  },
+  "225090": {
+   "plain": "This paper session looks at how religion and spirituality connect with design and technology, from spiritual care to social media and online faith. It may matter to anyone who wants to design for people's beliefs and inner lives.",
+   "ask": "How might your work change if designers from different religious traditions were involved from the start?",
+   "ice": "Did you come for the spirituality talks, or are you curious how religion fits into HCI?"
+  },
+  "225091": {
+   "plain": "This paper session looks at how to measure user experience with voice assistants, eye movements, speech, and social media health tools, and how to study systems with hidden human operators. It helps newcomers see different ways researchers test whether technology feels good to use.",
+   "ask": "How well do your speech or eye-movement measures work for people outside the lab setting you tested?",
+   "ice": "Which talk in this session are you most curious about, and why did you choose it?"
+  },
+  "225092": {
+   "plain": "This session covers technology used in sports, such as an automated umpire for baseball, AI commentary for soccer fans, and smartwatches that coach badminton and skiing. It shows how sports tools can help athletes, fans, and players in everyday settings.",
+   "ask": "How did you decide which feedback from the sensors or AI would be most useful to athletes or players?",
+   "ice": "Which talk in this sports technology session are you most curious about, and why?"
+  },
+  "225094": {
+   "plain": "This session looks at how people agree to data collection, photos, medical device risks, and smart devices. It asks whether consent works well in everyday life and how it could be improved.",
+   "ask": "Could a group-based consent process realistically replace individual clicks, and who would decide for the group?",
+   "ice": "Which talk in this session surprised you most, and why did you pick it?"
+  },
+  "225095": {
+   "plain": "This session looks at how women and young adults experience privacy, safety, and health data risks with apps, AI chatbots, and online harassment. It matters because these tools touch very personal parts of life.",
+   "ask": "What would make these apps or chatbots feel safer for users, based on what you heard from participants?",
+   "ice": "Have you noticed how many health or safety apps ask for personal data? What do you think?"
+  },
+  "225096": {
+   "plain": "This session covers people's real experiences with scams, including emotions scammers use, teen victims, and how people recover. It matters because it shows how to better protect and help people facing fraud.",
+   "ask": "Which support or prevention ideas from your study do you think would be easiest for scam victims to use right away?",
+   "ice": "Did you pick this session for the romance scam talk, or the scam-driven trafficking one?"
+  },
+  "225097": {
+   "plain": "This session looks at how people make privacy and security choices online, such as app permissions, fitness app settings, passkeys, memes, parenting, and digital estates. It helps designers build tools that fit real everyday habits.",
+   "ask": "Which design change from your study do you think would help users make privacy choices earlier in their journey?",
+   "ice": "Which talk in this session surprised you most so far, and why?"
+  },
+  "225098": {
+   "plain": "This session covers how security teams work, train, and follow rules. It includes talks on sector response teams, training for security analysts, crypto airdrop hunters, platform audits, and sysadmin power.",
+   "ask": "How did you decide which practices or rules to focus on, and what would you change first?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225099": {
+   "plain": "This session covers privacy and smart homes and buildings, including how people control devices, how rooms can change shape, and how sensors affect communities. It helps newcomers see how design choices affect everyday life and the people around us.",
+   "ask": "How did you decide which everyday situations to use when studying how people feel about smart home data?",
+   "ice": "Are you more interested in privacy in smart homes or in designing flexible living spaces?"
+  },
+  "225100": {
+   "plain": "This session covers tricky interface designs, called dark patterns, that push people into choices they may not want. Talks look at AI tools, privacy settings, accessibility, and gambling messages.",
+   "ask": "How could designers or regulators best protect people from these tricky patterns when AI agents are doing tasks for them?",
+   "ice": "Have you noticed any confusing buttons or pop-ups in apps that seemed designed to push you somewhere?"
+  },
+  "225101": {
+   "plain": "This session brings together seven papers on safety, identity, and how people feel connected through technology, from headset logins to QR code scanners. It shows how design choices can protect people and respect who they are.",
+   "ask": "How did you decide which everyday conversations or design strategies to study, and what would change your results for other groups?",
+   "ice": "Which talk in this session are you most curious about, and why did you choose it?"
+  },
+  "225102": {
+   "plain": "This session covers how people think about privacy, security, and trust online, from chatbot data controls to voting checks and AI certifications. It matters because these studies show where everyday users get confused or feel worried, which helps designers build safer tools.",
+   "ask": "How might your findings change the way companies explain privacy controls to everyday users of chat tools?",
+   "ice": "Which talk in this session are you most curious about, and why did you choose it?"
+  },
+  "225103": {
+   "plain": "This session looks at privacy policies, the long legal documents that explain how apps and websites use personal data. Papers explore new ways to show them, like visuals, scrolling stories, and AI helpers, so people can understand them better.",
+   "ask": "Which parts of a privacy policy did readers find hardest to understand, and would your format help with those parts?",
+   "ice": "Have you ever actually read a privacy policy all the way through? What did you notice?"
+  },
+  "225104": {
+   "plain": "This session brings together seven papers on how people think about privacy online, from AI guesses about personal risk to neighborhood cameras and exam proctoring. It matters because it shows how privacy feels to real users, not only to engineers.",
+   "ask": "How might your findings change if people saw privacy risks in a different setting, such as at work instead of school?",
+   "ice": "Which paper in this privacy session surprised you most, and why did you pick it?"
+  },
+  "225105": {
+   "plain": "This paper session looks at hidden and undervalued work, such as farm workers, data workers, delivery workers, and people managing homes. It asks who gets recognized as skilled and why, which matters for anyone designing or studying technology at work.",
+   "ask": "How could designers make hidden or undervalued work visible without adding more burden to the workers themselves?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225106": {
+   "plain": "This session features papers on learning in the AI era, covering job hunting, classroom questions, children's AI literacy, vibe coding skills, and tools for teachers and blind users. It shows how AI tools might support students, teachers, and learners of many ages.",
+   "ask": "How did you decide which parts of the AI help should stay under the user's control?",
+   "ice": "Which talk are you most curious about, and why did you pick this session?"
+  },
+  "225107": {
+   "plain": "This session features papers on how people make sense of information, such as conversations, drawings, privacy, blockchain, and AI bias. It shows how tools can help people understand complex or personal topics.",
+   "ask": "How might your sensemaking tool work for people who are not experts in the topic they are exploring?",
+   "ice": "Which talk in this sensemaking session are you most curious about, and why did you pick it?"
+  },
+  "225108": {
+   "plain": "This session brings together talks on how communities use computing in craft, learning, data, and social media. Several studies look at local and cultural settings, such as villages, classrooms, and craft workshops.",
+   "ask": "How did you decide which local craft or community values should shape the design of your tools?",
+   "ice": "Which talk in this session caught your interest, and why did you pick it?"
+  },
+  "225109": {
+   "plain": "This session features seven papers on technology for social good, such as VPN tools in Iran, social media during the Russia-Ukraine conflict, and smart home lighting. Several focus on people with visual impairments and how they handle severe weather and navigation.",
+   "ask": "How did your findings change when you moved from studying users to studying the people who usually hold power?",
+   "ice": "Which talk in this session surprised you most, and why did it catch your attention?"
+  },
+  "225110": {
+   "plain": "This session looks at who really steers conversations with AI chatbots, and how people feel about it. Talks cover AI social apps, hidden system instructions, scam training, and feedback to chatbots.",
+   "ask": "How did you decide what counts as a user really having control in these chatbot conversations?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225111": {
+   "plain": "This session looks at how researchers imagine future computing and how AI changes work, careers, and communities. Talks cover visions, protocols, junior and senior engineers, and first-time AI artists.",
+   "ask": "How did you decide which future visions or cases to include, and how might your findings change for other communities?",
+   "ice": "Which talk in this session caught your eye most, and why did you choose it?"
+  },
+  "225112": {
+   "plain": "This session brings together six papers about robots that live and work near people, such as in streets, classrooms, homes, and companion products. It looks at how robots fit into everyday life, including trust, touch, failure, and the end of a robot's life.",
+   "ask": "How did you decide which real-world situations to test, and would your findings change in a different country or setting?",
+   "ice": "Which of these robot talks are you most curious about, and why did you pick this session?"
+  },
+  "225113": {
+   "plain": "This session has seven paper talks on the basic ideas and theories behind human-computer interaction. Topics include user control of software, meeting goals, web page management, and how reproducible HCI research is.",
+   "ask": "How did you decide which measures counted as success in your study or analysis?",
+   "ice": "Which talk are you most curious about, and what drew you to this session?"
+  },
+  "225114": {
+   "plain": "This session covers how researchers design, test, and describe the frameworks, metaphors, and personas that guide HCI work. It shows how these tools shape design choices and can help newcomers think clearly about their own projects.",
+   "ask": "How did you decide which frameworks or metaphors counted as the most useful ones in your study?",
+   "ice": "Which talk in this session did you find most useful for your own research so far?"
+  },
+  "225115": {
+   "plain": "This session covers how technology affects marginalized people, including surveillance in public housing, gender-based violence support, union organizing, and immigrant mothers' learning. It shows how design can respect communities and their everyday struggles.",
+   "ask": "How did you make sure community members stayed in control of the design decisions throughout your project?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225116": {
+   "plain": "This session looks at how people make creative work with AI and other digital tools, from screenwriting to drawing and design. It shares ideas on keeping people in control and keeping their creative voice strong.",
+   "ask": "How did you decide which parts of the creative process should stay with the human, and which could go to the AI?",
+   "ice": "Have you tried using an AI tool for your own creative work yet?"
+  },
+  "225117": {
+   "plain": "This session brings together papers that look at identity, fairness, and how people are treated by technology, including queer, autistic, and LGBTQ+ users. It asks who gets understood by design and who gets left out.",
+   "ask": "How did you decide which communities and voices to include, and how did participants shape the final findings?",
+   "ice": "Which of these talks caught your eye most, and what brought you to this session?"
+  },
+  "225118": {
+   "plain": "This session has seven paper talks on social impact and responsible technology, such as how to get skeptical workers and citizens involved in ethical AI and civic decisions. It matters because it shows how technology can better serve people's real lives and communities.",
+   "ask": "How did you decide which community members to involve, and what changed once they joined the work?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225119": {
+   "plain": "This session covers how technology can serve city life and the environment, including air pollution, urban data, and water. It matters for anyone who wants design to support fairer, healthier cities.",
+   "ask": "How did you decide which community perspectives should shape the data or design, and who made that choice?",
+   "ice": "Hi, did you pick this session for the air pollution or city data talks? I'm curious what drew you."
+  },
+  "225120": {
+   "plain": "This session covers how people interact with large AI language models and image tools, including how they share accounts, make decisions, and write with AI. It matters because it shows how these tools fit into everyday work and life.",
+   "ask": "How might your findings change if people used these AI tools for longer periods over several months?",
+   "ice": "Have you noticed how differently people use AI writing or chat tools in your own work?"
+  },
+  "225121": {
+   "plain": "This session shares papers on using AI and games to help children learn, including autistic children and children using block-based coding. It looks at tools that make learning more engaging and fit each child's needs.",
+   "ask": "How did you decide which children's needs or preferences the tools should adapt to first?",
+   "ice": "Which talk in this session are you most curious about, and why did you choose it?"
+  },
+  "225122": {
+   "plain": "This session covers seven papers about how data, AI, and online tools affect workers and communities. Several focus on fairness, including Muslim women's views on AI ethics and marginalized people's online lives.",
+   "ask": "How could the Islamic values you found be included in AI rules that governments write?",
+   "ice": "Which talk in this session are you most curious about, and why?"
+  },
+  "225123": {
+   "plain": "This session looks at how people and AI work together on tasks like writing news, grading answers, and coding. It asks how to show that teamwork clearly and whether AI helps or adds extra work for people.",
+   "ask": "How did you decide what counts as a fair way to show human and AI roles to readers?",
+   "ice": "Hi, have you seen the coding assistant talk? I'm curious how the three interface styles compared."
+  },
+  "225124": {
+   "plain": "This session brings together six papers about trust, transparency, and how people make choices with technology in daily life. It covers topics like AI writing tools, self-driving cars, and ethics in AI research.",
+   "ask": "How did you decide which kinds of transparency to test, and who helped shape those choices?",
+   "ice": "Which paper in this session caught your eye, and why did you choose it?"
+  },
+  "225125": {
+   "plain": "This session looks at how generative AI tools are changing design work, from UI design in Figma to video creation and public services. It shows both the benefits and the concerns that come with using AI in everyday professional practice.",
+   "ask": "How did you decide which parts of the design work should stay human-led instead of AI-assisted?",
+   "ice": "Have you tried AI features in your design tools yet? What did you think of them?"
+  },
+  "225126": {
+   "plain": "This session covers how people work with data behind AI and digital services, including annotation, documentation, and the effects on frontline workers and communities. It matters because the people who prepare and check data often get little credit, yet their work shapes how fair and useful these systems are.",
+   "ask": "How did you decide which workers' experiences and expertise counted as important data work in your study?",
+   "ice": "Which talk in this data work session did you find most surprising, and why?"
+  },
+  "225127": {
+   "plain": "This session looks at how power, fairness, and repression show up in online platforms and digital tools. Talks cover social media censorship, moderation bias, Gaza communication, and fair compensation for research participants.",
+   "ask": "How did you decide which parts of the Contest Loop matter most to the people you interviewed?",
+   "ice": "Which talk in this session are you most curious about, and why?"
+  },
+  "225128": {
+   "plain": "This session looks at how technology can be made safer and fairer for people, including chatbot rules, corporate talk about AI safety, and women entrepreneurs in Bangladesh. It asks who decides what counts as safe and who gets left out.",
+   "ask": "How did you decide which groups' voices should shape the safety principles or rules in your work?",
+   "ice": "Which talk in this session caught your attention most, and why did you choose it?"
+  },
+  "225129": {
+   "plain": "This session covers how online harms like cyberbullying, hate speech, deepfake abuse, and misinformation affect people, and how new tools and designs might reduce them. It matters for anyone who wants to make online spaces safer.",
+   "ask": "How did you decide which harms and tools to focus on, and whose experiences shaped those choices most?",
+   "ice": "Which of these talks did you choose, and what made you want to hear about online harms?"
+  },
+  "225130": {
+   "plain": "This session covers how women's health and safety are shaped by places, culture, privacy and technology, including menopause, reproductive health, mental well-being and pregnancy tracking. It matters because these topics affect daily life and how health apps should be designed.",
+   "ask": "How did you decide which design changes would best protect privacy for the women you studied?",
+   "ice": "Did you come to this session for the menopause talk, or the pregnancy tracking one?"
+  },
+  "225131": {
+   "plain": "This session covers papers on using AI to support learning, such as museum education, feedback on student writing, vocabulary practice, and learners in remote areas. It looks at how AI can help learners stay motivated and engaged, and where it may not help everyone equally.",
+   "ask": "How did you decide which learners would benefit most from the AI tools, and what would you change for others?",
+   "ice": "Which talk in this session are you most curious about, and why did you choose it?"
+  },
+  "225132": {
+   "plain": "This session features seven paper talks on local, context-specific work in HCI, covering African research, Singapore data centers, Ukrainian civilian support, and more. It matters because it shows how technology looks different across places and communities.",
+   "ask": "How did you decide which local communities or voices to include, and how did you make sure they shaped the work?",
+   "ice": "Which talk are you most curious about, the Ukraine one or the Singapore data centers?"
+  },
+  "225133": {
+   "plain": "This session shares studies on how older adults use technology in daily life, including memory, dementia care, online shopping, public services, and scam protection. It shows how design can better support people as they age.",
+   "ask": "How might your findings change the way designers support older adults who have limited direct contact with digital systems?",
+   "ice": "Have you seen any of the older adult studies here? Which one caught your interest most?"
+  },
+  "225134": {
+   "plain": "This session covers how technology and nature meet, from virtual nature for people to puzzles and smells that keep zoo animals busy. It shows how design can support both human well-being and animal welfare.",
+   "ask": "How did you decide which animal behaviors counted as signs of real engagement in your zoo studies?",
+   "ice": "Have you seen any of the zoo animal enrichment projects? I'm curious which one caught your eye."
+  },
+  "225135": {
+   "plain": "This session covers how people see, move, and feel inside virtual reality, from eye and head movement to searching in mixed reality and sharing touch between remote users. It helps designers make VR and mixed reality feel more comfortable, natural, and easy to use.",
+   "ask": "How might your findings change the design of VR experiences for people who move their heads differently?",
+   "ice": "Which talk in this session surprised you most, and why?"
+  },
+  "225136": {
+   "plain": "This session is about AI systems built for or with marginalized communities, such as low-income neighborhoods, refugees, and people in non-Western places. The talks look at how these groups can shape AI and whether it fits their cultures and needs.",
+   "ask": "How did you make sure community members, not only researchers, guided what the AI should do?",
+   "ice": "Which talk in this Margins session caught your interest most, and why did you choose it?"
+  },
+  "225137": {
+   "plain": "This session covers how technology can support mental wellbeing, from relaxation in virtual reality to journaling for autistic teens and creative tools that boost happiness. It shows how design choices can help people feel calmer, more connected, and understood.",
+   "ask": "How might your findings change the way designers support people who prefer to keep parts of their lives private?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225138": {
+   "plain": "This session shares seven studies on how people work together with each other, with AI helpers, and in shared or mixed-reality spaces. It covers teamwork topics such as data modeling, indie game teams, and gender equity, which matter for anyone designing tools for teams.",
+   "ask": "How did you decide which kinds of teammates or tools to include in your study, and why?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225139": {
+   "plain": "This session shares six papers on technology and society, including water use in mountain huts, money apps in homeless shelters, and AI for conservation fieldwork. It shows how design can support people and the planet, and it raises fair questions about who benefits.",
+   "ask": "What did you find most surprising about how people actually used the technology in their daily lives?",
+   "ice": "Which talk in this session caught your interest most, and why did you pick it?"
+  },
+  "225140": {
+   "plain": "This session shows AI and interactive tools that help people make art, such as museum visits, ink paintings, poems, and stories. It looks at how these tools can support creativity while keeping people in control.",
+   "ask": "How did you decide how much control the AI should give back to the human creator?",
+   "ice": "Which talk in this session caught your eye, and what would you like to make with AI?"
+  },
+  "225141": {
+   "plain": "This session looks at money, identity, and rules for technology, including AI laws, anti-money-laundering work, and mobile payments. It asks how people and communities are affected by these systems and their governance.",
+   "ask": "What changes would you make to rules or tools so people without official ID can still use money services safely?",
+   "ice": "Which talk in this session surprised you most, and why did it catch your attention?"
+  },
+  "225142": {
+   "plain": "This session looks at how gender shapes people's experiences with technology, from social media and online communities to AI writing tools and academic teamwork. It shows how bias and identity can affect who gets heard and how they are seen.",
+   "ask": "What changes would you suggest to platforms or tools so that women and LGBTQ+ people feel safer expressing their identities?",
+   "ice": "Which talk in this session surprised you most, and why do you think that was?"
+  },
+  "225143": {
+   "plain": "This session looks at how people live with AI chatbots and writing tools, from news reading to goal setting and campus use. It matters because it shows how these tools affect people's judgment, trust, and daily habits.",
+   "ask": "How would you design these AI tools so people keep control of their own decisions and judgment?",
+   "ice": "Which of these AI talks are you most curious about, and why did you pick it?"
+  },
+  "225144": {
+   "plain": "This paper session covers how researchers think about and build tools for qualitative research, such as interviews and written data. It looks at causal links, reflective thematic analysis, and ethics in fieldwork, which can help newcomers do careful research.",
+   "ask": "How do you decide when a qualitative analysis tool helps researchers reflect rather than just speeding up their work?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225145": {
+   "plain": "This session is a set of papers on education and technology, mostly about generative AI in schools and universities. It looks at how teachers, students, and instructors deal with AI, including fairness, safety, and fair school policies.",
+   "ask": "How might your findings change for schools with fewer resources than the ones you studied?",
+   "ice": "Have you seen how your school or university is handling AI tools lately?"
+  },
+  "225146": {
+   "plain": "This session covers how researchers design and check their studies, such as testing whether old models still hold and how to keep online participants careful. It helps newcomers see how good experiments are built and why small study choices matter.",
+   "ask": "How did you decide which measures were reliable enough to trust in your study?",
+   "ice": "Which talk in this session are you most curious about, and why?"
+  },
+  "225147": {
+   "plain": "This session looks at how people decide when AI gives advice, including when they trust it too much. Talks cover delegation, multiple AI advisers, flattering AI, and ways to make people think more carefully.",
+   "ask": "How could designers help people check AI advice without slowing them down too much in real work?",
+   "ice": "Have you noticed how often you trust AI answers without checking them first?"
+  },
+  "225148": {
+   "plain": "This paper session explores how people feel and act when they work with AI, such as trusting AI agents, sharing personal data, co-creating with chatbots, and seeing AI as having minds or feelings. It helps designers and researchers understand the human side of AI use.",
+   "ask": "Which design changes would you test first to reduce misleading agreement from chatbots while keeping them friendly to users?",
+   "ice": "Which AI talk are you most curious about, the trust one or the privacy one?"
+  },
+  "225149": {
+   "plain": "This session covers safety in cars, from silent system failures and remote control of self-driving vehicles to road rage and voice assistants. It shows how design choices can help drivers stay safe and comfortable.",
+   "ask": "How well would your interface ideas work for drivers who are not paying close attention to the road?",
+   "ice": "Which talk in this Safe Driving session are you most curious about?"
+  },
+  "225150": {
+   "plain": "This session covers social media research, from men coping with infertility on Reddit to misinformation fixes and cross-cultural chats. It shows how online spaces shape feelings, trust, and understanding between people.",
+   "ask": "How might your findings apply to other online communities beyond the ones you studied?",
+   "ice": "Which talk in this session caught your interest most, and why did you pick it?"
+  },
+  "225151": {
+   "plain": "This session covers papers on how people make mistakes when using screens, speech tools, and navigation, and how researchers model those errors. It matters for anyone designing apps, captions, or tools that must work well for real users.",
+   "ask": "How did you decide which error patterns to model, and would your approach work for other languages or devices?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225152": {
+   "plain": "This session shares studies on how people think about AI minds, such as whether AI can think, feel, or be conscious. It matters because these beliefs shape how people trust and use AI tools.",
+   "ask": "How did you measure what people actually believed about the AI's mind, beyond what they said they believed?",
+   "ice": "Did you come here to hear about how people think AI has a mind too?"
+  },
+  "225153": {
+   "plain": "This session looks at how algorithms shape what people see and believe, such as ad placement, news rewriting, robot leaders, and chatbots. It asks when people trust these systems and when they push back.",
+   "ask": "How might the results change if people knew more about how the algorithm chose the content they saw?",
+   "ice": "Which talk in this session surprised you most, and why do you think that was?"
+  },
+  "225154": {
+   "plain": "This session looks at how virtual and augmented reality can feel more natural, from avatars and virtual instructors to touch feedback and exoskeletons. It shows how design choices affect feelings, comfort, and how well people work together.",
+   "ask": "How did you decide which personality or appearance traits to test, and would the results change for different users?",
+   "ice": "Which talk in this session surprised you the most, and why?"
+  },
+  "225155": {
+   "plain": "This session covers how AI systems are governed and held accountable, including public services, privacy on smart glasses and web agents, and how advocates gather evidence. It matters because AI decisions can affect everyday people, and rules and checks shape what happens to them.",
+   "ask": "What would make accountability for AI in public services work better in practice for the people affected?",
+   "ice": "Which talk in this AI governance session caught your attention, and why did you choose it?"
+  },
+  "225156": {
+   "plain": "This session covers how large language models (AI systems that understand and write text) are used in data visualization, such as helping people learn dashboards, evaluating AI chat tools, and reading charts. It shows how AI can make data tools easier to use and to trust.",
+   "ask": "How do you decide when an AI assistant's answer about a chart can be trusted?",
+   "ice": "Have you seen any of the talks on AI helping with charts or dashboards yet?"
+  },
+  "225157": {
+   "plain": "This session covers how people design data visualizations, from design rules and style guides to tools for storytelling with charts. It helps newcomers see how designers make choices and how those choices can be studied and supported.",
+   "ask": "How do you decide which design guidance is trustworthy when style guides from different organizations disagree with each other?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225158": {
+   "plain": "This session brings together papers about how people work with data and visualizations, from chart search in conversations to AI support in medicine. It shows how researchers study real use, which can help newcomers see what matters in the field.",
+   "ask": "How did you decide which everyday data tasks to study, and how might your findings change for different groups of people?",
+   "ice": "Which talk in this session caught your interest most, and why did you choose it?"
+  },
+  "225714": {
+   "plain": "This session covers six journal papers on large language models (LLMs), the AI chatbots that write text. Topics include qualitative research, prompt writing, misinformation, design advice, code generation, and how to explain AI to people.",
+   "ask": "How might your findings change for people who are new to using AI chatbots at work?",
+   "ice": "Which of these talks are you most curious about, and why did you pick this session?"
+  },
+  "225715": {
+   "plain": "This session brings together talks on how people think and decide when tools, AI, and technology are involved. It covers uncertainty, attention, creative idea tools, and health and running support, so it suits anyone curious about human thinking with computers.",
+   "ask": "How do you think people should be told when an AI system is unsure about its advice?",
+   "ice": "Which talk in this session caught your interest most, and why did you pick it?"
+  },
+  "225716": {
+   "plain": "This session features journal papers on how online communities, gig workers, children, and strangers interact with technology in daily life. It covers topics like content moderation, rideshare data, and ice-breaking tools, which matter to anyone designing for social life.",
+   "ask": "How did you decide which groups of bystanders to survey, and would your results change in other countries?",
+   "ice": "Which talk in this session are you most curious about, and why did you pick it?"
+  },
+  "225717": {
+   "plain": "This session covers digital tools that support health, learning, and young people, such as a robot coach for public speaking fear, games for children with ADHD, and chatbots for kids. It shows how designers study real users to make these tools helpful.",
+   "ask": "How did you decide which users to include in your studies, and what did you learn from them?",
+   "ice": "Which talk in this session caught your eye, and why did you pick it?"
+  },
+  "225718": {
+   "plain": "This session covers how people interact with computers through space, sound, and touch, including augmented reality. Talks look at new ways to design interfaces and how people feel and respond to them.",
+   "ask": "How did you decide which everyday situations or objects to test your interface or augmentation with?",
+   "ice": "Are you here for the AR talks too? Which one caught your eye?"
+  },
+  "225719": {
+   "plain": "This session brings together journal papers on inclusion, covering trans people's experiences online, AI chatbots and gender identity, women in computing, nature-friendly design, and privacy for bystanders in smart homes. It shows how technology can treat people fairly or unfairly.",
+   "ask": "How did you decide which voices or groups to include in your study, and what would you change next time?",
+   "ice": "Which of these talks are you most curious about, and why did you pick this session?"
+  },
+  "225724": {
+   "plain": "This session presents student research posters on many topics, such as wearable posture jackets, sound design with AI, and gift recommendations. It shows how students are testing new ideas about how people use technology in everyday life.",
+   "ask": "Which of these student projects do you think could move from a poster into a real product, and what would be the next step?",
+   "ice": "Which poster caught your eye first, and what made you choose this session today?"
+  },
+  "230282": {
+   "plain": "This is a SIGCHI Awards panel where the CHI Academy is discussed. The session details are still to be announced, so the exact topics are not yet known.",
+   "ask": "What did the CHI Academy panel cover, and how were new Academy members chosen?",
+   "ice": "Have you heard much about the CHI Academy? What brought you to this panel?"
+  },
+  "230284": {
+   "plain": "This session honors researchers for their long careers in human-computer interaction. The details were not yet published, so it is hard to say exactly what will be covered.",
+   "ask": "What did you find most meaningful about your career path in human-computer interaction research?",
+   "ice": "Are you here for the awards session too, or came for a specific talk?"
+  },
+  "230285": {
+   "plain": "This session honors people who have given many years of service to the SIGCHI community. It is a good chance to see who shapes how the field runs.",
+   "ask": "What advice would you give someone just starting to volunteer for the SIGCHI community?",
+   "ice": "Have you been to other SIGCHI award sessions before, or is this your first one?"
+  },
+  "230286": {
+   "plain": "This session honors work that has had a positive impact on society, as recognized by SIGCHI. The details of the talks are not yet announced, so the exact topics are still unknown.",
+   "ask": "What kind of change in everyday life do you think your work has helped create?",
+   "ice": "Hi, did you pick this session because you're curious about work that helps society?"
+  },
+  "230294": {
+   "plain": "This session honors outstanding PhD dissertations in human-computer interaction. It is a good way to see what recent researchers in the field have worked on.",
+   "ask": "What part of your dissertation do you think will influence the field most in the next few years?",
+   "ice": "Have you read any of the dissertations being recognized this year?"
+  },
+  "252055": {
+   "plain": "This session shows hands-on demos of new ways to feel and interact with technology, such as airflow, warmth, touchscreens, and gentle AI companions. It is a good place to try ideas that may shape future devices.",
+   "ask": "How did you decide what the demo should feel like to people who have never tried it before?",
+   "ice": "Which demo caught your eye most, and what would you want to try first?"
+  },
+  "252056": {
+   "plain": "This session shows hands-on demos of new interactive tools, such as touchable 3D displays, heat and touch feedback in virtual reality, and camera rings for blind users. It is a good place to try new ideas up close.",
+   "ask": "How did people's experience change when they touched or felt the demo, compared with only watching it?",
+   "ice": "Which of these hands-on demos are you most excited to try first?"
+  },
+  "252057": {
+   "plain": "This session is a set of hands-on demos where attendees can try new interactive systems, such as clay sculpting, mid-air projection, and touch-at-a-distance gloves. It shows how people can experience computing ideas directly rather than only reading about them.",
+   "ask": "What did visitors feel or notice most when they tried your demo, and what would you change next?",
+   "ice": "Which demo are you planning to try first, and why did you pick this session?"
+  },
+  "252058": {
+   "plain": "This session shows hands-on demos of playful and useful interactive systems, from a moss-controlled AI device to robots and wearables. It is a good pick if you want to see how new technology can work in everyday life, health, and care.",
+   "ask": "How did you decide which everyday situations were best suited for your demo, and what did visitors change about it?",
+   "ice": "Which demo here caught your eye most, and what drew you to it?"
+  },
+  "252059": {
+   "plain": "This session shows hands-on demos of new interactive systems, from public installations to breathing exercises and sign language learning. It is a good way to see how people actually try out new computer-based ideas.",
+   "ask": "Which part of your demo did real visitors or users find most surprising or useful, and why?",
+   "ice": "Which demo did you find most interesting, and have you tried any of the others yet?"
+  }
+ },
+ "terms": {
+  "human-ai": "Describes interaction or collaboration between people and artificial intelligence systems.",
+  "llms": "Large language models, AI systems trained on huge text collections to generate language.",
+  "genai": "Generative AI, which creates new text, images, audio, or video from prompts.",
+  "llm-based": "Built on or using a large language model as a core component.",
+  "ai-generated": "Content, such as text or images, produced automatically by an AI system.",
+  "ai-assisted": "Work done by people with help from an AI tool.",
+  "ai-mediated": "Communication or activity that passes through or is shaped by an AI system.",
+  "multimodal": "Using several input or output channels, such as speech, touch, gesture, and vision together.",
+  "embodied": "Concerned with the role of the physical body in how people act and perceive.",
+  "haptic": "Relating to touch feedback, such as vibrations or forces felt by the user.",
+  "haptics": "The study and design of touch-based feedback in devices and interfaces.",
+  "physicalization": "Representing data as physical objects that people can touch and handle.",
+  "in-situ": "Studied in the real place and context where people normally use technology.",
+  "longitudinal": "A study that follows the same people or systems over a long period.",
+  "sociotechnical": "Considering how social factors and technology shape each other together.",
+  "co-design": "Designing technology together with the people who will use it.",
+  "co-designing": "Working alongside users and stakeholders to create a design jointly.",
+  "participatory": "Involving the affected people as active partners in research or design.",
+  "speculative": "Design that imagines possible future scenarios to provoke discussion.",
+  "affective": "Relating to emotions and how technology senses or influences feelings.",
+  "explainable": "Designed so people can understand how an AI system reached its output.",
+  "multi-agent": "Involving several interacting AI agents working together or against each other.",
+  "agentic": "AI systems that act autonomously toward goals with limited human direction.",
+  "agents": "Software or AI entities that perceive their environment and take actions.",
+  "conversational": "Relating to systems that interact with users through natural dialogue.",
+  "chatbot": "A software program that holds text or voice conversations with people.",
+  "chatbots": "Software programs that hold text or voice conversations with people.",
+  "wearable": "Technology worn on the body, such as a watch, glasses, or sensor.",
+  "augmented": "Real view overlaid with computer-generated information, such as augmented reality.",
+  "mixed": "Blending physical and digital elements, as in mixed reality.",
+  "immersive": "Technology that surrounds the user and strongly absorbs their attention.",
+  "tangible": "Interfaces using physical objects that people can grasp and manipulate.",
+  "thermal": "Relating to heat or temperature as a means of feedback or sensing.",
+  "fabrication": "Making physical objects, often with digital tools like 3D printers or laser cutters.",
+  "prototyping": "Building early working versions of a design to test ideas quickly.",
+  "sensemaking": "The process by which people interpret information to understand a situation.",
+  "taxonomy": "A structured classification system organising concepts or design options.",
+  "scoping": "A review that maps the range of research on a topic without judging quality.",
+  "systematic": "Following a rigorous, repeatable method, as in a systematic literature review.",
+  "empirical": "Based on observation, experiments, or data collected from real use.",
+  "deaf": "Relating to Deaf people, often with a capital D signalling Deaf culture.",
+  "blind": "Relating to people who are blind, a focus of accessibility research.",
+  "autistic": "Relating to autistic people, whose needs are studied in inclusive design.",
+  "assistive": "Technology that helps people with disabilities perform everyday tasks.",
+  "accessibility": "Designing technology so people with disabilities can use it effectively.",
+  "algorithmic": "Relating to decisions or outputs produced by computer algorithms.",
+  "alignment": "Making AI behaviour match human values, intentions, or goals.",
+  "moderation": "Managing user content on platforms, such as removing harmful posts.",
+  "auditing": "Systematically examining a system for bias, errors, or harmful behaviour.",
+  "reflective": "Encouraging people to think critically about their own practices or experiences.",
+  "visualization": "Presenting data as charts, graphs, or other visual images for understanding.",
+  "visualizations": "Charts, graphs, or other visual images used to present data.",
+  "wellbeing": "A person's overall health, happiness, and quality of life.",
+  "well-being": "A person's overall health, happiness, and quality of life.",
+  "interventions": "Designed actions or tools intended to change people's behaviour or outcomes.",
+  "sensing": "Using sensors to collect data about people, bodies, or environments.",
+  "gestures": "Hand or body movements used as input commands to a computer.",
+  "ethical": "Concerned with the moral questions raised by design and use of technology.",
+  "governance": "Rules, oversight, and institutions that guide how technology is controlled.",
+  "regulation": "Laws and official rules that govern how technology may be built or used.",
+  "literacy": "The ability to understand and critically use a particular skill or technology.",
+  "informatics": "The field studying how information is processed and used in people and organisations.",
+  "computational": "Relating to computing methods, models, or algorithms used in research.",
+  "tracking": "Recording a person's or object's movements, activities, or physiological signals.",
+  "sustainable": "Designed to minimise environmental harm and support long-term resource use.",
+  "creativity": "The process of producing original ideas or works, often supported by tools.",
+  "workflows": "Step-by-step sequences of tasks people follow to complete a job.",
+  "computing": "The study and practice of designing and using computer systems."
+ }
+}

@@ -140,6 +140,7 @@ Contributors: update it in the same change as any feature it describes.
   "Read more" and "N talks here" are drawn as outlined buttons, so it's clear they can be tapped.
 
 ### Inclusive by design
+- **In plain words**: a two-sentence summary of each session in everyday English, the field words in its titles explained, and a question to ask the authors. Written ahead of time from public abstracts by Claude Haiku, labelled as AI-written, and read out through the live region when opened. The button says whether it is open (`aria-expanded`), and the note can be selected without swiping the card. No AI request is made from the visitor's device.
 - **No account, no personal data.** Everything stays in the visitor's `localStorage`. The handshake code holds topics, herd, saved sessions, today's mood and the first-CHI marker, never a name or contact details.
   A Content Security Policy only lets the page load files from its own site, and links send no referrer.
   If the browser won't let CHImo save (some privacy settings, or full storage), it says so once, in a pop-up and in place

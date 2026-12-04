@@ -5,7 +5,7 @@
 // If the network fails or takes longer than NETWORK_WAIT, the copy saved on this device is used instead.
 // Everything the app needs, floor maps included, is saved when the app is first opened.
 // Only files from this site are handled; nothing is sent anywhere.
-const CACHE = 'chimo-v12'; // bump on every deploy that changes a file below, so the old copy is replaced as a whole
+const CACHE = 'chimo-v13'; // bump on every deploy that changes a file below, so the old copy is replaced as a whole
 const NETWORK_WAIT = 3000; // ms
 
 const CORE = [
@@ -14,6 +14,8 @@ const CORE = [
   'assets/fonts/AtkinsonHyperlegibleNext-wght.woff2', 'assets/chi27-logo.png', 'assets/chi26-logo.webp',
   'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-512-maskable.png', 'assets/apple-touch-icon.png',
 ];
+// Saved when present, but the app works without them, so a missing one never stops the install.
+const OPTIONAL = ['data/llm.json'];
 
 // Same naming as localMap() in app.js: data/maps/<last part of the map URL, without extension>.webp
 const mapFile = (url) => `data/maps/${String(url || '').replace(/\/+$/, '').split('/').pop().replace(/\.[^.]+$/, '')}.webp`;
@@ -23,6 +25,7 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE);
     // cache: 'reload' skips the browser's HTTP cache, so a new version never saves a few-minutes-old file.
     await cache.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })));
+    await Promise.all(OPTIONAL.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch(() => {})));
     try { // floor maps: listed in the programme, so read it from the copy just saved
       const data = await (await cache.match('data/programme.json')).json();
       const maps = [...new Set((data.floors || []).filter((f) => f && f.map).map((f) => mapFile(f.map)))];
