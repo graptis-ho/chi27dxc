@@ -5,7 +5,7 @@
 // If the network fails or takes longer than NETWORK_WAIT, the copy saved on this device is used instead.
 // Everything the app needs, floor maps included, is saved when the app is first opened.
 // Only files from this site are handled; nothing is sent anywhere.
-const CACHE = 'chimo-v11'; // bump on every deploy that changes a file below, so the old copy is replaced as a whole
+const CACHE = 'chimo-v12'; // bump on every deploy that changes a file below, so the old copy is replaced as a whole
 const NETWORK_WAIT = 3000; // ms
 
 const CORE = [
@@ -54,7 +54,8 @@ self.addEventListener('fetch', (event) => {
   if (req.cache === 'only-if-cached' && req.mode !== 'same-origin') return; // a DevTools quirk that fetch() rejects
   const page = req.mode === 'navigate', appPage = page && isAppPage(req.url);
   // Files ask the server again (a cheap 304 when nothing changed) instead of trusting GitHub Pages' 10-minute
-  // HTTP cache, so a new app.js never runs with an old styles.css. A page load can't take options; it stays as is.
+  // HTTP cache, so a new app.js isn't paired with an old styles.css from that cache. A page load is fetched as the
+  // browser asked for it (a navigation request can't be rebuilt with other options).
   const fromNetwork = page ? fetch(req) : fetch(req, { cache: 'no-cache' });
   // Save what the network sends. waitUntil is called right away, so the save also finishes when the answer comes in
   // after the saved copy was already used.
@@ -73,10 +74,10 @@ async function networkFirst(req, fromNetwork) {
   try { res = await Promise.race([fromNetwork, timeout]); } catch (e) { /* offline: fall through to the saved copy */ }
   if (res && (res.ok || res.type === 'opaqueredirect')) return res; // a redirect is followed by the browser, not replaced
   const cache = await caches.open(CACHE);
-  // Any page of the app is index.html (handshake links only differ after the #), but only when offline:
-  // a real 404 online stays a 404.
+  // Any page of the app is index.html (handshake links only differ after the #), but only when offline or when the
+  // server fails (5xx): a real 404 online stays a 404.
   const saved = req.mode !== 'navigate' ? await cache.match(req, { ignoreSearch: true })
-    : !res && (isAppPage(req.url) ? await cache.match('index.html') : await cache.match(req, { ignoreSearch: true }));
+    : (!res || res.status >= 500) && (isAppPage(req.url) ? await cache.match('index.html') : await cache.match(req, { ignoreSearch: true }));
   if (saved) return saved; // also when the network answered with an error for a file we have
   return res || fromNetwork; // nothing saved: the network's answer, even an error, or wait for it after all
 }

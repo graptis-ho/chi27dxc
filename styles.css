@@ -143,7 +143,7 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus, p[tab
 }
 
 .skip { position: absolute; left: -999px; top: 0; background: var(--navy); color: #fff; padding: 8px 12px; z-index: 10; }
-.skip:focus { left: 8px; top: 8px; outline-color: var(--focus-on-navy); }
+.skip:focus { left: 8px; top: 8px; } /* the ring falls on the header around it, so the usual focus colour */
 
 .top {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px;
@@ -165,6 +165,7 @@ main:focus { outline: none; }
 
 .foot { max-width: 560px; margin: 0 auto; padding: 8px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left)); color: var(--muted); font-size: .8rem; }
 .foot p { margin: 0 0 .3em; }
+.foot .warn-note { color: var(--warn); font-weight: 700; } /* storage blocked: your choices won't be kept */
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -255,6 +256,8 @@ main:focus { outline: none; }
 :is([aria-current="page"], [aria-pressed="true"]) .i .w-d { display: none; }
 /* "Open to chat": a plain green dot instead of an icon. */
 .dot-open { display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: var(--green); border: 1px solid currentColor; vertical-align: -.02em; box-sizing: border-box; }
+/* Pressed, the other icons fill in; the dot gets a ring instead, so "pressed" isn't told by colour alone. */
+[aria-pressed="true"] .dot-open { box-shadow: 0 0 0 2px currentColor; }
 
 /* ---------- Cards ---------- */
 .card {
@@ -354,10 +357,13 @@ details .abs { color: var(--muted); font-size: .92rem; }
   /* The pill behind the icon of the current tab. */
   .tabs button svg { padding: 2px 14px; width: 54px; height: 28px; border-radius: 999px; box-sizing: border-box; }
   .tabs button[aria-current="page"] svg { background: var(--selected-bg); color: var(--selected-ink); }
-  .tabs .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+  /* Never cut short or spilling into the next tab: with wider letter spacing (WCAG 1.4.12) a label wraps instead
+     ("My / plan"; a long word breaks, hyphenated where the browser can). At normal spacing they all fit on one line
+     down to 19.5em, where only icons are left. */
+  .tabs .tab-label { max-width: 100%; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; line-height: 1.3; }
   .tabs .count { position: absolute; top: 2px; left: calc(50% + 10px); }
   /* "New" is a dot here: the word doesn't fit in a sixth of a phone. */
-  .tabs .count.new { min-width: 0; width: 10px; height: 10px; padding: 0; top: 5px; left: calc(50% + 14px); }
+  .tabs .count.new { min-width: 0; width: 10px; height: 10px; padding: 0; top: 5px; left: calc(50% + 14px); box-shadow: 0 0 0 1.5px var(--ink); } /* the ring: 3:1 on the bar */
   .tabs .count.new .new-word { display: none; }
   body.with-nav main { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
   body.with-nav .foot { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
@@ -467,7 +473,7 @@ details .abs { color: var(--muted); font-size: .92rem; }
   }
   .nav-collapsed .tabs button, .nav-collapsed .sb-herd { justify-content: center; padding: 8px; width: 56px; }
   .nav-collapsed .tabs .count { position: absolute; top: 2px; right: 2px; }
-  .nav-collapsed .tabs .count.new { min-width: 0; width: 10px; height: 10px; padding: 0; top: 8px; right: 8px; }
+  .nav-collapsed .tabs .count.new { min-width: 0; width: 10px; height: 10px; padding: 0; top: 8px; right: 8px; box-shadow: 0 0 0 1.5px var(--ink); }
   .nav-collapsed .tabs .count.new .new-word { display: none; }
 }
 @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
@@ -673,14 +679,13 @@ dialog { background: var(--surface); color: var(--ink); }
 .qr { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }
 
 #sign-dialog { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; }
-.sign { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px;
+.sign { min-height: 100%; display: flex; flex-direction: column; align-items: center; align-items: safe center; justify-content: center; text-align: center; gap: 8px;
   padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
-.sign h2 { font-size: 2.4rem; margin: 0; }
+.sign h2 { font-size: 2.4rem; margin: 0; max-width: 100%; overflow-wrap: anywhere; } /* a long herd name wraps on a narrow screen */
 .sign-symbol { font-size: 6rem; line-height: 0; margin: 0; }
 .sign-face { width: 130px; background: #fff; border-radius: 50%; padding: 12px; border: 3px solid currentColor; }
 .sign-line { font-size: 1.3rem; font-weight: 700; margin: 4px 0 16px; }
 .sign form { width: 100%; max-width: 320px; }
-.sign :focus-visible { outline-color: currentColor; }
 
 /* ---------- Topic time machine ---------- */
 .tm-card h4 { font-size: 1.05rem; margin: 0 0 .2em; }
@@ -753,7 +758,9 @@ dialog { background: var(--surface); color: var(--ink); }
 }
 #toast {
   position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
-  display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 220px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  /* As wide as its text, but never wider than the screen (200% zoom on a phone is 188px wide). */
+  width: max-content; min-width: min(220px, calc(100vw - 24px)); max-width: min(440px, calc(100vw - 24px));
   padding: 10px 14px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
   box-shadow: var(--shadow-2); font: inherit; color: var(--ink); cursor: pointer;
 }
@@ -843,7 +850,7 @@ dialog { background: var(--surface); color: var(--ink); }
 .map-view.failed { aspect-ratio: auto; min-height: 140px; }
 .map-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
 .map-controls .btn { min-height: 44px; flex: 1 1 auto; }
-.map-pan { display: flex; gap: 8px; flex: 1 1 100%; }
+.map-pan { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
 .map-pan .btn { flex: 1 1 0; font-size: 1.2rem; min-width: 44px; }
 
 /* The pin keeps the same size on screen at any zoom (app.js scales it by 1 / zoom). */
@@ -851,6 +858,8 @@ dialog { background: var(--surface); color: var(--ink); }
 .pin-dot { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--gold); border: 3px solid var(--navy); box-shadow: 0 0 0 3px #fff; }
 .pin-ring { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--coral); box-shadow: 0 0 0 2px #fff; }
 .pin-label { position: absolute; left: 18px; top: -32px; background: var(--navy); color: #fff; font-weight: 800; font-size: 14px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; border: 2px solid #fff; }
+/* A very narrow map (large zoom): the room's name sits centred above the pin, so the map's edge doesn't cut it off. */
+@media (max-width: 18em) { .pin-label { left: 0; top: -42px; transform: translateX(-50%); } }
 @media (prefers-reduced-motion: no-preference) {
   /* Three pulses, then the ring stays still: nothing on the map keeps moving for long. */
   .pin-ring { animation: pin-pulse 1.4s ease-out 1s 3 both; }
@@ -901,6 +910,8 @@ dialog { background: var(--surface); color: var(--ink); }
 .quiz-kicker { font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: .4em; }
 .quiz-q { font-size: 1.3rem; font-weight: 700; line-height: 1.35; margin: 0; text-wrap: balance; }
 .quiz-card.flipped { user-select: text; -webkit-user-select: text; }
+/* Touch screens: a long press selects the question (Speak Selection, Translate) and a drag still swipes. */
+@media (pointer: coarse) { .quiz-card { user-select: text; -webkit-user-select: text; } }
 .quiz-card.flipped .quiz-q { font-size: 1.05rem; color: var(--muted); }
 .quiz-a { text-align: left; margin: 14px 0 0; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
 .quiz-intro { --tint: var(--notice-bg); --accent: var(--green); background: var(--tint); box-shadow: inset 5px 0 0 var(--accent), var(--shadow-1); padding-left: 22px; }
@@ -908,6 +919,8 @@ dialog { background: var(--surface); color: var(--ink); }
 /* Cards you can swipe: Discover and the quiz. Leaning shows where the card will go.
    Pinch-zoom must keep working on them (WCAG 1.4.4), so only sideways panning is handed to the swipe. */
 main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
+/* Zoomed in (app.js sets html.zoomed), one finger must be able to move around the page: no swiping then. */
+.zoomed main article.card, .zoomed .quiz-card { touch-action: auto; }
 .card.dragging { cursor: grabbing; }
 .card.lean-r { box-shadow: inset 0 0 0 3px var(--yes), var(--shadow-2); }
 .card.lean-l { box-shadow: inset 0 0 0 3px var(--no), var(--shadow-2); }
@@ -1162,6 +1175,8 @@ main > .row + .card { margin-top: 16px; } /* e.g. the handshake page's "Copy thi
 .paste-hi label { display: block; font-weight: 700; margin: 8px 0 4px; }
 #hi-msg:empty { margin: 0; } /* stays in the page, so screen readers hear it when text arrives */
 #hi-msg { color: var(--no); font-weight: 700; }
+#demo-msg:empty { margin: 0; } /* same for the demo time */
+#demo-msg { color: var(--no); font-weight: 700; }
 
 /* ---------- Windows High Contrast (forced colours) ---------- */
 /* Backgrounds disappear there, so states shown only by a fill get an outline or a system colour instead.
@@ -1181,6 +1196,11 @@ main > .row + .card { margin-top: 16px; } /* e.g. the handshake page's "Copy thi
   .steps span.on, .steps span.done, .tabs .count.new { background: Highlight; color: HighlightText; }
   .match-bar, .journey-bar { background: Canvas; border: 1px solid CanvasText; }
   .match-bar span, .journey-bar > span { background: Highlight; }
+  /* Trends bars: every year in the text colour, the latest year highlighted. */
+  .tm-bar { forced-color-adjust: none; fill: CanvasText; }
+  .tm-bar.now { fill: Highlight; }
+  .tm-chart text, .tm-chart .tm-city { fill: CanvasText !important; } /* SVG text keeps its own colour otherwise */
+  .tm-axis { stroke: CanvasText; }
   /* A QR code must stay black on white, whatever the theme. */
   .qr-box { forced-color-adjust: none; background: #fff; }
 }

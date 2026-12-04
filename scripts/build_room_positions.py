@@ -173,7 +173,8 @@ def fetch(url, mid):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dry-run", action="store_true", help="report only, write nothing")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="report only: changes nothing in the repo (downloads still go to the gitignored data/raw/maps/)")
     ap.add_argument("--save-maps", action="store_true", help="save self-hosted WebP copies in data/maps/")
     ap.add_argument("--maps", help="folder with already-downloaded maps named <id>.png")
     ap.add_argument("--force", action="store_true", help="write even if a map with manual positions changed")

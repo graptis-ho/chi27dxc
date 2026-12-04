@@ -32,6 +32,7 @@ const PAIRS = [
   ['warn', 'demo-bg', TEXT, 'missing talks on a break stop'],
   ['warn', 'bg', TEXT, '"move" legs on the plan timeline (on the page, not a card)'],
   ['up', 'surface', TEXT, 'rising trends'],
+  ['up', 'lucky-bg', TEXT, '"rising at CHI" on the surprise card'],
   ['unplanned', 'surface', TEXT, '"unplanned" label'],
   ['unplanned', 'rejoin-bg', TEXT, '"unplanned" label on the rejoin card'],
   ['ink', 'lucky-bg', TEXT, 'surprise card text'],
@@ -43,6 +44,10 @@ const PAIRS = [
   ['muted', 'demo-bg', TEXT, 'demo strip secondary text'],
   ['line-strong', 'surface', UI, 'chip, field and button borders on cards'],
   ['line-strong', 'bg', UI, 'chip, field and button borders on the page'],
+  ['line-strong', 'surface-2', UI, 'field and button borders on tonal panels'],
+  ['line-strong', 'rejoin-bg', UI, 'button borders on the rejoin card'],
+  ['line-strong', 'notice-bg', UI, 'chip and button borders on notice cards'],
+  ['line-strong', 'demo-bg', UI, 'demo time fields and buttons'],
   ['selected-bg', 'surface', UI, 'selected chip against the card'],
   ['no', 'surface', UI, '"Not for me" button border'],
   ['focus', 'surface', UI, 'focus ring on cards'],
@@ -61,6 +66,9 @@ const PAIRS = [
   ['#ffffff', 'navy', TEXT, 'skip link, demo tag, map pin label (white on navy)'],
   ['muted', 'notice-bg', TEXT, 'secondary text on notice cards'],
   ['no', 'bg', TEXT, '"Remove" and errors on the page'],
+  ['no', 'demo-bg', TEXT, 'demo time error'],
+  ['bg', 'ink', TEXT, 'name tip next to the collapsed sidebar'],
+  ['ink', 'surface', UI, 'ring around the "New" dot on the tab bar'],
   ['#2167a7', '#ffffff', TEXT, 'city on the paper badge (always light)'],
 ];
 

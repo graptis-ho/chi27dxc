@@ -15,3 +15,14 @@ Everything else keeps its own licence:
 
 Because the programme data is NonCommercial and ShareAlike, a copy of this repository that includes `data/` can't be
 used commercially, and changes to that data must be shared under the same licence.
+
+## Changes we made to the CC BY-NC-SA material
+
+- `data/programme.json`: built from the CHI 2026 programme feed by `scripts/build_data.py`. It keeps only what the app
+  uses (sessions, rooms, floors, times, titles, authors, DOIs), leaves out sessions with more than 15 items and talks
+  without an abstract, shortens abstracts to 420 characters, and adds word vectors computed from titles and abstracts.
+- `data/trends.json`: counts, per year, of the contributions in the CHI 2023–2026 feeds whose title or abstract mentions
+  each topic and word (`scripts/build_trends.py`). No titles or abstracts are copied into it.
+- `data/maps/`: the CHI 2026 floor maps, converted to WebP (quality 82), otherwise unchanged.
+- `data/room-positions.json`: where each room's label sits on those maps, read from the images with OCR
+  (`scripts/build_room_positions.py`) and corrected by hand where needed.
