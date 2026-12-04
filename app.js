@@ -154,7 +154,10 @@
   const cleanMet = (list) => (Array.isArray(list) ? list : [])
     .filter((x, i, a) => x && typeof x.id === 'string' && /^[a-z0-9]{4,10}$/.test(x.id) && Number.isInteger(x.herd)
       && x.herd >= 0 && x.herd < TOPICS.length && a.findIndex((y) => y && y.id === x.id) === i)
-    .map((x) => ({ id: x.id, herd: x.herd, at: Number.isFinite(x.at) ? x.at : Date.now(), ...(x.f === true ? { f: true } : {}), ...(x.both === true ? { both: true } : {}) }));
+    .map((x) => ({ id: x.id, herd: x.herd, at: Number.isFinite(x.at) ? x.at : Date.now(), ...(x.f === true ? { f: true } : {}), ...(x.both === true ? { both: true } : {}),
+      // What their code said, so tapping their donkey later shows what you share. Older handshakes don't have it.
+      ...(Array.isArray(x.t) ? { t: x.t.filter((i, j, a) => Number.isInteger(i) && i >= 0 && i < TOPICS.length && a.indexOf(i) === j).slice(0, TOPICS.length) } : {}),
+      ...(Array.isArray(x.l) ? { l: x.l.filter((i, j, a) => Number.isInteger(i) && byId.has(i) && a.indexOf(i) === j).slice(0, 30) } : {}) }));
 
   // Saved data from older versions (or hand-edited) may lack or mangle the newer fields.
   function migrate() {
@@ -2832,8 +2835,47 @@
 
   function donkeyLi(m) {
     const v = donkeyFor(m.id, m.herd);
-    return `<li class="donkey-card">${donkeySvg(v)}<span class="donkey-name">${esc(v.name)}</span>
-      <span class="small">${esc(v.herd.name)}</span>${m.both ? '<span class="small both-ways">Both ways</span>' : ''}<span class="sr-only">, a plush donkey with ${ACC_NAMES[v.accessory]}${m.both ? ', you scanned each other' : ''}</span></li>`;
+    return `<li class="donkey-card"><button type="button" class="donkey-btn" data-donkey="${esc(m.id)}">${donkeySvg(v)}<span class="donkey-name">${esc(v.name)}</span>
+      <span class="small">${esc(v.herd.name)}</span>${m.both ? '<span class="small both-ways">Both ways</span>' : ''}<span class="sr-only">, a plush donkey with ${ACC_NAMES[v.accessory]}${m.both ? ', you scanned each other' : ''}. Show what you share</span></button></li>`;
+  }
+
+  // Tapping a donkey in your herd: who it stands for, and what you share with them (from the code they showed you).
+  function showDonkey(id, from) {
+    const m = state.met.find((x) => x.id === id);
+    if (!m) return;
+    const v = donkeyFor(m.id, m.herd), them = herd(m.herd);
+    const known = Array.isArray(m.t);
+    const sharedTopics = known ? m.t.map((i) => TOPICS[i][0]).filter((n) => state.topics.includes(n)) : [];
+    const sharedLikes = known ? (m.l || []).filter((x) => state.liked.includes(x)).map((x) => byId.get(x)).filter(Boolean) : [];
+    const seen = new Set([...state.liked, ...state.disliked]);
+    const tip = known ? (m.l || []).filter((x) => !seen.has(x)).map((x) => byId.get(x)).filter(Boolean).sort((a, b) => score(b.vec) - score(a.vec))[0] : null;
+    const bothFirst = m.f && state.firstTimer;
+    let dlg = document.querySelector('#donkey-dialog');
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'donkey-dialog'; dlg.setAttribute('aria-labelledby', 'donkey-h'); document.body.appendChild(dlg); }
+    dlg.innerHTML = `
+      <div class="donkey-join">${donkeySvg(v)}
+        <div><h2 id="donkey-h">${esc(v.name)}</h2>
+          <p class="small">A plush donkey with ${ACC_NAMES[v.accessory]}, from the ${esc(them.name)}.${m.both ? ' You scanned each other.' : ''}</p></div></div>
+      <div class="herd-badge" style="background:${them.bg};color:${them.fg}"><span class="herd-symbol" aria-hidden="true">${them.symbolOn}</span><span>They are in the ${esc(them.name)}${m.f ? ' · First CHI' : ''}</span></div>
+      <h3>What you share</h3>
+      ${!known ? '<p>This handshake is from an older version of CHImo, which didn\'t keep their interests. Scan their code again to see what you share.</p>'
+        : sharedTopics.length || sharedLikes.length || bothFirst ? `<ul class="items">
+          ${bothFirst ? '<li>You\'re both at your first CHI</li>' : ''}
+          ${sharedTopics.map((n) => `<li>Topic: ${esc(n)}</li>`).join('')}
+          ${sharedLikes.slice(0, 6).map((g) => `<li>Both saved: ${esc(g.name)}<span class="small"> · ${whenWhere(g)}</span></li>`).join('')}</ul>`
+        : '<p>Nothing yet. Ask them what they\'re looking forward to: that\'s a whole conversation.</p>'}
+      ${sharedLikes.length ? '<p class="small">Saved the same session? Ask if they want to go together.</p>' : ''}
+      ${tip ? `<h3>From their trail</h3>
+        <p class="meta">${tag(tip.type)}${whenWhere(tip)}</p><p><strong>${esc(tip.name)}</strong></p>
+        <button class="btn yes" data-act="take" data-id="${tip.id}" style="width:100%"><span aria-hidden="true">${icon('heart')}</span> Add to my plan<span class="sr-only">: ${esc(tip.name)}</span></button>` : ''}
+      <form method="dialog"><button class="btn primary" style="width:100%;margin-top:14px">Close</button></form>`;
+    if (!dlg.showModal) return;
+    dlg.showModal();
+    const fromKey = from && keyOf(from);
+    dlg.addEventListener('close', () => {
+      const back = from && from.isConnected ? from : (fromKey && findKey(fromKey)) || main.querySelector(`[data-donkey="${id}"]`);
+      if (back) back.focus();
+    }, { once: true });
   }
 
   // ---------- Icebreakers ----------
@@ -2909,8 +2951,11 @@
     // Their code is a reply to yours: they scanned you first, you just scanned them back. Both phones now have both.
     const complete = !!state.uid && hi.reply === state.uid;
     if (isNew) state.met.push({ id: hi.uid, herd: hi.herd, at: Date.now(), ...(hi.firstTimer ? { f: true } : {}) });
-    if (complete) state.met.find((m) => m.id === hi.uid).both = true;
-    if (isNew || complete) save();
+    const entry = state.met.find((m) => m.id === hi.uid);
+    if (complete) entry.both = true;
+    // Their latest topics and saved sessions (also when you meet again), for their donkey's "what you share".
+    entry.t = hi.topics.slice(); entry.l = hi.likes.slice(0, 30);
+    save();
     if (complete) announce(`Handshake complete. You're in each other's herds.`);
     else if (isNew) announce(`${donkeyFor(hi.uid, hi.herd).name} the donkey joined your herd. Now let them scan your code back.`);
     if (isNew) checkRibbons(); // show() checked before this handshake was added: a "First handshake" ribbon shows now, not on the next page
@@ -3327,6 +3372,7 @@
       if (!t.dataset.view) { if (had) main.focus({ preventScroll: true }); return; } // as with Escape: focus not lost
     }
     if (t.dataset.view) return show(t.dataset.view);
+    if (t.dataset.donkey) return showDonkey(t.dataset.donkey, t);
     if (t.id === 'nav-collapse') { state.navCollapsed = !state.navCollapsed; save(); applyNavCollapsed(); return; }
     if (t.dataset.herd) {
       state.herd = t.dataset.herd; save();

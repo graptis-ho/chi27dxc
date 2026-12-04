@@ -108,6 +108,9 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
     and carried in your handshake code so the other person knows how to approach you.
   - **Donkey herd**: every handshake brings a plush donkey (fur, accessory and name come from the other person's
     random code; the shirt is their herd colour).
+    Tap a donkey to see what you share with that person (topics, sessions you both saved, both at your first CHI)
+    and one session from their trail. It comes from the code they showed you, kept on your phone only; handshakes
+    from before this change don't have it, and scanning them again fills it in.
   - **Icebreakers**: after a handshake, a deck of questions built from what you share (same sessions, same topics,
     both first-timers), then general openers. "Standing alone?" deals openers before you've met anyone.
   - Handshake codes are `v2~uid~herd~topics~likes~flags` (flags: `f` first CHI, `l` listen, `r` recharging).
