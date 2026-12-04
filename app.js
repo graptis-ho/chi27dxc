@@ -813,7 +813,7 @@
     $('#reset').hidden = !state.onboarded;
     // Changing your topics lights up the tab you came from.
     const tab = TAB_OF[name] || (name === 'topics' && topicsBack ? TAB_OF[topicsBack] || topicsBack : name);
-    document.title = VIEW_TITLE[name] ? `${VIEW_TITLE[name]} · CHImo` : BASE_TITLE; // the browser tab and screen readers say where you are
+    document.title = VIEW_TITLE[name] ? `${VIEW_TITLE[name]} · YinzCHI` : BASE_TITLE; // the browser tab and screen readers say where you are
     document.querySelectorAll('#tabs button').forEach((b) => {
       if (b.dataset.view === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });

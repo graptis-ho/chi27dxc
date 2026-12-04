@@ -1,4 +1,6 @@
-# CHImo – your lost-and-found guide to CHI
+# YinzCHI – find your people at CHI, with CHImo
+
+(The logo writes it **Yinz!CHI**. *Yinz* is Pittsburgh for “you all”.)
 
 Prototype for the [CHI 2027 Digital Experience Competition](https://chidigitalexperience.org/).
 

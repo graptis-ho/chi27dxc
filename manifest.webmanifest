@@ -1,7 +1,7 @@
 {
-  "name": "CHImo – your lost-and-found guide to CHI",
-  "short_name": "CHImo",
-  "description": "CHImo got lost on the way from Barcelona to Pittsburgh. Now he helps you find your sessions and your people at CHI.",
+  "name": "YinzCHI – find your people at CHI, with CHImo",
+  "short_name": "YinzCHI",
+  "description": "Find your sessions and your people at CHI 2027 in Pittsburgh, with CHImo, the plush donkey who got lost on the way from Barcelona.",
   "lang": "en",
   "id": "./",
   "start_url": "./",
@@ -10,9 +10,27 @@
   "background_color": "#f7f7fb",
   "theme_color": "#f7f7fb",
   "icons": [
-    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "assets/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ]
 }

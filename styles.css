@@ -1241,3 +1241,10 @@ main > .row + .card { margin-top: 16px; } /* e.g. the handshake page's "Copy thi
 #donkey-dialog::backdrop { background: var(--backdrop, rgba(27, 42, 74, .6)); }
 #donkey-dialog h2 { margin: 0 0 4px; }
 #donkey-dialog h3 { margin: 16px 0 6px; }
+
+/* ---------- Logo: Yinz!CHI (the name is written and read "YinzCHI") ---------- */
+.logotype { font-weight: 900; letter-spacing: .01em; white-space: nowrap; }
+/* A deeper gold on light backgrounds (the bright one nearly vanishes there), the CHI 2027 gold on dark ones. */
+.logotype .bang { color: #a86b00; padding: 0 .04em; }
+@media (prefers-color-scheme: dark) { .logotype .bang { color: var(--gold); } }
+@media (forced-colors: active) { .logotype .bang { color: CanvasText; } }
