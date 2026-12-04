@@ -1204,3 +1204,10 @@ main > .row + .card { margin-top: 16px; } /* e.g. the handshake page's "Copy thi
   /* A QR code must stay black on white, whatever the theme. */
   .qr-box { forced-color-adjust: none; background: #fff; }
 }
+
+/* ---------- In plain words (data/llm.json) ---------- */
+.plain-row { margin: 2px 0 10px; }
+.plain-btn { display: inline-flex; align-items: center; gap: 6px; }
+.plain p { margin: 0 0 6px; }
+.plain p:last-child { margin-bottom: 0; }
+.plain .ai-note { display: flex; gap: 6px; align-items: center; color: var(--muted); font-style: italic; }

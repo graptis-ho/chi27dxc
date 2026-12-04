@@ -1,0 +1,14 @@
+{
+  "name": "chimo",
+  "private": true,
+  "description": "CHImo. The app itself needs no packages; these are only for scripts/build_llm.mjs.",
+  "scripts": {
+    "serve": "node scripts/serve.js",
+    "llm": "node scripts/build_llm.mjs",
+    "llm:dry": "node scripts/build_llm.mjs --dry"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "zod": "^4.6.7"
+  }
+}

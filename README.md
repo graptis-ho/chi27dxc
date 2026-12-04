@@ -56,6 +56,11 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
 - **CHI Bingo** (CHI 101): a 4×4 card of moments every CHI regular knows ("more of a comment than a question", a live
   demo that doesn't work…). Squares with a magic-wand icon tick themselves from what you do in the app. A full line earns the Bingo! ribbon
   and a sticker on your postcard.
+- **In plain words** (on Discover cards and My plan stops): two short sentences on what a session is about, a question you
+  could ask the authors, and the field words in its titles explained. Written once, before the conference, by Claude Haiku
+  from the public titles and abstracts (`scripts/build_llm.mjs` → `data/llm.json`) and labelled as AI-written. The app makes
+  no AI requests: without the file there's simply no button. The same file gives handshake icebreakers about the sessions
+  two people both saved.
 - **CHI 101**: Myth or Fact again, plain-language explanations of every session type and of "P1 · Room 114", and survival tips.
   Tapping the coloured type label on any session explains it in place.
 - **CHImo reacts**: ears up when you save a session, down when you skip one, a hop when you earn a ribbon or meet someone.
@@ -153,6 +158,8 @@ The server only answers to `localhost` and `127.0.0.1`. The iOS Simulator works 
 | `data/programme.json` | Compact programme built from the official feed |
 | `data/topics.json` | The starter topics and their seed words (shared by the app and `build_trends.py`; order matters for herds and handshake codes) |
 | `data/trends.json` | Mentions per year of each topic and word, CHI 2023–2026 |
+| `data/llm.json` | AI-written plain-language notes per session and a small glossary (`scripts/build_llm.mjs`); optional |
+| `scripts/build_llm.mjs` | Writes `data/llm.json` with Claude Haiku 5.5; needs `npm install` and a key in the environment |
 | `scripts/build_data.py` | Rebuilds `data/programme.json` from a programme feed |
 | `scripts/build_trends.py` | Rebuilds `data/trends.json` from the CHI 2023–2026 feeds (reuses `build_data.py`'s tokenizer) |
 | `data/room-positions.json` | Where each room's label is on its floor map (percent of width/height), keyed by map image id; `manual` entries win over `ocr` |
@@ -203,6 +210,25 @@ python3 scripts/build_trends.py
 It prints a sanity summary: contributions per year, each topic's share per year, and the top rising and falling words.
 Ratios add 5 to every count, so a word that was rare in 2023 can't look 40× bigger. A short, hand-picked list of
 academic-writing words ("reshape", "underscore", …) that rise for stylistic reasons is left out (`STYLE` in the script).
+
+### Plain words with Claude Haiku (`data/llm.json`)
+
+`scripts/build_llm.mjs` asks Claude Haiku 5.5 (low effort, one request per session) for a plain-language summary, a
+question for the authors and a conversation opener, plus one request for a glossary of field words in the titles.
+Only public titles and abstracts are sent. It runs on a team member's computer, never in the app, and costs a few cents
+for the whole programme. It resumes where it stopped, so run it again after an error or a new programme.
+
+Once: `npm install --save-dev @anthropic-ai/sdk zod` (only for this script; the app needs no packages).
+The key goes in the terminal, never in a file or in git (PowerShell shown; some keys go in `ANTHROPIC_AUTH_TOKEN`):
+
+```
+$env:ANTHROPIC_API_KEY = "…"
+node scripts/build_llm.mjs --dry       # what would be sent and what it costs, no API call
+node scripts/build_llm.mjs --limit 5   # try 5 sessions, read them in data/llm.json
+node scripts/build_llm.mjs             # everything (and the glossary)
+```
+
+After a new `data/llm.json`, bump `CACHE` in `sw.js` like after any other change.
 
 ### Room positions on the floor maps
 
