@@ -7,13 +7,13 @@
 
   const STORY = [
     ['Hey, yinz. I\'m CHImo.',
-     'I\'m a <em>burrito</em>. The small-donkey kind, not the lunch kind. I was made for CHI 2026 in Barcelona, red barretina and all.'],
+     'I\'m a <em lang="ca">burrito</em>. The small-donkey kind, not the lunch kind. I was made for CHI 2026 in Barcelona, red <span lang="ca">barretina</span> and all.'],
     ['Then the paperwork happened.',
      'My whole herd got stopped at the border. Not cleared to enter. Somebody suggested walking us across like pack mules. They called the whole thing <em>Plushiegate</em>.'],
     ['So I went west instead.',
      'Barcelona happened without me. I sailed west across the Atlantic and landed in a city with 446 bridges and zero tapas. But that\'s CHI: you never end up where you planned.'],
     ['I got lost so you don\'t have to.',
-     'I swapped my barretina for a ball cap and learned my way around. I\'ve been waiting in Pittsburgh for you. Tell me what you\'re into.'],
+     'I swapped my <span lang="ca">barretina</span> for a ball cap and learned my way around. I\'ve been waiting in Pittsburgh for you. Tell me what you\'re into.'],
   ];
 
   // CHI culture for first-timers: Myth or Fact. Kept general on purpose: true at most CHIs, nothing invented about 2027.
@@ -211,7 +211,7 @@
 
   const $ = (sel) => document.querySelector(sel);
   const main = $('#main');
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const plural = (n, one, many) => (n === 1 ? one : many);
   // An icon from icons.js (Phosphor duotone), 1em, in the text colour, decorative (hidden from screen readers).
   // Its light layer (.t) takes a CHImo colour from styles.css; tint overrides that colour, alpha its strength (solid: full).
@@ -904,7 +904,8 @@
     const b = e.target.closest('button');
     let keyboard = true; // :focus-visible throws in Safari before 15.4: show the tip there
     try { keyboard = b ? b.matches(':focus-visible') : false; } catch (err) { /* keep true */ }
-    if (!b || !document.body.classList.contains('nav-collapsed') || !matchMedia('(min-width: 900px)').matches || !keyboard) return hideNavTip();
+    const iconOnly = b && (document.body.classList.contains('nav-collapsed') || b.classList.contains('social-chip'));
+    if (!b || !iconOnly || !matchMedia('(min-width: 900px)').matches || !keyboard) return hideNavTip();
     const label = b.querySelector('.tab-label, .sb-text');
     const text = ((label && label.textContent) || b.title || b.textContent).replace(/\s+/g, ' ').trim();
     if (!text) return hideNavTip();
@@ -1161,7 +1162,7 @@
   function bingoHtml() {
     const lines = bingoLines().length;
     return `<section class="card bingo-card" id="bingo" aria-labelledby="bingo-h">
-      <h3 id="bingo-h">CHI Bingo${lines ? ` <span class="bingo-hit">Bingo${lines > 1 ? ` ×${lines}` : ''}!</span>` : ''}</h3>
+      <h3 id="bingo-h">CHI Bingo${lines ? ` <span class="bingo-hit">Bingo${lines > 1 ? `<span aria-hidden="true"> ×${lines}</span><span class="sr-only">, ${lines} times</span>` : ''}!</span>` : ''}</h3>
       <p class="small">Tick the moments as they happen at CHI. The ones with a <span aria-hidden="true">${icon('wand-sparkles')}</span><span class="sr-only">magic wand</span> tick themselves when you do them in the app. A full row, column or diagonal earns a ribbon.</p>
       <ul role="list" class="bingo-grid" aria-label="Bingo card, 4 by 4">${BINGO.map((b, i) => {
         const on = bingoOn(b), where = `<span class="sr-only">, row ${Math.floor(i / 4) + 1}, column ${(i % 4) + 1}</span>`; // a list reads as one line
@@ -2339,7 +2340,11 @@
     const done = () => { btn.textContent = 'Copied. Now open the app'; announce('Progress code copied. Open CHImo from your Home Screen and paste it there.'); };
     const show = () => { // no clipboard: show the code to copy by hand
       const box = main.querySelector('#move-code');
-      if (box) { box.hidden = false; box.value = code; box.focus(); box.select(); }
+      if (box) {
+        const label = main.querySelector('label[for="move-code"]');
+        if (label) label.classList.remove('sr-only');
+        box.hidden = false; box.value = code; box.focus(); box.select();
+      }
     };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, show); else show();
   }
@@ -2543,7 +2548,8 @@
       if (toast.matches(':focus') || (matchMedia('(hover: hover)').matches && toast.matches(':hover'))) { showToast.timer = setTimeout(hide, 1500); return; }
       toast.hidden = true;
     };
-    showToast.timer = setTimeout(hide, 4500);
+    const plain = html.replace(/<[^>]*>/g, '');
+    showToast.timer = setTimeout(hide, view ? 4500 : Math.max(8000, 60 * plain.length));
     announce(spoken);
   }
   // A short message on screen (as a toast) that screen readers hear too, for when nothing else on the page changes.
@@ -2750,7 +2756,7 @@
 
       <section class="card meet-hero" aria-labelledby="herd-h">
         ${others.length ? `<p class="kicker">Joining at the next break · ${hs.length} herds</p>` : ''}
-        <div class="herd-badge" style="background:${h.bg};color:${h.fg}"><span class="herd-symbol" aria-hidden="true">${h.symbolOn}</span><span id="herd-h">${esc(h.name)}</span></div>
+        <div class="herd-badge" style="background:${h.bg};color:${h.fg}"><span class="herd-symbol" aria-hidden="true">${h.symbolOn}</span><h3 id="herd-h" class="herd-name">${esc(h.name)}</h3></div>
         ${next ? `<p class="next-meet"><span class="kicker">${next.at <= t ? 'Meeting now' : 'Next meetup'}</span>
             <strong>${next.at <= t ? `until ${time(next.until)}` : esc(relTime(next.at, t))}</strong> · ${esc(h.point)}</p>
           <button class="chip" data-going="${next.key}" aria-pressed="${state.going.includes(next.key)}">${tickMark()}I'll be there<span class="sr-only">: next meetup, ${esc(day(next.at))}, ${time(next.at)}</span></button>
@@ -2978,7 +2984,7 @@
   };
   const sum = (v) => v.reduce((a, b) => a + b, 0);
   const counted = (v) => sum(v) >= (trends.minMentions || 20);
-  const times = (r) => `${r >= 10 ? Math.round(r) : r.toFixed(1)}×`;
+  const times = (r) => `${r >= 10 ? Math.round(r) : r.toFixed(1)} times`;
 
   function verdict(v) {
     const r = growth(v);

@@ -1214,3 +1214,9 @@ main > .row + .card { margin-top: 16px; } /* e.g. the handshake page's "Copy thi
 .plain p { margin: 0 0 6px; }
 .plain p:last-child { margin-bottom: 0; }
 .plain .ai-note { display: flex; gap: 6px; align-items: center; color: var(--muted); font-style: italic; }
+
+/* ---------- Accessibility review fixes ---------- */
+/* Placeholders were the browser's default grey, which can fall under 4.5:1 (WCAG 1.4.3). */
+.move-code::placeholder, input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+/* The herd name is now a heading (so screen-reader users can jump to it); it keeps the badge's look. */
+.herd-badge .herd-name { margin: 0; font: inherit; color: inherit; }

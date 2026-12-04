@@ -173,8 +173,19 @@ Contributors: update it in the same change as any feature it describes.
 - **Transparent suggestions**: "Why this?" names the matching words, and Trends explains how its numbers are made, so nothing feels like a black box.
 
 
+### Review fixes (4 December 2026)
+- Short messages that have no page of their own ("Keep at least one topic", "That option has passed") stay on screen for
+  at least 8 seconds, longer for longer text, because keyboard and magnifier users can't reach the pop-up to keep it open (WCAG 2.2.1).
+- The Catalan words in CHImo's story ("burrito", "barretina") are marked `lang="ca"` (WCAG 3.1.2).
+- Growth in Trends is written "2.3 times", and Bingo's "×2" is read as "2 times", instead of a "multiplication sign".
+- The progress-code field shown when there is no clipboard gets a visible label (WCAG 3.3.2).
+- The herd name at the top of Meet is a heading, so the page's main block can be reached by heading navigation.
+- The mood buttons in the expanded sidebar (icon only) show their name on keyboard focus.
+- Placeholder text uses the checked muted colour instead of the browser's default grey (WCAG 1.4.3).
+
 ## Checked
 - 200% zoom and large text on every page (see "Touch and vision").
+- 4 December 2026: every page at 320 px wide (no sideways scrolling, every control named and at least 24 × 24 px, one h1, no skipped heading levels, no duplicate ids), and the floor map closing with Escape and returning focus.
 - Every page's accessibility tree: every button and control has a name, no images without a text alternative,
   no duplicate ids, every `aria-labelledby` / `aria-controls` points to something that exists, headings in order, no buttons inside buttons.
 

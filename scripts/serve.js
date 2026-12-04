@@ -1,7 +1,12 @@
-// Minimal static server for local development: node scripts/serve.js [port] [--dev]
+// Minimal static server for local development: node scripts/serve.js [port] [--dev] [--lan]
+//
+// --lan also lets phones on the same Wi-Fi open the app (to try the QR handshake on two phones). It then listens on
+// the network and serves the app's files to any device on the same private network (10.x, 172.16-31.x, 192.168.x),
+// so use it on a home or office Wi-Fi you trust, not on conference or hotel Wi-Fi, and stop it (Ctrl+C) when done.
+// Dot-files (.git) are never served. --lan can't be combined with --dev: saving room positions stays on this machine.
 //
 // --dev also accepts PUT /dev/room-positions from tools/mark-rooms.html. That endpoint is deliberately narrow:
-// it exists only with --dev, the server only listens on 127.0.0.1, it only ever writes data/room-positions.json
+// it exists only with --dev, it only answers requests that come from this machine itself (127.0.0.1 / ::1), it only ever writes data/room-positions.json
 // (a fixed path, never taken from the request), it refuses bodies over 200 KB, other hosts/origins and
 // non-JSON content types, and it rebuilds the file from validated fields instead of saving what it was sent.
 const http = require('http');
@@ -16,6 +21,20 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const POSITIONS = path.join(root, 'data', 'room-positions.json');
 const MAX_BYTES = 200 * 1024;
 const LOCAL_HOSTS = new Set([`localhost:${port}`, `127.0.0.1:${port}`]);
+
+// --lan: this computer's private IPv4 addresses, the only extra hosts the static files answer to.
+const lan = process.argv.includes('--lan');
+const isPrivate = (ip) => /^10\./.test(ip) || /^192\.168\./.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip);
+const LAN_IPS = lan
+  ? Object.values(require('os').networkInterfaces()).flat().filter((a) => a && a.family === 'IPv4' && !a.internal && isPrivate(a.address)).map((a) => a.address)
+  : [];
+const VIEW_HOSTS = new Set([...LOCAL_HOSTS, ...LAN_IPS.map((ip) => `${ip}:${port}`)]);
+if (lan && dev) { console.error('--lan and --dev cannot be used together: run one or the other.'); process.exit(1); }
+
+// Where a request really comes from (the Host header is chosen by the client, this is not).
+const peer = (req) => String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+const fromThisMachine = (req) => peer(req) === '127.0.0.1' || peer(req) === '::1';
+const fromLan = (req) => fromThisMachine(req) || isPrivate(peer(req));
 
 // ---------- room-positions.json validation ----------
 
@@ -64,6 +83,7 @@ function sortKeys(v) {
 function savePositions(req, res) {
   const send = (code, msg) => { res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end(msg); };
   if (req.method !== 'PUT') return send(405, 'Use PUT');
+  if (!fromThisMachine(req)) return send(403, 'Only from this computer');
   // Only pages served by this server, on this machine (also blocks DNS rebinding and cross-site requests).
   if (!LOCAL_HOSTS.has(req.headers.host || '')) return send(403, 'Wrong host');
   const origin = req.headers.origin;
@@ -98,7 +118,8 @@ function savePositions(req, res) {
 http.createServer((req, res) => {
   // Only for pages opened on this machine by this address: another website can't read files through a renamed host
   // (DNS rebinding). Files and folders starting with a dot (.git, .claude) are never served.
-  if (!LOCAL_HOSTS.has(req.headers.host || '')) { res.writeHead(403); return res.end('Wrong host'); }
+  if (!VIEW_HOSTS.has(req.headers.host || '')) { res.writeHead(403); return res.end('Wrong host'); }
+  if (!(lan ? fromLan(req) : fromThisMachine(req))) { res.writeHead(403); return res.end('Not from this network'); }
   let rel;
   try { rel = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end('Bad request'); }
   if (rel.includes('\0')) { res.writeHead(400); return res.end('Bad request'); } // a null byte would crash fs
@@ -117,4 +138,11 @@ http.createServer((req, res) => {
       res.end(body);
     });
   } catch (e) { res.writeHead(400); res.end('Bad request'); } // any other path fs refuses outright
-}).listen(port, '127.0.0.1', () => console.log(`CHImo on http://localhost:${port}${dev ? ' (dev: tools/mark-rooms.html can save)' : ''}`));
+}).listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
+  console.log(`CHImo on http://localhost:${port}${dev ? ' (dev: tools/mark-rooms.html can save)' : ''}`);
+  if (lan) {
+    if (!LAN_IPS.length) console.log('No private network address found: are you on Wi-Fi?');
+    for (const ip of LAN_IPS) console.log(`On phones in the same Wi-Fi: http://${ip}:${port}`);
+    console.log('Open it on this computer with that address too, so your QR code points there. Ctrl+C to stop.');
+  }
+});

@@ -149,6 +149,12 @@ the live site is in a subfolder (`/chi27dxc/`), so check the GitHub Pages link o
 The server only answers to `localhost` and `127.0.0.1`. The iOS Simulator works as is; for the Android emulator, run
 `adb reverse tcp:8765 tcp:8765` and open http://localhost:8765 in it (its own `10.0.2.2` address is refused on purpose).
 
+To try the QR handshake on two real phones before the site is public, run `node scripts/serve.js --lan` and open the
+address it prints (`http://<this computer's Wi-Fi address>:8765`) on the computer and on both phones, all on the same Wi-Fi.
+It serves the app to any device on that private network (not the internet), so use it on a home or office Wi-Fi you trust,
+not conference or hotel Wi-Fi, and stop it with Ctrl+C afterwards. Over plain `http` from a network address, browsers hide
+copy/paste and installing the app; scanning the code with the phone's camera works. `--lan` can't be combined with `--dev`.
+
 ## Files
 
 | File | What it is |
