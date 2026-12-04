@@ -12,7 +12,7 @@ It can be added to the home screen or installed as an app, and works offline aft
 
 ## Try it in 2 minutes
 
-1. Watch the short story (or "Skip the story"), say whether it's your first CHI, and play 3 cards of **Myth or Fact**.
+1. Watch the short story (or "Skip the story") and say whether it's your first CHI (first-timers then play 3 cards of **Myth or Fact**).
 2. Pick two or three topics. **Discover** shows one session at a time: "Interested", "Not for me" (or swipe, or ← / →).
    Tap "Why this?" to see why it was picked. Changed your mind? "Undo" (or Ctrl/⌘+Z).
 3. **My plan**: tap "Show floor map" on a session to fly to its room. Try "I need a break" and see where to rejoin.
@@ -32,8 +32,13 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
 ## What's simulated
 
 - The programme is CHI 2026's (CHI 2027's isn't out yet), and the clock is frozen inside it outside the conference dates.
+  It leaves out sessions with more than 15 items (poster halls, video loops) and talks without an abstract.
+- Talk times inside a session are estimated: the feed only has session times, so each session is split evenly in programme order.
+- Rooms and floor maps are the CHI 2026 venue's. The room pins were read from the map images with OCR; a room without one
+  opens on its whole floor. Walking times are estimates: 4 min on the same floor, 8 min to change floor.
 - "Few people have saved this one" on Surprise me uses made-up crowd numbers.
-- Herd meetup spots are invented; at a real CHI they would come from the organisers.
+- Herd meetup spots are invented (a few spots around the venue, some shared by several herds); at a real CHI they would
+  come from the organisers.
 - Handshakes are real, but there are no other users yet: try it with two phones or two browsers.
 
 ## What works today
@@ -55,7 +60,8 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
   Tapping the coloured type label on any session explains it in place.
 - **CHImo reacts**: ears up when you save a session, down when you skip one, a hop when you earn a ribbon or meet someone.
   Tap his face anywhere for a tip.
-- **Interests**: pick a few topics to start.
+- **Interests**: pick a few topics to start. "Change my topics" (in Discover, Meet and Trends) changes them any time;
+  your saved sessions, ribbons and handshakes stay.
 - **Discover**: one session at a time, "Interested" / "Not for me" (buttons, ← / →, or swipe the card). Rejected sessions never come back and every choice shapes the next suggestion.
   "Undo" next to CHImo (or Ctrl/⌘+Z) right after a choice brings the session back.
   "Why this?" shows the words that matched and how the session ranks against all sessions for your interests.
@@ -81,7 +87,7 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
   ("Room 114 is in the left part of the P1 map. Nearby on the map: 113 and 115.").
   Rooms without a known position open on the whole floor. With "reduce motion" on, the map jumps
   instead of flying and the pin doesn't pulse.
-- **Several herds**: you're in one herd for every topic you picked. They all meet at every break, each at its own spot,
+- **Several herds**: you're in one herd for every topic you picked. They all meet at every break, at a few spots around the venue (some side by side),
   so Meet shows the herd you're joining next and "Your other herds meet at the same time" (with their spots and a
   "Join this one" button). The sidebar lists them all: the one you're joining in its colour, the others as chips.
   The herd sign, your handshake code and Plan B follow the herd you're joining.
@@ -118,6 +124,8 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
   In Safari, Badge shows "Use CHImo as an app" with a **Copy my progress** button; in the Home Screen app, the story and
   Badge offer **Bring my progress** (paste). The code (`CHIMO-MOVE-1:…`) is the saved state, checked field by field
   when it's read back. It only goes through the clipboard: no server. Android shares storage with Chrome, so it isn't needed there.
+- **Several tabs**: open in two tabs (a handshake link often opens a new one), CHImo keeps them in step. What one tab saves,
+  the other picks up, instead of writing over it later.
 
 Accessibility and inclusion features, done and planned, are listed in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
@@ -157,7 +165,7 @@ The server only answers to `localhost` and `127.0.0.1`. The iOS Simulator works 
 | `sw.js` | Service worker: offline copy of the app, network first |
 | `manifest.webmanifest` | Name, colours and icons for "Add to Home Screen" |
 | `assets/icon.svg` | App icon (CHImo); `icon-512.png`, `icon-192.png`, `icon-512-maskable.png` (Android) and `apple-touch-icon.png` are made from it |
-| `scripts/build_icons.js` | Rebuilds the PNG icons from `assets/icon.svg` with headless Chrome |
+| `scripts/build_icons.js` | Rebuilds the PNG icons from `assets/icon.svg` with headless Chrome (set `CHROME=/path/to/chrome` if it's somewhere else) |
 | `assets/chi27-logo.png`, `assets/chi26-logo.webp` | CHI 2027 and CHI 2026 logos (CHImo's shirt, the story's parcel) |
 | `vendor/qrcode.js` | QR code drawing, vendored (licence in `vendor/LICENSE-qrcode.txt`) |
 | `icons.js` | The icons the app uses (herds, buttons, route, ticks and arrows), Phosphor duotone, copied from Phosphor Icons; drawn by `icon()` in `app.js`, coloured in `styles.css`. The sidebar icons are the same set, inline in `index.html` (licence in `vendor/LICENSE-phosphor.txt`) |
@@ -168,7 +176,7 @@ The server only answers to `localhost` and `127.0.0.1`. The iOS Simulator works 
 
 After changing any colour, run `node scripts/check_contrast.js`; it exits with an error if a pair fails WCAG AA.
 
-**Every deploy:** bump the number in `CACHE` in `sw.js` (e.g. `chimo-v11` → `chimo-v12`), so phones swap the whole saved copy at once
+**Every deploy:** bump the number in `CACHE` in `sw.js` (e.g. `chimo-v12` → `chimo-v13`), so phones swap the whole saved copy at once
 instead of mixing old and new files. When you add a file the app needs offline (a new data file, image or font),
 also add it to `CORE`. Floor maps listed in the programme are picked up on their own. Only caches named `chimo-…` are
 ever deleted, so other apps on the same GitHub Pages domain keep theirs.
@@ -176,6 +184,7 @@ ever deleted, so other apps on the same GitHub Pages domain keep theirs.
 `index.html` has a Content Security Policy: the page may only load scripts, styles, images and data from its own site.
 Keep all code in `.js` files (no inline `<script>` or `onclick=`); anything from another site has to be copied into the repo.
 
+The Python scripts need Python 3.9 or newer and nothing else (the OCR step below also needs Pillow).
 To rebuild the data from the official feed:
 
 ```
@@ -198,7 +207,8 @@ academic-writing words ("reshape", "underscore", …) that rise for stylistic re
 ### Room positions on the floor maps
 
 The programme feed only says which floor a room is on, so positions are read from the map images.
-This is a one-off job per set of maps (new maps get new ids and simply start without pins).
+This is a one-off job per set of maps (new maps get new ids and simply start without pins). When the maps change,
+run it with `--save-maps`: the app only shows the copies in `data/maps/`.
 
 One-time setup (macOS; on Windows/Linux install Tesseract from https://tesseract-ocr.github.io/tessdoc/Installation.html):
 
@@ -214,6 +224,9 @@ Then:
 ~/.venvs/chimo-ocr/bin/python scripts/build_room_positions.py --dry-run     # report only
 ~/.venvs/chimo-ocr/bin/python scripts/build_room_positions.py --save-maps   # write positions + self-hosted maps
 ```
+
+On Windows the virtualenv's programs are in `Scripts\` instead of `bin/` (e.g. `%USERPROFILE%\.venvs\chimo-ocr\Scripts\python`).
+`--dry-run` changes nothing in the repo; the maps it downloads are kept in the gitignored `data/raw/maps/`.
 
 The report lists, per floor, the rooms found by OCR, the rooms placed in total (including manual ones), the rooms
 still missing, and other labels it saw. It only ever rewrites the `ocr` sections. If a map image changes while it
@@ -253,7 +266,7 @@ Small text fixes can also be made directly on github.com with the pencil icon on
 
 - Programme data © ACM CHI, licensed under CC BY-NC-SA 4.0.
 - Floor maps © ACM CHI, from the CHI 2026 programme feed (files.sigchi.org), licensed under CC BY-NC-SA 4.0.
-  The copies in `data/maps/` are converted to WebP, unchanged otherwise. Room positions in `data/room-positions.json`
+  The copies in `data/maps/` are converted to WebP (quality 82), unchanged otherwise. Room positions in `data/room-positions.json`
   are derived from them under the same licence.
 - [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) by the Braille Institute,
   licensed under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`). Self-hosted, so no visitor data goes to a font service.

@@ -136,8 +136,15 @@
     prefs: { sameFloor: false, extraMin: 0, gentle: false, calm: false }, brk: null, catchUp: [], demo: null,
   });
   let state = blank();
-  try { state = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode */ }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } };
+  // stored: the saved text as this tab last read or wrote it. When another tab saves, it differs (see syncFromStorage).
+  let stored = null;
+  try { stored = localStorage.getItem(KEY); state = Object.assign(blank(), JSON.parse(stored || '{}')); } catch (e) { /* private mode */ }
+  let saveFailed = false;
+  const save = () => {
+    try { const s = JSON.stringify(state); localStorage.setItem(KEY, s); stored = s; } catch (e) {
+      if (!saveFailed) { saveFailed = true; cantSave(); } // storage blocked or full: say so once
+    }
+  };
   // Calm mode: CHImo's animations stop, as with the system's "reduce motion" (set before anything is drawn).
   const applyCalm = () => document.documentElement.classList.toggle('calm', !!(state.prefs && state.prefs.calm === true));
   applyCalm();
@@ -190,12 +197,13 @@
   let data, groups, byId, vocabIndex, profile;
   let trends = null, trendsLoading = null; // data/trends.json, loaded the first time Trends opens
   let view = 'intro', step = 0, current = null, said = '', pendingHi = null;
+  let topicsBack = null; // the page "Change my topics" was opened from: "Done" goes back there
   let groupOf; // content id -> group, for catch-up reading
   let breakOpen = false, demoOpen = false, notice = null, bannerHtml = '';
-  const IN_APP = ['feed', 'plan', 'meet', 'hi', 'trends', 'badge', 'learn', 'quiz', 'journey', 'move'];
+  const IN_APP = ['feed', 'plan', 'meet', 'hi', 'trends', 'badge', 'learn', 'quiz', 'journey', 'move', 'topics'];
   const BASE_TITLE = document.title;
   const VIEW_TITLE = { feed: 'Discover', plan: 'My plan', meet: 'Meet', hi: 'Handshake', trends: 'Trends', badge: 'Badge', learn: 'CHI 101',
-    quiz: 'Myth or Fact', journey: 'CHImo\'s journey', move: 'Bring your progress', first: 'First CHI?', topics: 'Pick your topics' };
+    quiz: 'Myth or Fact', journey: 'CHImo\'s journey', move: 'Bring your progress', first: 'First CHI?', topics: 'Your topics' };
   const TAB_OF = { hi: 'meet', quiz: 'learn', journey: 'learn', move: 'badge' }; // views without a tab of their own light up their parent tab
   let saidMood = '';   // CHImo's mood for the next Discover card
   let quiz = null;     // Myth or Fact in progress: { i, score, answer, from }
@@ -302,10 +310,15 @@
   // ---------- Data ----------
 
   async function load() {
-    const [res, tres] = await Promise.all([fetch('data/programme.json'), fetch('data/topics.json')]);
+    let res, tres;
+    try { [res, tres] = await Promise.all([fetch('data/programme.json'), fetch('data/topics.json')]); } catch (e) {
+      throw new Error('I couldn\'t download the programme. Check your connection and try again.'); // offline on the first visit
+    }
     if (!res.ok) throw new Error('Programme data not found. Run scripts/build_data.py first.');
     if (!tres.ok) throw new Error('Topic list (data/topics.json) not found.');
-    [data, TOPICS] = await Promise.all([res.json(), tres.json()]);
+    try { [data, TOPICS] = await Promise.all([res.json(), tres.json()]); } catch (e) {
+      throw new Error('The programme didn\'t download completely. Try again.'); // the connection dropped halfway
+    }
     if (!Array.isArray(TOPICS) || !TOPICS.length) throw new Error('The topic list (data/topics.json) is empty.');
     vocabIndex = new Map(data.vocab.map((t, i) => [t, i]));
 
@@ -684,12 +697,16 @@
 
   // Messages said in the same moment (e.g. "Saved" and a new ribbon) are joined, so the second doesn't cut off the first.
   let liveQueue = [], liveTimer = 0;
+  const sayLive = () => { clearTimeout(liveTimer); liveTimer = setTimeout(() => { $('#live').textContent = liveQueue.join(' '); liveQueue = []; }, 120); };
   function announce(msg) {
     if (!msg) return;
     if (!liveQueue.includes(msg)) liveQueue.push(msg);
     $('#live').textContent = '';
-    clearTimeout(liveTimer);
-    liveTimer = setTimeout(() => { $('#live').textContent = liveQueue.join(' '); liveQueue = []; }, 120);
+    // An open dialog (sign, floor map) makes the rest of the page inert, #live included, so nothing there is heard:
+    // a message from a timer meanwhile waits until the dialog closes. (The same listener is only added once.)
+    const dlg = document.querySelector('dialog[open]');
+    if (dlg) { clearTimeout(liveTimer); dlg.addEventListener('close', sayLive, { once: true }); return; }
+    sayLive();
   }
 
   // A selector that finds "the same" control after a re-render, so a timer-driven render can keep focus:
@@ -727,12 +744,14 @@
     const keep = opts.keepFocus ? focusKey(document.activeElement) : null;
     if (name === 'missions') name = 'meet'; // old name of the Meet page
     if (name !== 'feed') lastRate = null; // Undo (button or Z) is only for the choice you just made
+    if (name === 'topics' && view !== 'topics') topicsBack = view === 'hi' ? 'meet' : view; // 'hi' without a handshake is the Meet page
     view = name;
     const inApp = IN_APP.includes(name) && state.onboarded; // the quiz is also part of onboarding, without the menu
     $('#sidebar').hidden = !inApp;
     document.body.classList.toggle('with-nav', inApp);
     $('#reset').hidden = !state.onboarded;
-    const tab = TAB_OF[name] || name;
+    // Changing your topics lights up the tab you came from.
+    const tab = TAB_OF[name] || (name === 'topics' && topicsBack ? TAB_OF[topicsBack] || topicsBack : name);
     document.title = VIEW_TITLE[name] ? `${VIEW_TITLE[name]} · CHImo` : BASE_TITLE; // the browser tab and screen readers say where you are
     document.querySelectorAll('#tabs button').forEach((b) => {
       if (b.dataset.view === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -755,8 +774,14 @@
       const el = findKey(keep, main);
       if (el) el.focus({ preventScroll: true });
       else if (keep) { // the focused control is gone (e.g. "Add to my plan" became part of the plan): don't drop to the page
-        const h = (opts.focusFallback && main.querySelector(opts.focusFallback)) || main.querySelector('h2');
-        if (h) { if (!h.matches('a, button, input, select, textarea')) h.tabIndex = -1; h.focus({ preventScroll: true }); }
+        // focusFallback: a selector, or a key (keyOf) for a control that is still there after the render.
+        const fb = opts.focusFallback;
+        const h = (fb && (typeof fb === 'string' ? main.querySelector(fb) : findKey(fb, main))) || main.querySelector('h2');
+        if (h) {
+          if (!h.matches('a, button, input, select, textarea')) h.tabIndex = -1;
+          h.focus({ preventScroll: true });
+          h.scrollIntoView({ block: 'nearest' }); // where focus went is on screen
+        }
       }
       return;
     }
@@ -937,10 +962,10 @@
     return `<div class="sb-herds" role="group" aria-labelledby="sb-herds-h">
       <p class="sb-kicker" id="sb-herds-h">${many ? `My herds (${hs.length})` : 'My herd'}${state.firstTimer ? ` · <span aria-hidden="true">${icon('sprout')}</span> First CHI` : ''}</p>
       <button type="button" class="sb-herd" data-herd="${esc(topicOf(h))}"
-        style="background:${h.bg};color:${h.fg}" title="${esc(h.name)}${many ? ', joining at the next break' : ''}">
+        style="background:${h.bg};color:${h.fg}" title="${esc(h.name)}${many ? ', Joining next break' : ''}">
         <span class="sb-herd-symbol" aria-hidden="true">${h.symbolOn}</span><span class="sb-text">${esc(h.name)}${many ? '<span class="sr-only">, </span><span class="sb-going">Joining next break</span>' : ''}</span></button>
       ${many ? `<div class="sb-herd-row">${hs.slice(1).map((x) => `<button type="button" class="sb-herd-chip" data-herd="${esc(topicOf(x))}"
-          style="--herd:${x.bg}" title="${esc(x.name)}: join this one at the next break">
+          style="--herd:${x.bg}" title="Join ${esc(x.name)} at the next break">
           <span aria-hidden="true">${x.symbol}</span><span class="sb-text"><span class="sr-only">Join </span> ${esc(topicOf(x))}<span class="sr-only"> herd at the next break</span></span></button>`).join('')}</div>` : ''}
     </div>`;
   }
@@ -975,14 +1000,18 @@
       ${step === 0 ? `<div class="calm-intro">${calmHtml()}</div>` : ''}`;
   }
 
+  // The first pick (onboarding), or a change later ("Change my topics" in Discover, Meet and Trends) that keeps everything else.
   function renderTopics() {
+    const again = state.onboarded;
     main.innerHTML = `
-      ${chimoSays('<h2>What are you into?</h2><p>Pick a few. I\'ll learn the rest as we go.</p>')}
+      ${chimoSays(again ? '<h2>Your topics</h2><p>Your suggestions and herds follow them. Saved sessions, ribbons and handshakes stay.</p>'
+        : '<h2>What are you into?</h2><p>Pick a few. I\'ll learn the rest as we go.</p>')}
       <ul role="list" class="topics">${TOPICS.map(([name]) =>
         `<li><button type="button" class="chip" data-topic="${esc(name)}" aria-pressed="${state.topics.includes(name)}">${tickMark()}${esc(name)}</button></li>`).join('')}</ul>
-      <button class="btn primary" data-act="topics-done" ${state.topics.length ? '' : 'disabled'} style="width:100%">Show me sessions</button>
-      <p class="hint">Pick at least one. You can change these later with “Start over”.</p>`;
+      <button class="btn primary" data-act="topics-done" ${state.topics.length ? '' : 'disabled'} style="width:100%">${again ? 'Done' : 'Show me sessions'}</button>
+      <p class="hint">${again ? 'Keep at least one.' : 'Pick at least one. You can change them any time.'}</p>`;
   }
+  const changeTopicsBtn = '<button type="button" class="link" data-act="topics-edit">Change my topics</button>';
 
   // ---------- First CHI? ----------
 
@@ -1066,7 +1095,7 @@
     if (n >= JOURNEY.length) return '';
     const next = JOURNEY.find((j) => !j.done());
     return `<button type="button" class="journey-line" data-view="journey">
-      <span aria-hidden="true">${icon('sailboat')}</span> <span><strong>CHImo's journey ${n}/${JOURNEY.length}</strong> · Next: ${esc(next.task)}</span>
+      <span aria-hidden="true">${icon('sailboat')}</span> <span><strong>CHImo's journey: ${n} of ${JOURNEY.length}</strong> · Next: ${esc(next.task)}</span>
       <span class="journey-bar" aria-hidden="true"><span style="width:${Math.round((100 * n) / JOURNEY.length)}%"></span></span></button>`;
   }
 
@@ -1076,11 +1105,11 @@
     return `<section class="card bingo-card" id="bingo" aria-labelledby="bingo-h">
       <h3 id="bingo-h">CHI Bingo${lines ? ` <span class="bingo-hit">Bingo${lines > 1 ? ` ×${lines}` : ''}!</span>` : ''}</h3>
       <p class="small">Tick the moments as they happen at CHI. The ones with a <span aria-hidden="true">${icon('wand-sparkles')}</span><span class="sr-only">magic wand</span> tick themselves when you do them in the app. A full row, column or diagonal earns a ribbon.</p>
-      <ul role="list" class="bingo-grid" aria-label="Bingo card, 4 by 4">${BINGO.map((b) => {
-        const on = bingoOn(b);
+      <ul role="list" class="bingo-grid" aria-label="Bingo card, 4 by 4">${BINGO.map((b, i) => {
+        const on = bingoOn(b), where = `<span class="sr-only">, row ${Math.floor(i / 4) + 1}, column ${(i % 4) + 1}</span>`; // a list reads as one line
         return b.auto
-          ? `<li class="bingo-sq auto${on ? ' on' : ''}">${tickMark()}<span aria-hidden="true">${icon('wand-sparkles')}</span> ${esc(b.text)}<span class="sr-only">${on ? ': done' : ': not yet, ticks itself'}</span></li>`
-          : `<li><button type="button" class="bingo-sq${on ? ' on' : ''}" data-bingo="${b.id}" aria-pressed="${on}">${tickMark()}${esc(b.text)}</button></li>`;
+          ? `<li class="bingo-sq auto${on ? ' on' : ''}">${tickMark()}<span aria-hidden="true">${icon('wand-sparkles')}</span> ${esc(b.text)}${where}<span class="sr-only">${on ? ': done' : ': not yet, ticks itself'}</span></li>`
+          : `<li><button type="button" class="bingo-sq${on ? ' on' : ''}" data-bingo="${b.id}" aria-pressed="${on}">${tickMark()}${esc(b.text)}${where}</button></li>`;
       }).join('')}</ul>
     </section>`;
   }
@@ -1185,6 +1214,15 @@
   }
 
   // Drag a card sideways: left = "not for me" / myth, right = "interested" / fact. The buttons do the same.
+  // Pinch-zoomed in (the page is bigger than the screen): one finger has to move around the page, so the cards
+  // don't take sideways drags then (html.zoomed lets the browser pan them, see styles.css).
+  const zoomedIn = () => !!window.visualViewport && visualViewport.scale > 1.01;
+  if (window.visualViewport) {
+    const markZoom = () => document.documentElement.classList.toggle('zoomed', zoomedIn());
+    visualViewport.addEventListener('resize', markZoom);
+    markZoom();
+  }
+
   function attachSwipe() {
     const card = main.querySelector(view === 'quiz' ? '.quiz-card:not(.flipped)' : 'article.card');
     if (!card) return;
@@ -1193,6 +1231,7 @@
     card.addEventListener('pointerdown', (e) => {
       if (!e.isPrimary) { reset(); return; } // a second finger means pinch-zoom, not a swipe
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.pointerType !== 'mouse' && zoomedIn()) return; // zoomed in: one finger moves around the page, it doesn't rate
       if (e.target.closest('a, button, summary, details[open]')) return;
       x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId;
     });
@@ -1289,7 +1328,7 @@
         <button class="btn primary" data-act="lucky"><span aria-hidden="true">${icon('clover')}</span> Surprise me, CHImo</button>
       </div>
       <p class="hint kbd-hint">Swipe the card, or keyboard on the card: ${keyIcon('arrow-left', 'Left arrow:')} not for me · ${keyIcon('arrow-right', 'Right arrow:')} interested · Ctrl/${keyIcon('command', 'Command')}+Z undo</p>
-      <p class="small source">Source: ${esc(data.conference.name)} programme, ${groups.length} sessions. Suggestions come from the words in titles and abstracts, matched to your topics and to what you rate.</p>`;
+      <p class="small source">Source: ${esc(data.conference.name)} programme, ${groups.length} sessions. Suggestions come from the words in titles and abstracts, matched to your topics and to what you rate. ${changeTopicsBtn}</p>`;
   }
 
   // The facts of a session as a short list: when, how long, where, how many talks.
@@ -1317,7 +1356,7 @@
   const tag = (type, plain) => {
     const cls = `tag t-${typeCls(type)}`, label = esc(type || 'Session');
     return plain ? `<span class="${cls}">${label}</span>`
-      : `<button type="button" class="${cls} tag-btn" data-act="explain" data-type="${label}" aria-expanded="false" title="What is this?">${label}<span class="sr-only">: what does this mean?</span></button>`;
+      : `<button type="button" class="${cls} tag-btn" data-act="explain" data-type="${label}" aria-expanded="false" title="${label}: what does this mean?">${label}<span class="sr-only">: what does this mean?</span></button>`;
   };
 
   // Show what a session type means right under the line with the tag; tap again to hide it.
@@ -1362,9 +1401,10 @@
     const HOP_COST = 0.05;
     const bySession = sessions.map((s) => cand.filter((x) => x.s === s));
     let best = null;
-    const consider = (list, hops) => {
+    // lost: the part of the first talk after a hop that you miss while walking over.
+    const consider = (list, hops, lost = 0) => {
       // Weighted by time (in 15-minute talk units), so a session with more, shorter talks doesn't win just for that.
-      const total = list.reduce((sum, x) => sum + x.score * (x.end - x.start) / 900000, 0) - hops * HOP_COST;
+      const total = list.reduce((sum, x) => sum + x.score * (x.end - x.start) / 900000, 0) - hops * HOP_COST - lost;
       if (!best || total > best.total) best = { total, list };
     };
     bySession.forEach((a) => consider(a, 0));
@@ -1373,7 +1413,11 @@
       for (const x of b.slice(1)) {
         const head = a.filter((p) => p.end <= x.start + 1000);
         const tail = b.filter((p) => p.start >= x.start - 1000);
-        if (head.length && tail.length) consider(head.concat(tail), 1);
+        if (!head.length || !tail.length) continue;
+        // The walk (same estimate as everywhere: 4 min, 8 to change floor) eats into B's first talk, unless the gap covers it.
+        const gap = tail[0].start - head[head.length - 1].end;
+        const late = Math.min(tail[0].end - tail[0].start, Math.max(0, travelMin({ s: a[0].s }, { s: b[0].s }) * 60000 - gap));
+        consider(head.concat(tail), 1, tail[0].score * late / 900000);
       }
     }
     return best.list;
@@ -1481,8 +1525,9 @@
 
   // Half-day presets end at the programme's own gaps (see partsOf): lunch, then the evening block.
   const halfOf = (t) => { const p = partsOf(t); return t < p.morning ? 'morning' : t < p.afternoon ? 'afternoon' : null; };
+  // half-morning / half-afternoon: the half it was offered for. Pressed later (the page sat open over lunch), it has passed.
   function presetEnd(preset, t) {
-    if (preset === 'half') { const h = halfOf(t); return h ? partsOf(t)[h] : null; }
+    if (preset === 'half-morning' || preset === 'half-afternoon') { const h = halfOf(t); return h && preset === `half-${h}` ? partsOf(t)[h] : null; }
     const n = Number(preset);
     return [15, 30, 60].includes(n) ? t + n * 60000 : null;
   }
@@ -1636,7 +1681,7 @@
     const half = halfOf(t);
     const halfEnd = half && partsOf(t)[half];
     const presets = [['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 hour']];
-    if (half && left.some((x) => x.start < halfEnd)) presets.push(['half', half === 'morning' ? 'Rest of this morning' : 'Rest of the afternoon']);
+    if (half && left.some((x) => x.start < halfEnd)) presets.push([`half-${half}`, half === 'morning' ? 'Rest of this morning' : 'Rest of the afternoon']);
     const p = state.prefs;
     return `${html}<section class="card break-panel" aria-labelledby="fmwb-h">
       <h3 id="fmwb-h">Find my way back</h3>
@@ -1652,7 +1697,7 @@
         </fieldset>
         <h4 id="preset-h">How long?</h4>
         <div class="preset-grid" role="group" aria-labelledby="preset-h">
-          ${presets.map(([v, l]) => `<button type="button" class="btn${v === 'half' ? ' wide' : ''}" data-act="break-start" data-preset="${v}">${l}</button>`).join('')}
+          ${presets.map(([v, l]) => `<button type="button" class="btn${v.startsWith('half') ? ' wide' : ''}" data-act="break-start" data-preset="${v}">${l}</button>`).join('')}
         </div>
       </div>
     </section>`;
@@ -1674,7 +1719,8 @@
       <p class="small" id="demo-why" hidden>CHI 2027 hasn't started yet, so I'm pretending it's this moment in the ${esc(data.conference.name)} programme (conference local time). The demo clock stands still until you move it. During the conference I use the real clock.</p>
       <fieldset id="demo-form" class="prefs"${demoOpen ? '' : ' hidden'}><legend>Set the demo time</legend>
         <label class="field">Day <select id="demo-day">${confDays.map((d) => `<option value="${d}"${d === today ? ' selected' : ''}>${esc(day(zonedMs(d, 12, 0)))}</option>`).join('')}</select></label>
-        <label class="field">Time (conference local time) <input id="demo-time" type="time" value="${w.hour}:${w.minute}" required></label>
+        <label class="field">Time (conference local time) <input id="demo-time" type="time" value="${w.hour}:${w.minute}" required aria-describedby="demo-msg"></label>
+        <p class="small" id="demo-msg" role="status"></p>
         <div class="stop-actions">
           <button type="button" class="btn small-btn primary" data-act="demo-set">Set demo time</button>
           <button type="button" class="btn small-btn" data-act="demo-reset">Back to the default</button>
@@ -1706,7 +1752,8 @@
     </section>`;
   }
 
-  function stopHtml(stop, onBreak) {
+  // miss: 'all' (the whole stop falls in your break), 'part' (you leave or rejoin during it) or '' (not on your break).
+  function stopHtml(stop, miss) {
     const s = stop.s;
     const cls = typeCls(s.type);
     const talks = stop.talks
@@ -1719,11 +1766,11 @@
       : '';
     const remove = [s, ...stop.others].map((o) =>
       `<button class="remove" data-remove="${o.gid}">Remove${stop.others.length ? ` “${esc(o.name)}”` : `<span class="sr-only"> ${esc(o.name)}</span>`}</button>`).join(' ');
-    return `<li class="stop${onBreak ? ' on-break' : ''}">
+    return `<li class="stop${miss ? ' on-break' : ''}">
       <div class="door t-${cls}" aria-hidden="true"><span class="door-room${roomShort(s.room).length > 6 ? ' long' : ''}">${esc(roomShort(s.room))}</span><span class="door-floor">${esc(floorShort(s.floor))}</span></div>
       <div class="stop-body">
         <p class="time">${time(stop.start)}–${time(stop.end)}</p>
-        ${onBreak ? `<p class="missing"><span aria-hidden="true">${icon('pause')}</span> You'll miss this on your break</p>` : ''}
+        ${miss ? `<p class="missing"><span aria-hidden="true">${icon('pause')}</span> You'll miss ${miss === 'part' ? 'part of this' : 'this'} on your break</p>` : ''}
         <p class="where"><span class="sr-only">Room: </span>${roomText(s)}${floorName(s.floor) ? `<span class="small"> · ${esc(floorName(s.floor))}</span>` : ''}</p>
         <p class="what">${tag(s.type)} ${esc(s.name)}</p>
         ${talks}${others}
@@ -1792,7 +1839,8 @@
           const leg = legBetween(list[i - 1], st);
           html += `<li class="leg${leg.move ? ' move' : ''}"><span aria-hidden="true">${icon(leg.move ? 'footprints' : 'pause')}</span> ${leg.html}</li>`;
         }
-        html += stopHtml(st, state.brk && st.end > brkFrom && st.start < brkTo);
+        const onBreak = state.brk && st.end > brkFrom && st.start < brkTo;
+        html += stopHtml(st, !onBreak ? '' : st.start >= brkFrom && st.end <= brkTo ? 'all' : 'part');
         if (rests.has(i)) {
           html += `<li class="leg rest"><span aria-hidden="true">${icon('leaf')}</span> <strong>Time for a rest.</strong> Two hours of talks in a row.
             Skip the next one if you need to: “I need a break” saves its talks for later.</li>`;
@@ -2104,8 +2152,8 @@
     if (i < 0) i = TOPICS.findIndex((t) => t[0] === state.topics[0]);
     return herd(Math.max(0, i));
   }
-  // All your herds: one for every topic you picked. They all meet at every break, each at its own spot,
-  // so you can be part of several and pick one per break. The one you're joining comes first.
+  // All your herds: one for every topic you picked. They all meet at every break, at a few spots (MEET_POINTS,
+  // shared), so you can be part of several and pick one per break. The one you're joining comes first.
   function myHerds() {
     const cur = myHerd();
     const all = state.topics.map((n) => TOPICS.findIndex((t) => t[0] === n)).filter((i) => i >= 0).map(herd);
@@ -2135,13 +2183,13 @@
     for (const st of buildStops(liked).stops) perDay[day(st.start)] = (perDay[day(st.start)] || 0) + 1;
     return [
       ['Learn the ropes', 'Finish a round of Myth or Fact.', state.quizDone, '', 'Culture-savvy', '#4a2f7a', '#f8dc86'],
-      ['Bring CHImo home', 'Take CHImo all the way to Pittsburgh (CHI 101).', journeyDone() === JOURNEY.length, `${journeyDone()}/${JOURNEY.length}`, 'Voyager', '#0b4a6e', '#f8dc86'],
-      ['Pick your trail', 'Save 5 sessions you are curious about.', liked.length >= 5, `${Math.min(liked.length, 5)}/5`, 'Trailblazer', '#b3122b', '#f8dc86'],
+      ['Bring CHImo home', 'Take CHImo all the way to Pittsburgh (CHI 101).', journeyDone() === JOURNEY.length, `${journeyDone()} of ${JOURNEY.length}`, 'Voyager', '#0b4a6e', '#f8dc86'],
+      ['Pick your trail', 'Save 5 sessions you are curious about.', liked.length >= 5, `${Math.min(liked.length, 5)} of 5`, 'Trailblazer', '#b3122b', '#f8dc86'],
       ['Wander off', 'Save one session CHImo surprised you with.', state.luckyLiked >= 1, '', 'Wanderer', '#6b4fb3', '#f8dc86'],
       ['Plan a full day', 'Have at least 3 stops on one day of your plan.', Object.values(perDay).some((n) => n >= 3), '', 'Day planner', '#263f6e', '#f8dc86'],
       ['Join the herd', 'Go to one herd meetup during a break.', state.went.length >= 1, '', 'Herd member', '#186640', '#f8dc86'],
       ['First handshake', 'Swap codes with one person you did not know.', state.met.length >= 1, '', 'First handshake', '#0b5c64', '#f8dc86'],
-      ['Herd of three', 'Shake hands with three people.', state.met.length >= 3, `${Math.min(state.met.length, 3)}/3`, 'Herd of three', '#7a1f3d', '#f8dc86'],
+      ['Herd of three', 'Shake hands with three people.', state.met.length >= 3, `${Math.min(state.met.length, 3)} of 3`, 'Herd of three', '#7a1f3d', '#f8dc86'],
       ['CHI Bingo', 'Complete a row, column or diagonal on your CHI Bingo card.', bingoLines().length > 0, '', 'Bingo!', '#8a2f00', '#f8dc86'],
     ];
   }
@@ -2287,8 +2335,8 @@
     show(state.onboarded ? 'feed' : 'intro');
   }
 
-  // A pasted code that doesn't check out: the message is tied to the field (aria-describedby), marked invalid,
-  // said out loud, and focus goes back to the field to try again.
+  // A field that doesn't check out (a pasted code, the demo time): the message is shown under it and tied to it
+  // (aria-describedby), the field is marked invalid, the message is said out loud, and focus goes back to the field.
   function fieldError(field, msg, text) {
     // Said once, by the message's own status region: emptied first, so the same error tried twice is said again.
     msg.textContent = '';
@@ -2342,6 +2390,7 @@
     let dlg = document.querySelector('#sign-dialog');
     if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'sign-dialog'; dlg.setAttribute('aria-labelledby', 'sign-h'); document.body.appendChild(dlg); }
     dlg.style.background = h.bg; dlg.style.color = h.fg;
+    dlg.style.setProperty('--focus', h.fg); // the focus ring in the herd's text colour, which stands out on every herd colour
     dlg.innerHTML = `<div class="sign">
       <p class="sign-symbol" aria-hidden="true">${h.symbolOn}</p>
       <h2 id="sign-h">${esc(h.name)}</h2>
@@ -2352,13 +2401,19 @@
     </div>`;
     if (dlg.showModal) {
       dlg.showModal();
-      // Back to the button that showed the sign (Safari wouldn't, as a tap doesn't focus it).
-      if (from) dlg.addEventListener('close', () => { if (from.isConnected) from.focus(); }, { once: true });
+      // Back to the button that showed the sign (Safari wouldn't, as a tap doesn't focus it), or to the same button
+      // on the page drawn again behind the sign (another tab saved meanwhile).
+      if (from) {
+        const fromKey = keyOf(from);
+        dlg.addEventListener('close', () => { const back = from.isConnected ? from : findKey(fromKey); if (back) back.focus(); }, { once: true });
+      }
     }
     if (!state.seen.sign) {
       state.seen.sign = true; save();
       // A journey step: say so once the sign is put down, not behind it (the page under an open dialog is inert).
-      if (dlg.open) dlg.addEventListener('close', checkJourney, { once: true }); else checkJourney();
+      // The last step also earns the Voyager ribbon, which shows then too.
+      const stepDone = () => { checkJourney(); checkRibbons(); };
+      if (dlg.open) dlg.addEventListener('close', stepDone, { once: true }); else stepDone();
     }
   }
 
@@ -2414,11 +2469,11 @@
       `${fresh.length > 1 ? 'New ribbons' : 'New ribbon'}: ${fresh.map((x) => x[4]).join(', ')}`);
   }
 
-  // The little card in the corner. Tapping it opens `view`.
+  // The little card in the corner. Tapping it opens `view`; a message with no page of its own (no view) just closes.
   function showToast(html, view, spoken) {
     let toast = document.querySelector('#toast');
     if (!toast) { toast = document.createElement('button'); toast.id = 'toast'; toast.type = 'button'; document.body.appendChild(toast); }
-    toast.dataset.view = view;
+    if (view) toast.dataset.view = view; else delete toast.dataset.view;
     toast.innerHTML = html;
     toast.hidden = false;
     clearTimeout(showToast.timer);
@@ -2430,6 +2485,18 @@
     };
     showToast.timer = setTimeout(hide, 4500);
     announce(spoken);
+  }
+  // A short message on screen (as a toast) that screen readers hear too, for when nothing else on the page changes.
+  // A tap only closes it: the page stays as it is (no redraw, no jump to the top).
+  const flash = (text) => showToast(`<span>${esc(text)}</span>`, null, text);
+
+  // Storage blocked (some privacy settings) or full: nothing is kept once the page closes. Said once, on screen
+  // (in place of "Your choices stay on this device." in the footer, and as a toast) and to screen readers.
+  function cantSave() {
+    const msg = 'This browser won\'t let me save, so your choices are gone when you close the page.';
+    const note = document.getElementById('privacy-note');
+    if (note) { note.textContent = msg; note.classList.add('warn-note'); }
+    showToast(`<span class="toast-label">Can't save here</span><span>${msg}</span>`, null, msg); // no page to open (at start-up `view` is still 'intro')
   }
 
   // CHImo's journey: when a new step is done, say where he sailed to (once).
@@ -2538,7 +2605,7 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       announce('Postcard saved as my-chi-postcard.png');
-    } catch (e) { announce('Sorry, I could not make the image on this device.'); }
+    } catch (e) { flash('Sorry, I could not make the image on this device.'); }
     busy(btn, false);
   }
 
@@ -2626,8 +2693,8 @@
         <div class="herd-badge" style="background:${h.bg};color:${h.fg}"><span class="herd-symbol" aria-hidden="true">${h.symbolOn}</span><span id="herd-h">${esc(h.name)}</span></div>
         ${next ? `<p class="next-meet"><span class="kicker">${next.at <= t ? 'Meeting now' : 'Next meetup'}</span>
             <strong>${next.at <= t ? `until ${time(next.until)}` : esc(relTime(next.at, t))}</strong> · ${esc(h.point)}</p>
-          <button class="chip" data-going="${next.key}" aria-pressed="${state.going.includes(next.key)}">${tickMark()}I'll be there<span class="sr-only">: next meetup, ${time(next.at)}</span></button>
-          <button class="chip" data-went="${next.key}" aria-pressed="${state.went.includes(next.key)}">${tickMark()}I went<span class="sr-only">: next meetup, ${time(next.at)}</span></button>
+          <button class="chip" data-going="${next.key}" aria-pressed="${state.going.includes(next.key)}">${tickMark()}I'll be there<span class="sr-only">: next meetup, ${esc(day(next.at))}, ${time(next.at)}</span></button>
+          <button class="chip" data-went="${next.key}" aria-pressed="${state.went.includes(next.key)}">${tickMark()}I went<span class="sr-only">: next meetup, ${esc(day(next.at))}, ${time(next.at)}</span></button>
           ${others.length ? `<div class="other-herds">
             <p class="kicker" id="oh-h">Your other herds meet at the same time</p>
             <ul role="list" aria-labelledby="oh-h">${others.map((x) => `<li>
@@ -2687,8 +2754,9 @@
         <summary>${caret()}How herds work</summary>
         <p>A herd is a handful of people into the same thing, meeting at the same spot every break. No sign-up. Just turn up.
           You're in one herd for every topic you picked${hs.length > 1 ? ` (${hs.length} for you)` : ''}. They all meet at every break,
-          each at its own spot, so pick the one you feel like that day: the sign, your code and Plan B follow the herd you're joining.</p>
+          at a few spots around the venue (some side by side), so pick the one you feel like that day: the sign, your code and Plan B follow the herd you're joining.</p>
         <p>Your herd sign fills the screen with your herd's colour and symbol so the others can spot you.</p>
+        <p>${changeTopicsBtn}</p>
       </details>`;
   }
 
@@ -2744,7 +2812,7 @@
 
   function nextIce() {
     iceAt = (iceAt + 1) % iceDeck.length;
-    if (!state.seen.ice) { state.seen.ice = true; save(); checkJourney(); }
+    if (!state.seen.ice) { state.seen.ice = true; save(); checkJourney(); checkRibbons(); } // the last journey step also earns Voyager
     const box = main.querySelector('.ice');
     if (!box) return;
     box.querySelector('#ice-q').textContent = iceDeck[iceAt];
@@ -2958,12 +3026,12 @@
       ${chimoSays(`<h2>Topic time machine</h2><p>I didn't only get lost on the way to Barcelona. I got lost in time. Here's how your interests travelled through four CHIs: ${route}.</p>`)}
       <section aria-labelledby="tm-topics">
         <h3 id="tm-topics" class="day">Your topics</h3>
-        <p class="small">Share of all CHI contributions that mention each topic, per year. The latest year is highlighted.</p>
-        ${topicCards || '<p>Pick some topics with “Start over” and I\'ll trace them.</p>'}
+        <p class="small">Share of all CHI contributions that mention each topic, per year. The latest year is highlighted. ${changeTopicsBtn}</p>
+        ${topicCards || '<p>I have no trend data for your topics yet.</p>'}
       </section>
       <details class="card fold" id="tm-words-box">
         <summary id="tm-words">${caret()}Your words, year by year</summary>
-        ${wordRows ? `<p class="small">The words I've picked up from what you liked.</p><ul role="list" class="tm-words">${wordRows}</ul>`
+        ${wordRows ? `<p class="small">The words I've picked up from your topics and what you liked.</p><ul role="list" class="tm-words">${wordRows}</ul>`
           : '<p class="small">Rate a few sessions in Discover and I\'ll trace your words too.</p>'}
       </details>
       <section aria-labelledby="tm-rising">
@@ -2986,7 +3054,7 @@
 
   function timePick(term) {
     const g = sessionFor(term);
-    if (!g) { announce(`I couldn't find a session on ${term} that you haven't seen yet.`); return; }
+    if (!g) { flash(`I couldn't find a session on ${term} that you haven't seen yet.`); return; }
     current = { id: g.id, lucky: false };
     said = `Straight from the future: here's one on <strong>${esc(term)}</strong>.`;
     show('feed');
@@ -3036,7 +3104,7 @@
 
   function startBreak(preset) {
     const t = now(), until = presetEnd(preset, t);
-    if (!until || until <= t) { announce('That option has passed. Pick another one.'); show('plan', { focus: '#fmwb-h' }); return; }
+    if (!until || until <= t) { flash('That option has passed. Pick another one.'); show('plan', { focus: '#fmwb-h' }); return; }
     state.brk = { v: 1, from: t, until, preset: String(preset) };
     save();
     breakOpen = false;
@@ -3079,6 +3147,40 @@
     return '';
   }
 
+  // Another tab saved (a handshake link often opens a new tab): take what it saved instead of writing over it with
+  // this tab's older copy at the next save, and draw this page again in place: same focus, same typed text, same open folds.
+  function syncFromStorage() {
+    let s, next;
+    try { s = localStorage.getItem(KEY); } catch (e) { return; }
+    if (s === stored) return;
+    try { next = Object.assign(blank(), JSON.parse(s || '{}')); } catch (e) { return; } // unreadable: keep this tab's copy
+    stored = s;
+    const wasIn = state.onboarded && IN_APP.includes(view);
+    state = next;
+    if (!data || !win) return; // still starting up: start-up runs migrate() on it
+    migrate(); applyCalm(); applyNavCollapsed(); buildProfile();
+    if (!state.onboarded && wasIn) { // "Start over" in the other tab: the same reset here
+      for (const d of document.querySelectorAll('dialog[open]')) d.close();
+      step = 0; current = null; lastRate = null; quiz = null; notice = null; pendingHi = null; breakOpen = false; demoOpen = false;
+      const toast = $('#toast'); if (toast) toast.hidden = true;
+      show('intro');
+      return;
+    }
+    if (view === 'hi') return; // a handshake page can't be drawn twice (its link is used up): the next page shows the new data
+    const key = focusKey(document.activeElement);
+    // Only what someone typed or changed (a field showing the clock as drawn is drawn again with the new data).
+    const typed = [...main.querySelectorAll('textarea[id]:not([readonly]), input[type="time"][id]')].filter((x) => x.value !== x.defaultValue).map((x) => [x.id, x.value]);
+    const open = [...main.querySelectorAll('details')].map((d) => d.open);
+    show(view, { keepFocus: true });
+    for (const [id, v] of typed) { const x = document.getElementById(id); if (x) x.value = v; }
+    const folds = main.querySelectorAll('details');
+    if (folds.length === open.length) folds.forEach((d, i) => { d.open = open[i]; });
+    const el = findKey(key, main); // inside a fold that was closed while drawing: focus it now that it's open again
+    if (el && document.activeElement !== el) el.focus({ preventScroll: true });
+  }
+  window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) syncFromStorage(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) syncFromStorage(); }); // back to a page kept in memory
+
   function tick() {
     if (!data || !win || !state.onboarded) return;
     const msg = checkBreak();
@@ -3091,7 +3193,9 @@
     if (IN_APP.includes(view)) renderSidebar();
   }
 
-  function setCatch(cids, on) {
+  // emptied: "Remove" in Catch-up reading (the talk was read), which may leave "All read". Unticking "Catch up later"
+  // on a break isn't reading it, so an emptied list then simply goes away.
+  function setCatch(cids, on, emptied = false) {
     for (const cid of cids) {
       const i = state.catchUp.indexOf(cid);
       if (on && i < 0) state.catchUp.push(cid);
@@ -3100,7 +3204,7 @@
     }
     save();
     const box = $('#catchup');
-    if (box) box.outerHTML = catchUpHtml(!on);
+    if (box) box.outerHTML = catchUpHtml(emptied);
   }
 
   function setDemoTime(ms, msg) {
@@ -3121,8 +3225,20 @@
   document.addEventListener('click', (e) => {
     const t = e.target.closest('button');
     if (!t) return;
+    // A dialog's own close button (in a form method="dialog"): closed here, so no browser's form rules (such as the
+    // CSP's form-action 'none') can ever keep someone stuck behind a full-screen sign or map.
+    if (t.type === 'submit' && t.closest('form[method="dialog"]')) {
+      e.preventDefault();
+      const d = t.closest('dialog');
+      if (d && d.open) d.close();
+      return;
+    }
     if (t.getAttribute('aria-disabled') === 'true') return; // busy, or already done (see busy())
-    if (t.id === 'toast') { clearTimeout(showToast.timer); t.hidden = true; } // it did its job: opens its page below
+    if (t.id === 'toast') { // it did its job: opens its page below, or (a message with no page) just closes
+      const had = document.activeElement === t;
+      clearTimeout(showToast.timer); t.hidden = true;
+      if (!t.dataset.view) { if (had) main.focus({ preventScroll: true }); return; } // as with Escape: focus not lost
+    }
     if (t.dataset.view) return show(t.dataset.view);
     if (t.id === 'nav-collapse') { state.navCollapsed = !state.navCollapsed; save(); applyNavCollapsed(); return; }
     if (t.dataset.herd) {
@@ -3160,18 +3276,30 @@
       return;
     }
     if (t.dataset.topic) {
-      const name = t.dataset.topic;
-      state.topics = state.topics.includes(name) ? state.topics.filter((x) => x !== name) : [...state.topics, name];
+      const name = t.dataset.topic, on = state.topics.includes(name);
+      // Changing them later, one has to stay: herds, suggestions and Trends all start from your topics.
+      if (on && state.onboarded && state.topics.length === 1) return flash('Keep at least one topic.');
+      state.topics = on ? state.topics.filter((x) => x !== name) : [...state.topics, name];
       t.setAttribute('aria-pressed', state.topics.includes(name));
       main.querySelector('[data-act="topics-done"]').disabled = !state.topics.length;
+      if (state.onboarded) {
+        if (state.herd && !state.topics.includes(state.herd)) state.herd = ''; // left the herd you were joining: your first topic's herd
+        buildProfile(); current = null; // the next Discover card follows the new topics
+        renderSidebar(); // its herds too
+      }
       return save();
     }
     if (t.dataset.map) return showMap(Number(t.dataset.map), t.dataset.room, t);
     if (t.dataset.remove) {
       const id = Number(t.dataset.remove);
+      // The button is gone after this: focus moves to the next "Remove" (or the one before), so you can go on from there.
+      const all = [...main.querySelectorAll('[data-remove]')], at = all.indexOf(t), other = (b) => Number(b.dataset.remove) !== id;
+      const near = all.slice(at + 1).find(other) || all.slice(0, Math.max(0, at)).reverse().find(other);
+      const nearKey = near ? keyOf(near, main) : null;
       state.liked = state.liked.filter((x) => x !== id);
       save(); buildProfile();
-      show('plan', { keepFocus: true }); // the button is gone: focus goes to a heading on the plan, not the top of the page
+      t.focus({ preventScroll: true }); // Safari doesn't focus a tapped button, and keepFocus starts from the focused control
+      show('plan', { keepFocus: true, focusFallback: nearKey });
       return announce(`Removed from your plan: ${byId.has(id) ? byId.get(id).name : 'session'}`);
     }
     if (t.id === 'reset') {
@@ -3190,6 +3318,7 @@
       return show('intro');
     }
     switch (t.dataset.act) {
+      case 'reload': location.reload(); break; // "Try again" after the programme didn't load
       case 'next-story': if (step < STORY.length - 1) { step++; show('intro'); } else show('first'); break;
       case 'skip-story': show('first'); break;
       case 'first-yes': state.firstTimer = true; save(); startQuiz('onboarding'); break;
@@ -3245,7 +3374,13 @@
         $('#demo-why').hidden = !open;
         break;
       }
-      case 'topics-done': state.onboarded = true; save(); buildProfile(); current = null; show(pendingHi ? 'hi' : 'feed'); break;
+      case 'topics-done': { // first pick: on to Discover; a change: back to the page it was made from
+        const back = state.onboarded && IN_APP.includes(topicsBack) ? topicsBack : 'feed';
+        state.onboarded = true; save(); buildProfile(); current = null; topicsBack = null;
+        show(pendingHi ? 'hi' : back);
+        break;
+      }
+      case 'topics-edit': show('topics'); break; // show() notes where you came from
       case 'sign': showSign(t); break;
       case 'copy-link': copyLink(t); break;
       case 'copy-their-link': {
@@ -3273,7 +3408,7 @@
       case 'undo-rate': undoRate(); break;
       case 'lucky': {
         const pick = pickLucky();
-        if (pick) { current = pick; show('feed'); } else announce('That\'s the last one I have. Rate this one, and I\'ll go looking for more.');
+        if (pick) { current = pick; show('feed'); } else flash('That\'s the last one I have. Rate this one, and I\'ll go looking for more.');
         break;
       }
       case 'break-open': {
@@ -3301,7 +3436,7 @@
       }
       case 'catch-remove': {
         const cid = Number(t.dataset.cid);
-        setCatch([cid], false);
+        setCatch([cid], false, true);
         announce(`Removed from Catch-up reading: ${data.contents[cid].t}`);
         const h = $('#catchup-h') || main.querySelector('h2');
         if (h) { h.tabIndex = -1; h.focus(); }
@@ -3317,7 +3452,7 @@
       case 'demo-set': {
         const m = /^(\d{1,2}):(\d{2})/.exec($('#demo-time').value), d = $('#demo-day').value;
         const ms = m && confDays.includes(d) && +m[1] < 24 && +m[2] < 60 ? zonedMs(d, +m[1], +m[2]) : NaN;
-        if (!(ms >= win.start && ms <= win.end)) { announce('Pick a day and a time first.'); $('#demo-time').focus(); break; }
+        if (!(ms >= win.start && ms <= win.end)) { fieldError($('#demo-time'), $('#demo-msg'), 'Pick a time first.'); break; }
         setDemoTime(ms, 'Demo time set to');
         break;
       }
@@ -3380,8 +3515,10 @@
     checkBreak(); notice = null; // a break that ran out while the page was closed ends quietly
     show(!state.onboarded ? 'intro' : pendingHi ? 'hi' : 'feed');
     setInterval(tick, 30000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncFromStorage(); tick(); } });
   }).catch((err) => {
-    main.innerHTML = `<h1 class="sr-only">CHImo</h1>` + chimoSays(`<h2>I'm lost again.</h2><p>${esc(err.message)}</p>`);
+    main.innerHTML = `<h1 class="sr-only">CHImo</h1>` + chimoSays(`<h2 id="lost-h" tabindex="-1">I'm lost again.</h2><p>${esc(err.message)}</p>`)
+      + '<button type="button" class="btn primary block" data-act="reload">Try again</button>';
+    $('#lost-h').focus(); // screen readers hear what went wrong, then find "Try again" right after it
   });
 })();
