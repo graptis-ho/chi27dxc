@@ -111,6 +111,10 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
   - **Icebreakers**: after a handshake, a deck of questions built from what you share (same sessions, same topics,
     both first-timers), then general openers. "Standing alone?" deals openers before you've met anyone.
   - Handshake codes are `v2~uid~herd~topics~likes~flags` (flags: `f` first CHI, `l` listen, `r` recharging).
+  - **Scan and be scanned back**: right after you scan someone, CHImo shows your own code with "Your turn: let them scan
+    you back". That code ends with their id (`v2~…~flags~<their uid>`), so when they scan it their phone says
+    "Handshake complete" and marks you "Both ways" in their donkey herd. Two scans, no server: each phone only ever reads
+    the other's code. The first phone can't know the second scan happened; the two people see it happen.
     `v1` links still work. On iPhone a scanned code opens in Safari, which offers "Copy this link for the app"; paste it in the app's Meet → "Got someone's link instead?".
 - **Badge**: a CHI-style badge with a ribbon for every mission you complete.
 - **Calm mode** (first story screen and Badge): pauses all of CHImo's animations, for anyone who finds movement distracting,

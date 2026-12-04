@@ -154,7 +154,7 @@
   const cleanMet = (list) => (Array.isArray(list) ? list : [])
     .filter((x, i, a) => x && typeof x.id === 'string' && /^[a-z0-9]{4,10}$/.test(x.id) && Number.isInteger(x.herd)
       && x.herd >= 0 && x.herd < TOPICS.length && a.findIndex((y) => y && y.id === x.id) === i)
-    .map((x) => ({ id: x.id, herd: x.herd, at: Number.isFinite(x.at) ? x.at : Date.now(), ...(x.f === true ? { f: true } : {}) }));
+    .map((x) => ({ id: x.id, herd: x.herd, at: Number.isFinite(x.at) ? x.at : Date.now(), ...(x.f === true ? { f: true } : {}), ...(x.both === true ? { both: true } : {}) }));
 
   // Saved data from older versions (or hand-edited) may lack or mangle the newer fields.
   function migrate() {
@@ -2255,26 +2255,29 @@
     ];
   }
 
-  function myCode() {
+  function myCode(replyTo) {
     if (!state.uid) { state.uid = Math.random().toString(36).slice(2, 8).padEnd(6, '0'); save(); }
     const topics = state.topics.map((n) => TOPICS.findIndex((t) => t[0] === n)).filter((i) => i >= 0).map((i) => i.toString(36)).join('');
     const likes = state.liked.slice(-30).map((id) => id.toString(36)).join('.');
     // v2 adds flags: f = first CHI, l = happy to listen, r = recharging. Still no name and no contact details.
     const flags = `${state.firstTimer ? 'f' : ''}${SOCIAL[state.social].code}`;
-    return `v2~${state.uid}~${myHerd().i}~${topics}~${likes}~${flags}`;
+    // A reply (shown right after you scanned someone) ends with their id, so their phone knows it's mutual.
+    const reply = /^[a-z0-9]{4,10}$/.test(replyTo || '') ? `~${replyTo}` : '';
+    return `v2~${state.uid}~${myHerd().i}~${topics}~${likes}~${flags}${reply}`;
   }
-  const myLink = () => `${location.origin}${location.pathname}#hi=${myCode()}`;
+  const myLink = (replyTo) => `${location.origin}${location.pathname}#hi=${myCode(replyTo)}`;
 
   // From the page address (a scanned code), or from a pasted link (Meet → "Paste it").
   function readHi(text) {
     const src = text === undefined ? location.hash : String(text).trim();
     // v1 links (before flags) still work.
-    const m = /[#&]hi=(v1~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*|v2~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*~[flr]{0,3})(?=[\s.,;:!?)\]>"'”’»]|$)/.exec(src); // a pasted link may have more text, a full stop or a closing quote after it
+    const m = /[#&]hi=(v1~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*|v2~[a-z0-9]{4,10}~\d{1,2}~[0-9a-z]*~[0-9a-z.]*~[flr]{0,3}(?:~[a-z0-9]{4,10})?)(?=[\s.,;:!?)\]>"'”’»]|$)/.exec(src); // a pasted link may have more text, a full stop or a closing quote after it
     if (!m) return null;
-    const [ver, uid, h, topics, likes, flags = ''] = m[1].split('~');
+    const [ver, uid, h, topics, likes, flags = '', reply = ''] = m[1].split('~');
     const old = ver === 'v1'; // a v1 code says nothing about first CHI or mood: null = unknown
     return {
       code: m[1], // the checked code itself, to hand on to the Home Screen app (renderHi)
+      reply, // set when this is their answer to a scan of your code: the handshake went both ways
       uid, herd: Number(h) < TOPICS.length ? Number(h) : 0, // same fallback as herd()
       firstTimer: old ? null : flags.includes('f'),
       social: old ? null : flags.includes('r') ? 'recharge' : flags.includes('l') ? 'listen' : 'open',
@@ -2438,8 +2441,9 @@
   }
 
   function copyLink(btn) {
-    const link = myLink();
-    const done = () => { btn.textContent = 'Link copied'; announce('Handshake link copied'); setTimeout(() => { btn.textContent = 'Copy my handshake link'; }, 2500); };
+    const link = myLink(btn && btn.dataset.reply);
+    const label = btn.textContent;
+    const done = () => { btn.textContent = 'Link copied'; announce('Handshake link copied'); setTimeout(() => { btn.textContent = label; }, 2500); };
     const touch = navigator.maxTouchPoints > 0;
     const copy = () => {
       if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, () => prompt('Copy this link:', link));
@@ -2829,7 +2833,7 @@
   function donkeyLi(m) {
     const v = donkeyFor(m.id, m.herd);
     return `<li class="donkey-card">${donkeySvg(v)}<span class="donkey-name">${esc(v.name)}</span>
-      <span class="small">${esc(v.herd.name)}</span><span class="sr-only">, a plush donkey with ${ACC_NAMES[v.accessory]}</span></li>`;
+      <span class="small">${esc(v.herd.name)}</span>${m.both ? '<span class="small both-ways">Both ways</span>' : ''}<span class="sr-only">, a plush donkey with ${ACC_NAMES[v.accessory]}${m.both ? ', you scanned each other' : ''}</span></li>`;
   }
 
   // ---------- Icebreakers ----------
@@ -2902,8 +2906,13 @@
       return;
     }
     const isNew = !state.met.some((m) => m.id === hi.uid);
-    if (isNew) { state.met.push({ id: hi.uid, herd: hi.herd, at: Date.now(), ...(hi.firstTimer ? { f: true } : {}) }); save(); }
-    if (isNew) announce(`${donkeyFor(hi.uid, hi.herd).name} the donkey joined your herd.`);
+    // Their code is a reply to yours: they scanned you first, you just scanned them back. Both phones now have both.
+    const complete = !!state.uid && hi.reply === state.uid;
+    if (isNew) state.met.push({ id: hi.uid, herd: hi.herd, at: Date.now(), ...(hi.firstTimer ? { f: true } : {}) });
+    if (complete) state.met.find((m) => m.id === hi.uid).both = true;
+    if (isNew || complete) save();
+    if (complete) announce(`Handshake complete. You're in each other's herds.`);
+    else if (isNew) announce(`${donkeyFor(hi.uid, hi.herd).name} the donkey joined your herd. Now let them scan your code back.`);
     if (isNew) checkRibbons(); // show() checked before this handshake was added: a "First handshake" ribbon shows now, not on the next page
     const them = herd(hi.herd);
     const sharedTopics = hi.topics.map((i) => TOPICS[i][0]).filter((n) => state.topics.includes(n));
@@ -2917,7 +2926,15 @@
       recharge: 'They\'re recharging: keep it short and sweet. A wave and one question is plenty.' }[hi.social];
 
     main.innerHTML = `
-      ${chimoSays(`<h2>${isNew ? `${esc(v.name)} joined your herd!` : 'You two again.'}</h2><p>${isNew ? `That's handshake number ${state.met.length}.` : `${esc(v.name)} is already in your herd, but always nice.`}</p>`, false, isNew ? 'party' : 'happy')}
+      ${complete
+        ? chimoSays(`<h2>Handshake complete!</h2><p>You scanned each other, so you're in each other's herds. ${isNew ? `That's handshake number ${state.met.length}.` : ''}</p>`, false, 'party')
+        : chimoSays(`<h2>${isNew ? `${esc(v.name)} joined your herd!` : 'You two again.'}</h2><p>${isNew ? `That's handshake number ${state.met.length}. ` : ''}Now let them scan you back.</p>`, false, isNew ? 'party' : 'happy')}
+      ${complete ? '' : `<section class="card reply-card" aria-labelledby="reply-h">
+        <h3 id="reply-h">Your turn: let them scan you back</h3>
+        <p>Hold up your phone. When they scan this, you join their herd too, and their phone says “Handshake complete”.</p>
+        ${qrSvg(myLink(hi.uid)) ? `<div class="qr-box">${qrSvg(myLink(hi.uid))}</div>` : ''}
+        <button class="btn" data-act="copy-link" data-reply="${esc(hi.uid)}" style="width:100%">Copy my reply link</button>
+      </section>`}
       <section class="card">
         <div class="donkey-join${isNew ? ' new' : ''}">${donkeySvg(v)}
           <p><strong>${esc(v.name)}</strong><br><span class="small">A plush donkey with ${ACC_NAMES[v.accessory]}, from the ${esc(them.name)}</span></p></div>
@@ -2937,7 +2954,7 @@
       ${tip ? `<section class="card lucky"><h3>From their trail</h3>
         <p class="meta">${tag(tip.type)}${whenWhere(tip)}</p><p><strong>${esc(tip.name)}</strong></p>
         <button class="btn yes" data-act="take" data-id="${tip.id}" style="width:100%"><span aria-hidden="true">${icon('heart')}</span> Add to my plan</button></section>` : ''}
-      <div class="row"><button class="btn primary" data-view="meet">Now show them my code</button></div>
+      <div class="row"><button class="btn primary" data-view="meet">Back to Meet</button></div>
       ${IS_IOS && !IN_HOME_APP ? `<section class="card move-card" aria-labelledby="app-hi-h">
         <h3 id="app-hi-h">Using CHImo from your Home Screen?</h3>
         <p class="small">The camera opened this in Safari, which keeps its own herd. Copy the link, open the CHImo app, and paste it in

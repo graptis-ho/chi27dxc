@@ -1220,3 +1220,8 @@ main > .row + .card { margin-top: 16px; } /* e.g. the handshake page's "Copy thi
 .move-code::placeholder, input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 /* The herd name is now a heading (so screen-reader users can jump to it); it keeps the badge's look. */
 .herd-badge .herd-name { margin: 0; font: inherit; color: inherit; }
+
+/* ---------- Mutual handshake: the code to scan back, right after a scan ---------- */
+.reply-card { border-color: var(--gold); box-shadow: 0 4px 0 var(--gold); }
+.reply-card .qr-box { max-width: 300px; }
+.both-ways { display: block; font-weight: 700; }
