@@ -944,6 +944,9 @@ main article.card, .quiz-card { touch-action: pan-y pinch-zoom; }
 .explain p { margin: 0; }
 .explain-face { flex: 0 0 34px; }
 .explain-face svg { width: 34px; height: auto; display: block; }
+/* In a My plan stop the room door already takes a column: on a phone CHImo's face (decoration) is left out, so the
+   explanation and "In plain words" keep enough width to read instead of a column of one or two words. */
+@media (max-width: 30em) { .stop .explain-face { display: none; } }
 .glossary { margin: 8px 0 0; }
 .glossary > div { padding: 10px 0; border-top: 1px solid var(--line); }
 .glossary dt { margin-bottom: 4px; }

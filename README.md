@@ -40,6 +40,7 @@ your herd and topics, the sessions you saved, today's mood and whether it's your
 - Herd meetup spots are invented (a few spots around the venue, some shared by several herds); at a real CHI they would
   come from the organisers.
 - Handshakes are real, but there are no other users yet: try it with two phones or two browsers.
+- The "In plain words" notes are AI-written from the abstracts (see [AI tools used](#ai-tools-used)), so they may miss nuance.
 
 ## What works today
 
@@ -219,10 +220,11 @@ Only public titles and abstracts are sent. It runs on a team member's computer, 
 for the whole programme. It resumes where it stopped, so run it again after an error or a new programme.
 
 Once: `npm install --save-dev @anthropic-ai/sdk zod` (only for this script; the app needs no packages).
-The key goes in the terminal, never in a file or in git (PowerShell shown; some keys go in `ANTHROPIC_AUTH_TOKEN`):
+The key goes in the terminal, never in a file or in git (some keys go in `ANTHROPIC_AUTH_TOKEN`):
 
 ```
-$env:ANTHROPIC_API_KEY = "…"
+$env:ANTHROPIC_API_KEY = "…"           # Windows PowerShell
+export ANTHROPIC_API_KEY="…"           # macOS / Linux
 node scripts/build_llm.mjs --dry       # what would be sent and what it costs, no API call
 node scripts/build_llm.mjs --limit 5   # try 5 sessions, read them in data/llm.json
 node scripts/build_llm.mjs             # everything (and the glossary)
@@ -287,6 +289,14 @@ node scripts/serve.js
 Make changes on a branch (or a fork) and open a pull request, so someone else can look before it goes live.
 Before you open it, check the page at 320px wide and with a keyboard, and run `node scripts/check_contrast.js`.
 Small text fixes can also be made directly on github.com with the pencil icon on any file.
+
+## AI tools used
+
+- **Claude Haiku 5.5** (Anthropic) wrote the "In plain words" notes, the questions, the openers and the glossary in
+  `data/llm.json`, once and outside the app, from the programme's public titles and abstracts (`scripts/build_llm.mjs`).
+  The app labels them as AI-written.
+- **Claude Code** (Anthropic) helped the team write and review the code.
+- The app itself makes no AI requests: nothing a visitor does is sent to an AI service.
 
 ## Credits and licences
 
