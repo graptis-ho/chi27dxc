@@ -1,6 +1,6 @@
-# Accessibility and inclusion in CHImo
+# Accessibility and inclusion in YinzCHI
 
-What CHImo does for accessibility and inclusion, what we checked, and what is still to check.
+What YinzCHI does for accessibility and inclusion, what we checked, and what is still to check.
 Contributors: update it in the same change as any feature it describes.
 
 ## Implemented
@@ -173,6 +173,17 @@ Contributors: update it in the same change as any feature it describes.
 - **Transparent suggestions**: "Why this?" names the matching words, and Trends explains how its numbers are made, so nothing feels like a black box.
 
 
+### Handshake and herd (5 December 2026)
+- **Scan and be scanned back**: right after a scan, the page shows your own code under a heading ("Your turn: let them scan
+  you back"); the QR code has a name, and "Copy my reply link" does the same without a camera. The other phone says
+  "Handshake complete" on screen and through the live region.
+- **Each donkey in your herd is a button** ("Strip, AI & LLMs herd, a plush donkey with a flower. Show what you share").
+  It opens a native modal dialog named by the donkey's name, which closes with Escape or "Close" and gives focus back to the donkey.
+  "Both ways" is written in text, not shown only as a mark.
+- **Logo**: "Yinz!CHI" is hidden from screen readers, which hear the name "YinzCHI" instead of an exclamation mark.
+  The "!" is a deeper gold in light mode (4.1:1) and the CHI 2027 gold in dark mode, and the system text colour in forced colours.
+  "Yinz is Pittsburgh for “you all”" is written at the bottom of every page.
+
 ### Review fixes (4 December 2026)
 - Short messages that have no page of their own ("Keep at least one topic", "That option has passed") stay on screen for
   at least 8 seconds, longer for longer text, because keyboard and magnifier users can't reach the pop-up to keep it open (WCAG 2.2.1).
@@ -193,3 +204,6 @@ Contributors: update it in the same change as any feature it describes.
 - Full pass with VoiceOver (iOS) and TalkBack (Android) on real phones. The iOS Simulator has no VoiceOver, so this needs a real phone.
 - Windows High Contrast on a real Windows machine (the forced-colours styles were written from the spec, not seen).
 - Safari on a Mac, and an app added with Safari's "Add to Dock".
+- The scan-back handshake on two real phones (so far tested in two browsers with separate storage).
+- Testing with disabled attendees: everything above was checked by the team and by tools, not yet with the people it is for.
+- Other languages: the interface is in English only. The "In plain words" notes help non-native speakers, but a translated interface is planned, not built.

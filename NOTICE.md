@@ -1,6 +1,6 @@
 # What each licence covers
 
-The [MIT licence](LICENSE) covers the **code** written for CHImo: `index.html`, `app.js`, `styles.css`, `sw.js`,
+The [MIT licence](LICENSE) covers the **code** written for YinzCHI: `index.html`, `app.js`, `styles.css`, `sw.js`,
 `manifest.webmanifest`, `scripts/` and `tools/`.
 Everything else keeps its own licence:
 

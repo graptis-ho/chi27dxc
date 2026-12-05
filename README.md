@@ -30,6 +30,10 @@ No account and no server: the app is a set of static files. Everything you choos
 on your device. The page only talks to its own site (enforced by a Content Security Policy), so no analytics,
 fonts or images come from anywhere else. A handshake code (QR or link) holds only what it says on screen: a random id,
 your herd and topics, the sessions you saved, today's mood and whether it's your first CHI. No name or contact details.
+It goes straight to the person who scans it, inside the link, never through a server; their phone keeps it so that
+tapping your donkey later shows what you share. Everything stays until "Start over" or until the site's data is cleared
+in the browser. The site is hosted on GitHub Pages, so GitHub keeps ordinary web-server logs (such as IP addresses)
+under its own privacy statement; the team has no access to them.
 
 ## What's simulated
 
@@ -323,6 +327,9 @@ Small text fixes can also be made directly on github.com with the pencil icon on
   licensed under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`). Self-hosted, so no visitor data goes to a font service.
 - QR codes are drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT), vendored in `vendor/qrcode.js` (licence in `vendor/LICENSE-qrcode.txt`).
 - Icons from [Phosphor Icons](https://phosphoricons.com) v2.1.1 (MIT licence), vendored in `icons.js` and `index.html` (licence in `vendor/LICENSE-phosphor.txt`). Self-hosted, no icon CDN.
+- Build-time tools, never used by visitors: [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) and
+  [Pillow](https://python-pillow.org) (room positions on the floor maps), headless Chrome (rendering the app icons from SVG),
+  and the [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-typescript) with [zod](https://zod.dev) (`scripts/build_llm.mjs`).
 - CHImo is the CHI 2026 mascot; it is used here as part of a competition entry.
 - Code © 2026 HXI group, UoP, released under the [MIT licence](LICENSE). The programme data in `data/` keeps its own licence (CC BY-NC-SA 4.0); `data/topics.json` is ours, under MIT.
   [NOTICE.md](NOTICE.md) lists which licence covers which files.

@@ -1,7 +1,7 @@
 {
-  "name": "chimo",
+  "name": "yinzchi",
   "private": true,
-  "description": "CHImo. The app itself needs no packages; these are only for scripts/build_llm.mjs.",
+  "description": "YinzCHI (with CHImo). The app itself needs no packages; these are only for scripts/build_llm.mjs.",
   "scripts": {
     "serve": "node scripts/serve.js",
     "llm": "node scripts/build_llm.mjs",
